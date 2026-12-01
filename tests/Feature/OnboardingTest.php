@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\CriterionSource;
+use App\Enums\DailyLife;
 use App\Models\User;
 use App\Models\UserCriterionChange;
 use App\Services\Nutrition\Criteria\PersonalCriteria;
@@ -94,7 +95,7 @@ class OnboardingTest extends TestCase
     {
         $this->post('/onboarding/body', ['sex' => 'male', 'birth_year' => now()->year - 24, 'height_cm' => '170', 'weight_kg' => '70']);
         $this->get('/onboarding/activity')->assertOk()
-            ->assertSeeInOrder(['نهارك بلا رياضة', 'بالبيت أغلب الوقت', 'شغل جسدي', 'كم يوم بالأسبوع', 'الرياضة والتمرين', 'كم يوم بالأسبوع بتتمرّن؟', 'ولا يوم', 'شو بتعمل بهالأيام؟', 'هدفك'])
+            ->assertSeeInOrder(['نشاطك اليومي', 'كيف بيكون يومك عادةً بعيداً عن الرياضة؟', 'بالبيت أغلب الوقت', 'شغل بيتعب الجسم', 'كم يوم بالأسبوع', 'الرياضة', 'هل بتمارس رياضة خلال الأسبوع؟', 'كم يوم بالأسبوع بتتمرّن؟', 'ولا يوم', 'شو نوع الرياضة؟', 'ملخّص نشاطك', 'هدفك'])
             ->assertSee('مشي عادي')->assertSee('حديد عادي')->assertSee('رياضات تانية')
             // No table, example or "add a row" any more.
             ->assertDontSee('شوف مثال')->assertDontSee('أضف رياضة');
@@ -115,6 +116,23 @@ class OnboardingTest extends TestCase
         // Amer: 2339 kcal (CriteriaCalculatorTest).
         $this->post('/onboarding/health', []);
         $this->get('/onboarding/done')->assertOk()->assertSee('2,339');
+    }
+
+    /** One picture style for every sport, a picture each, and the verb its days question uses. */
+    public function test_every_sport_has_its_own_icon_and_question(): void
+    {
+        $partial = file_get_contents(resource_path('views/site/partials/activity-icon.blade.php'));
+        $sports = config('nutrition_criteria.exercises');
+
+        foreach ($sports as $key => $sport) {
+            $this->assertStringContainsString("@case('{$sport['icon']}')", $partial, $key);
+            $this->assertStringStartsWith('بت', $sport['ask'], $key);
+        }
+        $this->assertSame(count($sports), count(array_unique(array_column($sports, 'icon'))), 'two sports share an icon');
+
+        foreach (DailyLife::cases() as $day) {
+            $this->assertStringContainsString("@case('{$day->icon()}')", $partial, $day->value);
+        }
     }
 
     public function test_each_sport_needs_its_days_and_minutes_within_the_training_days(): void

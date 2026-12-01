@@ -50,33 +50,58 @@ Alpine.data('fitDemo', () => ({
  */
 /**
  * The activity step: the day, and the sport question as taps (the training days, the sports,
- * and for each how many of those days and minutes), with the extra it adds a day, worked out
- * like EnergyCalculator::exercise from each sport's extra an hour (SportAnswers::extraPerHour).
+ * and for each how many of those days and minutes), with a live summary of the answers and the
+ * extra the sports add a day, worked out like EnergyCalculator::exercise from each sport's extra
+ * an hour (SportAnswers::extraPerHour). With one training day, or one sport, the sport's days are
+ * the training days, so that question is not asked.
  */
-Alpine.data('activityStep', ({ day, days, chosen, sports, perHour, max, more }) => ({
-    day,
-    days,
-    chosen,
-    sports,
-    perHour,
-    max,
-    more,
-    labels: {},
+const dayCount = (n) => (n === 1 ? 'يوم واحد' : n === 2 ? 'يومين' : `${n} أيام`);
+
+Alpine.data('activityStep', (state) => ({
+    ...state,
     init() {
-        this.$el.querySelectorAll('.ns-sportcard input').forEach((input) => {
-            this.labels[input.value] = input.closest('.ns-sportcard').querySelector('.ns-sportcard__name').textContent.trim();
-        });
         // Fewer training days than a sport's: bring the sport down with them.
         this.$watch('days', (n) => Object.values(this.sports).forEach((s) => { if (s.days > n) s.days = n; }));
     },
-    label(key) {
-        return this.labels[key] || key;
+    hasWorkDays() {
+        return this.workDayKinds.includes(this.day);
+    },
+    asksDays() {
+        return this.days > 1 && this.chosen.length > 1;
+    },
+    daysOf(key) {
+        return this.asksDays() ? (this.sports[key]?.days || 0) : this.days;
+    },
+    ofDays() {
+        return this.days === 2 ? 'هاليومين' : `هالـ${this.days} أيام`;
+    },
+    allDaysText(key) {
+        return this.days === 1 ? `${this.asks[key]} يوم واحد بالأسبوع.` : `${this.asks[key]} كل أيام تمرينك (${dayCount(this.days)}).`;
+    },
+    remove(key) {
+        this.chosen = this.chosen.filter((k) => k !== key);
+    },
+    iconOf(key) {
+        return this.$root.querySelector(`template[data-sport-icon="${key}"]`)?.innerHTML || '';
+    },
+    dayText() {
+        const name = this.dayNames[this.day] || '';
+        return this.hasWorkDays() && this.workDays ? `${name}، ${dayCount(this.workDays)} بالأسبوع` : name;
+    },
+    trainingDaysText() {
+        return `${dayCount(this.days)} تمرين بالأسبوع`;
+    },
+    sportText(key) {
+        const days = this.daysOf(key);
+        const minutes = this.sports[key]?.minutes || 0;
+        const parts = [days ? dayCount(days) : 'كم يوم؟', minutes ? `${minutes}${minutes >= 90 ? '+' : ''} دقيقة` : 'كم دقيقة؟'];
+        return `${this.names[key]}: ${parts.join(' × ')}`;
     },
     extra() {
         if (!(this.days > 0)) return 0;
         const kcal = this.chosen.reduce((sum, key) => {
-            const s = this.sports[key];
-            return sum + (this.perHour[key] || 0) * (s?.days || 0) * (s?.minutes || 0) / 60 / 7;
+            const minutes = this.sports[key]?.minutes || 0;
+            return sum + (this.perHour[key] || 0) * this.daysOf(key) * minutes / 60 / 7;
         }, 0);
         return Math.round(kcal / 5) * 5;
     },

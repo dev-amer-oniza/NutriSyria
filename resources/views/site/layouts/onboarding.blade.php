@@ -18,12 +18,11 @@
             </ol>
 
             <h1 class="t-title ns-auth__heading">@yield('heading')</h1>
-            <p class="t-body ns-muted ns-auth__lead">@yield('lead')</p>
-
+            @hasSection('lead')<p class="t-body ns-muted ns-auth__lead">@yield('lead')</p>@endif
 
             @yield('form')
 
-            <p class="ns-form__aside"><a class="ns-link" href="{{ route('home') }}">أكمل لاحقاً</a></p>
+            <p class="ns-form__aside ns-onboarding__later">مو هلّق؟ <a class="ns-link" href="{{ route('home') }}">كمّل لاحقاً</a>. الخطوات اللي خلّصتها محفوظة.</p>
         </div>
     </section>
 @endsection

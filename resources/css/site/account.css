@@ -4,6 +4,8 @@
     .ns-onboarding { display: flex; justify-content: center; padding: var(--space-8) var(--space-5) var(--space-10); }
     .ns-onboarding__box { width: 100%; max-width: 620px; }
     .ns-onboarding__box--wide { max-width: 760px; }
+    /* "أكمل لاحقاً": apart from the form's buttons, so it is not read as part of them. */
+    .ns-onboarding__later { margin: var(--space-6) 0 0; padding-top: var(--space-4); border-top: 1px solid var(--line); }
     .ns-stepper { list-style: none; margin: 0 0 var(--space-6); padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); }
     .ns-stepper li { display: flex; align-items: center; gap: var(--space-2); padding-top: var(--space-3); border-top: 3px solid var(--line); color: var(--ink-muted); font-size: 1rem; line-height: 1.5rem; }
     .ns-stepper li.is-done { border-color: var(--sage); }

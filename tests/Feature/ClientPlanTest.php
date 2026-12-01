@@ -61,7 +61,7 @@ class ClientPlanTest extends TestCase
             ->assertSet('data.adjustment', -500)
             ->assertSet('data.carbs_pct', 47)
             ->assertSet('data.fat_pct', 25)
-            ->assertSee('شغل أو دراسة وأنت قاعد، 7 أيام بالأسبوع · بلا رياضة')
+            ->assertSee('شغل أو دراسة وإنت قاعد، 7 أيام بالأسبوع · بلا رياضة')
             ->assertSee('1,480')       // BMR
             ->assertSee('1.53')        // the day's factor
             ->assertSee('2,265')       // daily need
