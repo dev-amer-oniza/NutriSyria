@@ -77,28 +77,30 @@ return [
     | the week. "1 MET = 1 kcal/kg/hr" (compendium_2024). Values and codes from the 2024 Adult
     | Compendium of Physical Activities. 'sport_days': training on this many days a week or
     | more brings the sport template. 'max_exercises': rows a person may write (the same sport
-    | twice when its minutes differ from day to day).
+    | twice when its minutes differ from day to day). Each sport: its 'icon'
+    | (resources/views/site/partials/activity-icon) and 'ask', the verb its question uses
+    | ("كم يوم من هاليومين بتمشي مشي عادي؟").
     */
     'replaced_par' => 1.4,
     'sport_days' => 3,
     'max_exercises' => 5,
     'exercise_refs' => ['compendium_2024', 'who_pa_2020'],
     'exercises' => [
-        'walk' => ['label' => 'مشي عادي', 'met' => 3.0, 'code' => '17170', 'icon' => 'walk', 'popular' => true],
-        'brisk_walk' => ['label' => 'مشي سريع', 'met' => 4.8, 'code' => '17200', 'icon' => 'walk', 'popular' => true],
-        'jog' => ['label' => 'هرولة', 'met' => 7.5, 'code' => '12020', 'icon' => 'run', 'popular' => true],
-        'run' => ['label' => 'جري (نحو 10 كم/س)', 'met' => 9.3, 'code' => '12050', 'icon' => 'run', 'popular' => true],
-        'weights' => ['label' => 'حديد عادي', 'met' => 3.5, 'code' => '02054', 'icon' => 'dumbbell', 'popular' => true],
-        'gym' => ['label' => 'نادي عام أو كلاسات', 'met' => 5.5, 'code' => '02060', 'icon' => 'gym', 'popular' => true],
-        'weights_hard' => ['label' => 'حديد قوي (بناء أجسام)', 'met' => 6.0, 'code' => '02050', 'icon' => 'dumbbell'],
-        'cardio' => ['label' => 'كارديو متوسط (أوربيتراك)', 'met' => 5.0, 'code' => '02048', 'icon' => 'cardio'],
-        'cycling' => ['label' => 'دراجة', 'met' => 7.0, 'code' => '01014', 'icon' => 'bike', 'popular' => true],
-        'swim' => ['label' => 'سباحة هادئة', 'met' => 5.8, 'code' => '18240', 'icon' => 'swim'],
-        'swim_fast' => ['label' => 'سباحة سريعة', 'met' => 9.8, 'code' => '18230', 'icon' => 'swim'],
-        'football' => ['label' => 'كرة قدم ودّية', 'met' => 7.0, 'code' => '15610', 'icon' => 'ball', 'popular' => true],
-        'football_match' => ['label' => 'كرة قدم (مباراة)', 'met' => 9.5, 'code' => '15605', 'icon' => 'ball'],
-        'basketball' => ['label' => 'كرة سلة', 'met' => 7.5, 'code' => '15055', 'icon' => 'ball'],
-        'boxing' => ['label' => 'ملاكمة على الكيس', 'met' => 5.8, 'code' => '15110', 'icon' => 'boxing'],
+        'walk' => ['label' => 'مشي عادي', 'met' => 3.0, 'code' => '17170', 'icon' => 'walk', 'ask' => 'بتمشي مشي عادي', 'popular' => true],
+        'brisk_walk' => ['label' => 'مشي سريع', 'met' => 4.8, 'code' => '17200', 'icon' => 'trekking', 'ask' => 'بتمشي مشي سريع', 'popular' => true],
+        'jog' => ['label' => 'هرولة', 'met' => 7.5, 'code' => '12020', 'icon' => 'shoe', 'ask' => 'بتهرول', 'popular' => true],
+        'run' => ['label' => 'جري (10 كم/س)', 'met' => 9.3, 'code' => '12050', 'icon' => 'run', 'ask' => 'بتركض', 'popular' => true],
+        'weights' => ['label' => 'حديد عادي', 'met' => 3.5, 'code' => '02054', 'icon' => 'barbell', 'ask' => 'بتلعب حديد', 'popular' => true],
+        'gym' => ['label' => 'نادي عام أو كلاسات', 'met' => 5.5, 'code' => '02060', 'icon' => 'stretching', 'ask' => 'بتروح عالنادي أو الكلاسات', 'popular' => true],
+        'weights_hard' => ['label' => 'حديد قوي (بناء أجسام)', 'met' => 6.0, 'code' => '02050', 'icon' => 'weight', 'ask' => 'بتلعب حديد قوي'],
+        'cardio' => ['label' => 'كارديو متوسط (أوربيتراك)', 'met' => 5.0, 'code' => '02048', 'icon' => 'treadmill', 'ask' => 'بتعمل كارديو'],
+        'cycling' => ['label' => 'دراجة', 'met' => 7.0, 'code' => '01014', 'icon' => 'bike', 'ask' => 'بتركب دراجة', 'popular' => true],
+        'swim' => ['label' => 'سباحة هادئة', 'met' => 5.8, 'code' => '18240', 'icon' => 'pool', 'ask' => 'بتسبح سباحة هادئة'],
+        'swim_fast' => ['label' => 'سباحة سريعة', 'met' => 9.8, 'code' => '18230', 'icon' => 'swimming', 'ask' => 'بتسبح سباحة سريعة'],
+        'football' => ['label' => 'كرة قدم ودّية', 'met' => 7.0, 'code' => '15610', 'icon' => 'ball-football', 'ask' => 'بتلعب كرة قدم ودّية', 'popular' => true],
+        'football_match' => ['label' => 'كرة قدم (مباراة)', 'met' => 9.5, 'code' => '15605', 'icon' => 'soccer-field', 'ask' => 'بتلعب مباريات كرة قدم'],
+        'basketball' => ['label' => 'كرة سلة', 'met' => 7.5, 'code' => '15055', 'icon' => 'ball-basketball', 'ask' => 'بتلعب كرة سلة'],
+        'boxing' => ['label' => 'ملاكمة على الكيس', 'met' => 5.8, 'code' => '15110', 'icon' => 'karate', 'ask' => 'بتلعب ملاكمة'],
     ],
 
     /*

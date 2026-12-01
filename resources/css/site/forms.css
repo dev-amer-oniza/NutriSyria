@@ -32,36 +32,104 @@
     .ns-type__name { font-size: 1.0625rem; line-height: 1.625rem; font-weight: 600; color: var(--ink); }
     .ns-type__hint { font-size: 0.875rem; line-height: 1.25rem; color: var(--ink-muted); }
 
-    /* Onboarding, activity: work days as seven chips, and one row a sport. */
+    /* A question line under a field's legend, and a choice card with a picture. */
+    .ns-field__question { margin: 0; font-size: 1.0625rem; line-height: 1.625rem; color: var(--ink); }
+    .ns-type--icon { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-3); align-items: center; }
+    .ns-type--icon .ns-type__icon { grid-column: 1; grid-row: 1 / span 2; }
+    .ns-type--icon .ns-type__name, .ns-type--icon .ns-type__hint { grid-column: 2; }
+    .ns-type__icon { width: 44px; height: 44px; border-radius: var(--radius-full); background: var(--sage-soft); color: var(--pine); display: grid; place-items: center; }
+    .ns-type:has(:checked) .ns-type__icon { background: var(--pine); color: var(--on-pine); }
+    .ns-icon--tabler { stroke-width: 1.75; }
+
+    /* Onboarding, activity: days as chips in an even grid (no chip left alone on a line). */
     .ns-days { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-    .ns-days__day { position: relative; min-width: 44px; justify-content: center; }
+    .ns-days--week, .ns-days--training { display: grid; grid-template-columns: repeat(var(--n, 7), minmax(0, 1fr)); }
+    .ns-days--week { --n: 7; }
+    .ns-days--week .ns-days__day, .ns-days--training .ns-days__day { min-width: 0; padding: 0; }
+    .ns-days__day { position: relative; min-width: 44px; height: 44px; justify-content: center; }
     .ns-days__day:has(:checked) { background: var(--pine); border-color: var(--pine); color: var(--on-pine); }
     .ns-days__day:has(:focus-visible) { box-shadow: var(--focus-ring); }
     .ns-days__none { padding: 0 var(--space-4); }
-    .ns-days__min { min-width: 56px; }
+    .ns-days--training .ns-days__none { grid-column: span 2; }
+    .ns-days--training { --n: 9; }
+    .ns-days--minutes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .ns-days--minutes .ns-days__day { min-width: 0; padding: 0; }
+    .ns-days__min { min-width: 64px; }
+    .ns-activity__sub { margin-top: calc(-1 * var(--space-2)); }
 
-    /* The sport question: training days, sport cards, and a small card per sport chosen. */
+    /* The sport question: training days, sport cards (one look for all), and a card per sport chosen. */
     .ns-train__q { margin: var(--space-4) 0 var(--space-2); font-size: 1.0625rem; line-height: 1.625rem; font-weight: 600; color: var(--ink); }
     .ns-train__more { margin-top: var(--space-2); }
-    .ns-sports { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
-    .ns-sportcard { position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--space-1); padding: var(--space-3) var(--space-2); border: 1.5px solid var(--line); border-radius: var(--radius-md); background: var(--surface-raised); text-align: center; cursor: pointer; transition: border-color .15s ease, background-color .15s ease; }
+    .ns-sports { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); margin-top: var(--space-2); }
+    .ns-sportcard { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-2); min-height: 112px; padding: var(--space-3) var(--space-2); border: 1.5px solid var(--line); border-radius: var(--radius-md); background: var(--surface-raised); text-align: center; cursor: pointer; transition: border-color .15s ease, background-color .15s ease; }
     .ns-sportcard:hover { border-color: var(--pine); }
     .ns-sportcard:has(:checked) { border-color: var(--pine); background: var(--pine-soft); box-shadow: inset 0 0 0 1px var(--pine); }
     .ns-sportcard:has(:focus-visible) { box-shadow: var(--focus-ring); }
     .ns-sportcard.is-off { opacity: .45; cursor: not-allowed; }
-    .ns-sportcard__icon { width: 44px; height: 44px; border-radius: var(--radius-full); background: var(--sage-soft); color: var(--pine); display: grid; place-items: center; }
-    .ns-sportcard:nth-child(even) .ns-sportcard__icon { background: var(--terracotta-soft); color: var(--terracotta-ink); }
+    .ns-sportcard__icon { width: 48px; height: 48px; border-radius: var(--radius-full); background: var(--sage-soft); color: var(--pine); display: grid; place-items: center; }
     .ns-sportcard:has(:checked) .ns-sportcard__icon { background: var(--pine); color: var(--on-pine); }
-    .ns-sportcard__icon .ns-icon { width: 24px; height: 24px; }
+    .ns-sportcard__icon .ns-icon { width: 26px; height: 26px; }
     .ns-sportcard__name { font-size: 0.9375rem; line-height: 1.375rem; font-weight: 600; color: var(--ink); }
-    .ns-train__others { margin-top: var(--space-2); }
+    .ns-sportcard__check { position: absolute; inset-block-start: 8px; inset-inline-start: 8px; width: 20px; height: 20px; border-radius: var(--radius-full); border: 1.5px solid var(--line); background: var(--surface-raised); }
+    .ns-sportcard:has(:checked) .ns-sportcard__check { border-color: var(--pine); background: var(--pine) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E") center / 14px no-repeat; }
+    .ns-train__others { margin-top: var(--space-3); }
+    .ns-train__full { margin-top: var(--space-2); }
     .ns-sportq { margin-top: var(--space-3); padding: var(--space-4); border-radius: var(--radius-md); background: var(--sage-soft); border-inline-start: 4px solid var(--pine); }
-    .ns-sportq__title { margin: 0; font-size: 1.0625rem; line-height: 1.625rem; font-weight: 700; color: var(--pine); }
-    .ns-sportq__ask { margin: var(--space-3) 0 var(--space-2); font-size: 0.9375rem; line-height: 1.375rem; color: var(--ink); }
+    .ns-sportq__head { display: flex; align-items: center; gap: var(--space-3); }
+    .ns-sportq__icon { width: 36px; height: 36px; flex: none; border-radius: var(--radius-full); background: var(--pine); color: var(--on-pine); display: grid; place-items: center; }
+    .ns-sportq__icon .ns-icon { width: 22px; height: 22px; }
+    .ns-sportq__title { margin: 0; flex: 1; font-size: 1.0625rem; line-height: 1.625rem; font-weight: 700; color: var(--pine); }
+    .ns-sportq__remove { font: inherit; font-size: 0.9375rem; line-height: 1.375rem; padding: var(--space-1) var(--space-3); border: 0; border-radius: var(--radius-full); background: transparent; color: var(--ink-muted); text-decoration: underline; cursor: pointer; }
+    .ns-sportq__remove:hover { color: var(--ink); }
+    .ns-sportq__remove:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+    .ns-sportq__ask { margin: var(--space-3) 0 var(--space-2); font-size: 1rem; line-height: 1.5rem; font-weight: 600; color: var(--ink); }
+    .ns-sportq__auto { margin: var(--space-3) 0 0; font-size: 0.9375rem; line-height: 1.375rem; color: var(--ink-muted); }
     .ns-sportq .ns-chip:not(:has(:checked)) { background: var(--surface-raised); }
-    .ns-train__sum { margin: var(--space-4) 0 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--pine); color: var(--on-pine); font-size: 1rem; line-height: 1.5rem; }
-    .ns-train__sum b { font-size: 1.25rem; }
-    @media (max-width: 640px) { .ns-sports { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+    /* A number with its unit inside the field (the body step). */
+    .ns-input-unit { position: relative; }
+    .ns-input-unit .ns-input { padding-left: 52px; }
+    .ns-input-unit__label { position: absolute; inset-block: 0; left: var(--space-4); display: grid; place-items: center; font-size: 1rem; color: var(--ink-muted); pointer-events: none; }
+    .ns-input[aria-invalid="true"] { border-color: var(--terracotta-ink); box-shadow: 0 0 0 1px var(--terracotta-ink); }
+
+    /* A step filled back from the browser's draft. */
+    .ns-draft { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin: 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--sage-soft); font-size: 1rem; line-height: 1.5rem; color: var(--ink); }
+    .ns-draft__reset { font: inherit; padding: 0; border: 0; background: none; color: var(--pine); font-weight: 600; text-decoration: underline; cursor: pointer; }
+    .ns-draft__reset:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: 4px; }
+
+    /* Several choices, each with a box that shows its tick (not colour alone). */
+    .ns-picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); margin-top: var(--space-2); }
+    .ns-pick { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-3); align-items: center; min-height: 56px; padding: var(--space-3) var(--space-4); border: 1.5px solid var(--line); border-radius: var(--radius-md); background: var(--surface-raised); cursor: pointer; transition: border-color .15s ease, background-color .15s ease; }
+    .ns-pick:hover { border-color: var(--pine); }
+    .ns-pick:has(:checked) { border-color: var(--pine); background: var(--pine-soft); box-shadow: inset 0 0 0 1px var(--pine); }
+    .ns-pick:has(:focus-visible) { box-shadow: var(--focus-ring); }
+    .ns-pick__box { grid-row: 1 / span 2; width: 22px; height: 22px; border: 2px solid var(--line-strong); border-radius: 6px; background: var(--surface-raised); }
+    .ns-pick:has(:checked) .ns-pick__box { border-color: var(--pine); background: var(--pine) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E") center / 14px no-repeat; }
+    .ns-pick__name { font-size: 1.0625rem; line-height: 1.5rem; font-weight: 600; color: var(--ink); }
+    .ns-pick__hint { grid-column: 2; font-size: 0.875rem; line-height: 1.25rem; color: var(--ink-muted); }
+    .ns-pick--none { grid-column: 1 / -1; }
+
+    /* Something to read before going on: a framed note with an icon. */
+    .ns-notice { display: flex; gap: var(--space-3); align-items: flex-start; padding: var(--space-4); border-radius: var(--radius-md); border: 1.5px solid var(--terracotta); background: var(--terracotta-soft); }
+    .ns-notice__icon { flex: none; width: 36px; height: 36px; border-radius: var(--radius-full); display: grid; place-items: center; background: var(--surface-raised); color: var(--terracotta-ink); }
+    .ns-notice__text { margin: 0; font-size: 1rem; line-height: 1.625rem; color: var(--ink); }
+    .ns-notice__text b { color: var(--terracotta-ink); }
+
+    /* The live summary of the answers. */
+    .ns-actsum { padding: var(--space-4); border-radius: var(--radius-md); border: 1.5px solid var(--pine); background: var(--surface-raised); }
+    .ns-actsum__title { margin: 0 0 var(--space-2); font-size: 1rem; line-height: 1.5rem; font-weight: 700; color: var(--pine); }
+    .ns-actsum__list { margin: 0; display: grid; gap: var(--space-2); }
+    .ns-actsum__list > div { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); gap: var(--space-2); }
+    .ns-actsum__list dt { font-size: 0.9375rem; line-height: 1.5rem; color: var(--ink-muted); }
+    .ns-actsum__list dd { margin: 0; display: flex; flex-direction: column; font-size: 1rem; line-height: 1.5rem; font-weight: 600; color: var(--ink); }
+    .ns-actsum__extra { margin: var(--space-3) 0 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--pine); color: var(--on-pine); font-size: 1rem; line-height: 1.5rem; }
+    .ns-actsum__extra b { font-size: 1.125rem; }
+
+    @media (max-width: 640px) {
+        .ns-sports { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .ns-picks { grid-template-columns: minmax(0, 1fr); }
+        .ns-days--training { --n: 5; }
+    }
 
     .ns-form .ns-field { scroll-margin-top: 96px; }
 

@@ -17,9 +17,9 @@ enum DailyLife: string
     {
         return match ($this) {
             self::Home => 'بالبيت أغلب الوقت',
-            self::Seated => 'شغل أو دراسة وأنت قاعد',
-            self::Standing => 'شغل وأنت واقف ومتحرك',
-            self::Physical => 'شغل جسدي',
+            self::Seated => 'شغل أو دراسة وإنت قاعد',
+            self::Standing => 'شغل وإنت واقف ومتحرك',
+            self::Physical => 'شغل بيتعب الجسم',
         };
     }
 
@@ -27,10 +27,21 @@ enum DailyLife: string
     public function examples(): string
     {
         return match ($this) {
-            self::Home => 'قعدة وتلفون وتلفزيون، بلا شغل يومي',
+            self::Home => 'قعدة، تلفون وتلفزيون، بلا شغل يومي',
             self::Seated => 'موظف مكتب، طالب جامعة، سائق',
             self::Standing => 'أستاذ، بائع، ممرض، نادل',
-            self::Physical => 'بناء، نجارة، حمل، زراعة',
+            self::Physical => 'عمار، نجارة، عتالة، زراعة',
+        };
+    }
+
+    /** Its picture in the activity step (resources/views/site/partials/activity-icon). */
+    public function icon(): string
+    {
+        return match ($this) {
+            self::Home => 'sofa',
+            self::Seated => 'desk',
+            self::Standing => 'building-store',
+            self::Physical => 'hammer',
         };
     }
 

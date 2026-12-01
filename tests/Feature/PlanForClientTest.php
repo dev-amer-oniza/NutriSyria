@@ -100,7 +100,7 @@ class PlanForClientTest extends TestCase
             ->assertDontSee('Mifflin')
             ->assertDontSee('−500');
 
-        $this->get(route('site.onboarding.done'))->assertSee('غداؤك في خطة أخصائيّك');
+        $this->get(route('site.onboarding.done'))->assertSee('غداؤك بخطة أخصائيّك');
     }
 
     public function test_when_the_link_ends_the_plan_goes_and_the_usual_share_returns(): void

@@ -2,7 +2,6 @@
 
 @section('title', 'نشاطي وهدفي')
 @section('heading', 'نشاطك وهدفك')
-@section('lead', 'سؤالان منفصلان: كيف يمضي نهارك بلا رياضة، ثم الرياضة إن وُجدت. اختر الأقرب إلى أسبوعك المعتاد، لا إلى أفضل أسابيعك.')
 
 @section('form')
     @php
@@ -18,36 +17,49 @@
                 'minutes' => (int) ($sent ? old("sport_minutes.$key") : ($saved['sports'][$key]['minutes'] ?? 0)),
             ];
         }
+        $workDays = (int) old('work_days', $profile->work_days ?? 0);
         $state = [
             'day' => old('daily_life', $profile->daily_life?->value),
+            'workDays' => $workDays ?: null,
             'days' => $sent ? (old('training_days') === null || old('training_days') === '' ? null : (int) old('training_days')) : ($profile->daily_life ? $saved['days'] : null),
             'chosen' => $chosen,
             'sports' => $sports,
             'perHour' => $options['perHour'],
             'max' => (int) config('nutrition_criteria.max_exercises'),
             'more' => collect($chosen)->contains(fn ($k) => empty($options['exercises'][$k]['popular'])),
+            'names' => collect($options['exercises'])->map(fn ($e) => $e['label'])->all(),
+            'asks' => collect($options['exercises'])->map(fn ($e) => $e['ask'])->all(),
+            'dayNames' => collect($options['days'])->mapWithKeys(fn ($d) => [$d->value => $d->label()])->all(),
+            'workDayKinds' => collect($options['days'])->filter(fn ($d) => $d->hasWorkDays())->map(fn ($d) => $d->value)->values()->all(),
+            'goal' => old('goal', $profile->goal?->value),
+            'draftKey' => 'ns-draft:'.auth()->id().':activity',
+            'sent' => $sent,
         ];
-        $workDays = (int) old('work_days', $profile->work_days ?? 0);
         $popular = array_filter($options['exercises'], fn ($e) => ! empty($e['popular']));
         $others = array_filter($options['exercises'], fn ($e) => empty($e['popular']));
         $minutes = \App\Services\Nutrition\Criteria\SportAnswers::minuteOptions();
     @endphp
-    <form class="ns-form" method="post" action="{{ route('site.onboarding.activity') }}" novalidate x-data="activityStep(@js($state))">
+    <form class="ns-form ns-activity" method="post" action="{{ route('site.onboarding.activity') }}" novalidate
+          x-data="activityStep(@js($state))" x-effect="saveDraft()" @submit="clearDraft()">
         @csrf
+        @include('site.partials.draft-note')
+
+        {{-- 1. The day without exercise --}}
         @include('site.components.form.choice-cards', [
-            'name' => 'daily_life', 'legend' => '1. نهارك بلا رياضة', 'cols' => 2, 'model' => 'day',
-            'hint' => 'شو بتعمل أغلب نهارك؟ الرياضة بنسألك عنها بعدين.',
+            'name' => 'daily_life', 'legend' => 'نشاطك اليومي', 'cols' => 2, 'model' => 'day',
+            'question' => 'كيف بيكون يومك عادةً بعيداً عن الرياضة؟',
+            'hint' => 'اختار الوصف الأقرب لحياتك اليومية، بدون ما تحسب وقت التمرين.',
             'selected' => $profile->daily_life?->value,
-            'options' => collect($options['days'])->mapWithKeys(fn ($d) => [$d->value => ['label' => $d->label(), 'hint' => $d->examples()]])->all(),
+            'options' => collect($options['days'])->mapWithKeys(fn ($d) => [$d->value => ['label' => $d->label(), 'hint' => $d->examples(), 'icon' => $d->icon()]])->all(),
         ])
 
-        <fieldset class="ns-field" x-show="day && day !== 'home'" x-cloak>
+        <fieldset class="ns-field ns-activity__sub" x-show="hasWorkDays()" x-cloak>
             <legend class="ns-field__label">كم يوم بالأسبوع عندك دوام أو دراسة؟</legend>
-            <p class="ns-field__hint">باقي الأيام نحسبها كأنك بالبيت.</p>
-            <div class="ns-days">
+            <p class="ns-field__hint">باقي الأيام منحسبها كأنك بالبيت.</p>
+            <div class="ns-days ns-days--week">
                 @foreach (range(1, 7) as $n)
                     <label class="ns-chip ns-days__day">
-                        <input class="ns-type__radio" type="radio" name="work_days" value="{{ $n }}" @checked($workDays === $n)>
+                        <input class="ns-type__radio" type="radio" name="work_days" value="{{ $n }}" x-model.number="workDays" @checked($workDays === $n)>
                         <span class="ns-num">{{ $n }}</span>
                     </label>
                 @endforeach
@@ -55,12 +67,14 @@
             @error('work_days')<p class="ns-field__error">{{ $message }}</p>@enderror
         </fieldset>
 
+        {{-- 2. Exercise --}}
         <fieldset class="ns-field ns-train">
-            <legend class="ns-field__label">2. الرياضة والتمرين</legend>
-            <p class="ns-field__hint">تقريباً بيكفي، على أسبوعك العادي.</p>
+            <legend class="ns-field__label">الرياضة</legend>
+            <p class="ns-field__question">هل بتمارس رياضة خلال الأسبوع؟</p>
+            <p class="ns-field__hint">إذا إي، حدّد نوع الرياضة وعدد المرات بالأسبوع.</p>
 
             <p class="ns-train__q" id="train-days">كم يوم بالأسبوع بتتمرّن؟</p>
-            <div class="ns-days" role="radiogroup" aria-labelledby="train-days">
+            <div class="ns-days ns-days--training" role="radiogroup" aria-labelledby="train-days">
                 @foreach (range(0, 7) as $n)
                     <label @class(['ns-chip', 'ns-days__day', 'ns-days__none' => $n === 0])>
                         <input class="ns-type__radio" type="radio" name="training_days" value="{{ $n }}" x-model.number="days">
@@ -71,7 +85,7 @@
             @error('training_days')<p class="ns-field__error">{{ $message }}</p>@enderror
 
             <div class="ns-train__more" x-show="days > 0" x-cloak>
-                <p class="ns-train__q" id="train-what">شو بتعمل بهالأيام؟</p>
+                <p class="ns-train__q" id="train-what">شو نوع الرياضة؟</p>
                 <p class="ns-field__hint">اختار وحدة أو أكتر، لحد {{ config('nutrition_criteria.max_exercises') }}.</p>
                 <div class="ns-sports" role="group" aria-labelledby="train-what">
                     @foreach ([$popular, $others] as $group => $list)
@@ -80,33 +94,51 @@
                                    :class="{ 'is-off': ! chosen.includes('{{ $key }}') && chosen.length >= max }">
                                 <input class="ns-type__radio" type="checkbox" name="sports[]" value="{{ $key }}" x-model="chosen"
                                        :disabled="! chosen.includes('{{ $key }}') && chosen.length >= max">
-                                <span class="ns-sportcard__icon">@include('site.partials.icon', ['name' => $exercise['icon'] ?? 'cardio'])</span>
+                                <span class="ns-sportcard__check" aria-hidden="true"></span>
+                                <span class="ns-sportcard__icon">@include('site.partials.activity-icon', ['name' => $exercise['icon']])</span>
                                 <span class="ns-sportcard__name">{{ $exercise['label'] }}</span>
                             </label>
                         @endforeach
                     @endforeach
                 </div>
                 <button class="ns-btn ns-btn--secondary ns-btn--sm ns-train__others" type="button" x-show="! more" @click="more = true">رياضات تانية</button>
+                <p class="ns-field__hint ns-train__full" x-show="chosen.length >= max" x-cloak>اخترت {{ config('nutrition_criteria.max_exercises') }} رياضات. لتبدّل وحدة، شيل غيرها أول.</p>
                 @error('sports')<p class="ns-field__error">{{ $message }}</p>@enderror
 
                 <template x-for="key in chosen" :key="key">
                     <div class="ns-sportq">
-                        <p class="ns-sportq__title" x-text="label(key)"></p>
-                        <p class="ns-sportq__ask">من أيام تمرينك الـ<span class="ns-num" x-text="days"></span>، كم يوم؟</p>
-                        <div class="ns-days">
-                            <template x-for="n in days" :key="n">
-                                <label class="ns-chip ns-days__day">
-                                    <input class="ns-type__radio" type="radio" :name="`sport_days[${key}]`" :value="n" x-model.number="sports[key].days">
-                                    <span class="ns-num" x-text="n"></span>
-                                </label>
-                            </template>
+                        <div class="ns-sportq__head">
+                            <span class="ns-sportq__icon" x-html="iconOf(key)"></span>
+                            <p class="ns-sportq__title" x-text="names[key]"></p>
+                            <button class="ns-sportq__remove" type="button" @click="remove(key)" :aria-label="'شيل ' + names[key]">شيل</button>
                         </div>
-                        <p class="ns-sportq__ask">كم دقيقة تقريباً؟</p>
-                        <div class="ns-days">
+
+                        <template x-if="asksDays()">
+                            <div>
+                                <p class="ns-sportq__ask" x-text="'كم يوم من ' + ofDays() + ' ' + asks[key] + '؟'"></p>
+                                <div class="ns-days">
+                                    <template x-for="n in days" :key="n">
+                                        <label class="ns-chip ns-days__day">
+                                            <input class="ns-type__radio" type="radio" :name="`sport_days[${key}]`" :value="n" x-model.number="sports[key].days">
+                                            <span class="ns-num" x-text="n"></span>
+                                        </label>
+                                    </template>
+                                </div>
+                            </div>
+                        </template>
+                        <template x-if="! asksDays()">
+                            <div>
+                                <input type="hidden" :name="`sport_days[${key}]`" :value="days">
+                                <p class="ns-sportq__auto" x-text="allDaysText(key)"></p>
+                            </div>
+                        </template>
+
+                        <p class="ns-sportq__ask">كم دقيقة تقريباً بكل مرة؟</p>
+                        <div class="ns-days ns-days--minutes">
                             @foreach ($minutes as $m)
                                 <label class="ns-chip ns-days__day ns-days__min">
                                     <input class="ns-type__radio" type="radio" :name="`sport_minutes[${key}]`" value="{{ $m }}" x-model.number="sports[key].minutes">
-                                    <span class="ns-num">{{ $m }}{{ $loop->last ? '+' : '' }}</span>
+                                    <span><bdi class="ns-num" dir="ltr">{{ $m }}{{ $loop->last ? '+' : '' }}</bdi> د</span>
                                 </label>
                             @endforeach
                         </div>
@@ -115,17 +147,42 @@
                 @foreach ($errors->get('sport_days.*') + $errors->get('sport_minutes.*') as $messages)
                     <p class="ns-field__error">{{ $messages[0] }}</p>
                 @endforeach
-
-                <p class="ns-train__sum" x-show="extra() > 0" x-cloak>
-                    رياضتك بتزيد احتياجك حوالي <b class="ns-num" x-text="extra()"></b> سعرة باليوم.
-                </p>
             </div>
         </fieldset>
 
+        {{-- What was chosen so far, as the person reads it --}}
+        <div class="ns-actsum" x-show="day || days !== null" x-cloak aria-live="polite">
+            <p class="ns-actsum__title">ملخّص نشاطك</p>
+            <dl class="ns-actsum__list">
+                <div x-show="day">
+                    <dt>يومك</dt>
+                    <dd x-text="dayText()"></dd>
+                </div>
+                <div x-show="days !== null">
+                    <dt>رياضتك</dt>
+                    <dd>
+                        <span x-show="days === 0">بلا رياضة</span>
+                        <span x-show="days > 0 && chosen.length === 0" x-text="trainingDaysText() + '، اختار نوع الرياضة'"></span>
+                        <template x-for="key in chosen" :key="key">
+                            <span class="ns-actsum__sport" x-text="sportText(key)"></span>
+                        </template>
+                    </dd>
+                </div>
+            </dl>
+            <p class="ns-actsum__extra" x-show="extra() > 0">رياضتك بتزيد احتياجك حوالي <b class="ns-num" x-text="extra()"></b> سعرة باليوم.</p>
+        </div>
+
+        {{-- 3. The goal --}}
         @include('site.components.form.choice-cards', [
-            'name' => 'goal', 'legend' => '3. هدفك', 'selected' => $profile->goal?->value,
+            'name' => 'goal', 'legend' => 'هدفك', 'question' => 'شو هدفك هلّق؟', 'selected' => $profile->goal?->value, 'model' => 'goal',
             'options' => collect($options['goals'])->mapWithKeys(fn ($g) => [$g->value => ['label' => $g->label()]])->all(),
         ])
+
+        {{-- Each sport's picture, for its question card --}}
+        @foreach ($options['exercises'] as $key => $exercise)
+            <template data-sport-icon="{{ $key }}">@include('site.partials.activity-icon', ['name' => $exercise['icon']])</template>
+        @endforeach
+
         <div class="ns-form__row">
             <a class="ns-btn ns-btn--ghost" href="{{ route('site.onboarding.show', \App\Enums\OnboardingStep::Body) }}">السابق</a>
             <button class="ns-btn ns-btn--primary" type="submit">التالي</button>

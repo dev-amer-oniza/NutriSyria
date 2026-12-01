@@ -66,7 +66,7 @@ class UserProfile extends Model
         return $this->daily_life && $this->goal;
     }
 
-    /** "شغل أو دراسة وأنت قاعد، 3 أيام بالأسبوع · حديد عادي 3 × 60 دقيقة", or "بلا رياضة". */
+    /** "شغل أو دراسة وإنت قاعد، 3 أيام بالأسبوع · حديد عادي 3 × 60 دقيقة", or "بلا رياضة". */
     public function activitySummary(): string
     {
         if (! $this->daily_life) {

@@ -27,4 +27,19 @@ enum Allergen: string
             self::Soy => 'الصويا',
         };
     }
+
+    /** Where it hides in everyday food, so the person recognises it (the set-up's allergy step). */
+    public function examples(): string
+    {
+        return match ($this) {
+            self::Gluten => 'قمح، خبز، برغل، فريكة',
+            self::Lactose => 'حليب، لبن، جبنة',
+            self::Sesame => 'طحينة، سمسم على الخبز',
+            self::TreeNuts => 'جوز، لوز، فستق حلبي',
+            self::Peanuts => 'فستق عبيد',
+            self::Eggs => 'بيض وأكل فيه بيض',
+            self::Fish => 'سمك وتونة',
+            self::Soy => 'زيت أو صلصة صويا',
+        };
+    }
 }
