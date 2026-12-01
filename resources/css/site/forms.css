@@ -122,6 +122,9 @@
     .ns-act-panel--sand { background: var(--sand); }
     .ns-act-panel--blush { background: color-mix(in srgb, var(--terracotta-soft) 70%, var(--blush)); }
     .ns-act-panel.ns-train { gap: var(--space-2); }
+    /* The goal: the cards a little apart from the title, and no tick (the pine card says it). */
+    .ns-act-panel--goal .ns-types__grid { margin-top: var(--space-3); }
+    .ns-act-panel--goal .ns-type:has(:checked)::after { content: none; }
     fieldset.ns-act-panel > legend { float: right; width: 100%; margin-bottom: var(--space-1); }
     .ns-act-panel .ns-activity__sub { margin-top: 0; }
 

@@ -195,7 +195,7 @@
         </section>
 
         {{-- 3. The goal --}}
-        <div class="ns-act-panel ns-act-panel--blush">
+        <div class="ns-act-panel ns-act-panel--blush ns-act-panel--goal">
         @include('site.components.form.choice-cards', [
             'name' => 'goal', 'legend' => 'هدفك', 'selected' => $profile->goal?->value, 'model' => 'goal',
             'options' => collect($options['goals'])->mapWithKeys(fn ($g) => [$g->value => ['label' => $g->label(), 'icon' => $g->icon()]])->all(),
