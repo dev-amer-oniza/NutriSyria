@@ -203,18 +203,16 @@ Alpine.data('activityStep', (state) => withDraft({
     iconOf(key) {
         return this.$root.querySelector(`template[data-sport-icon="${key}"]`)?.innerHTML || '';
     },
-    dayText() {
-        const name = this.dayNames[this.day] || '';
-        return this.hasWorkDays() && this.workDays ? `${name}، ${dayCount(this.workDays)} بالأسبوع` : name;
+    dayIconOf(day) {
+        return this.$root.querySelector(`template[data-day-icon="${day}"]`)?.innerHTML || '';
     },
-    trainingDaysText() {
-        return `${dayCount(this.days)} تمرين بالأسبوع`;
+    dayCountText(n) {
+        return dayCount(n);
     },
-    sportText(key) {
-        const days = this.daysOf(key);
+    minutesText(key) {
         const minutes = this.sports[key]?.minutes || 0;
-        const parts = [days ? dayCount(days) : 'كم يوم؟', minutes ? `${minutes}${minutes >= 90 ? '+' : ''} دقيقة` : 'كم دقيقة؟'];
-        return `${this.names[key]}: ${parts.join(' × ')}`;
+        if (!minutes) return 'كم دقيقة؟';
+        return minutes >= 90 ? '90 دقيقة وأكتر' : `${minutes} دقيقة كل مرة`;
     },
     extra() {
         if (!(this.days > 0)) return 0;

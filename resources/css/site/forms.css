@@ -67,16 +67,6 @@
     .ns-sportcard:has(:focus-visible) { box-shadow: var(--focus-ring); }
     .ns-sportcard.is-off { opacity: .45; cursor: not-allowed; }
     .ns-sportcard__icon { width: 48px; height: 48px; border-radius: var(--radius-full); background: var(--sage-soft); color: var(--pine); display: grid; place-items: center; }
-    /* A colour per kind of sport, the same icon style: movement sage, strength terracotta, games sand. */
-    .ns-sportcard--move .ns-sportcard__icon { background: var(--sage); color: var(--pine-strong); }
-    .ns-sportcard--strength .ns-sportcard__icon { background: var(--terracotta-soft); color: var(--terracotta-ink); }
-    .ns-sportcard--ball .ns-sportcard__icon { background: var(--sand); color: var(--charcoal); }
-    .ns-sports__key { list-style: none; margin: var(--space-1) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); font-size: 0.875rem; line-height: 1.25rem; color: var(--ink-muted); }
-    .ns-sports__key li { display: inline-flex; align-items: center; gap: var(--space-2); }
-    .ns-sports__key li::before { content: ""; width: 12px; height: 12px; border-radius: var(--radius-full); }
-    .ns-sports__key--move::before { background: var(--sage); }
-    .ns-sports__key--strength::before { background: var(--terracotta-soft); box-shadow: inset 0 0 0 1px var(--terracotta); }
-    .ns-sports__key--ball::before { background: var(--sand); box-shadow: inset 0 0 0 1px var(--line-strong); }
     .ns-sportcard:has(:checked) .ns-sportcard__icon { background: var(--pine); color: var(--on-pine); }
     .ns-sportcard__icon .ns-icon { width: 26px; height: 26px; }
     .ns-sportcard__name { font-size: 0.9375rem; line-height: 1.375rem; font-weight: 600; color: var(--ink); }
@@ -135,25 +125,27 @@
     fieldset.ns-act-panel > legend { float: right; width: 100%; margin-bottom: var(--space-1); }
     .ns-act-panel .ns-activity__sub { margin-top: 0; }
 
-    /* Goal cards, each in its colour; the chosen one is pine with a tick. */
-    .ns-type--sage .ns-type__icon { background: var(--sage); color: var(--pine-strong); }
-    .ns-type--pine .ns-type__icon { background: var(--pine-soft); color: var(--pine); }
-    .ns-type--terracotta .ns-type__icon { background: var(--terracotta-soft); color: var(--terracotta-ink); }
-    .ns-type--sage:not(:has(:checked)) { border-color: var(--sage); }
-    .ns-type--terracotta:not(:has(:checked)) { border-color: color-mix(in srgb, var(--terracotta) 45%, var(--line)); }
-    .ns-type--sage:has(:checked) .ns-type__icon, .ns-type--pine:has(:checked) .ns-type__icon, .ns-type--terracotta:has(:checked) .ns-type__icon { background: var(--pine); color: var(--on-pine); }
+    /* A chosen card gets a tick, so the choice never rests on colour alone. */
     .ns-type:has(:checked)::after { content: ""; position: absolute; inset-block-start: 10px; inset-inline-end: 10px; width: 20px; height: 20px; border-radius: var(--radius-full); background: var(--pine) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E") center / 12px no-repeat; }
 
     /* The live summary of the answers. */
-    .ns-actsum { padding: var(--space-5); border-radius: var(--radius-lg); background: var(--pine); color: var(--on-pine); }
-    .ns-actsum__title { margin: 0 0 var(--space-3); font-size: 1.0625rem; line-height: 1.5rem; font-weight: 700; color: var(--on-pine); }
-    .ns-actsum__list { margin: 0; display: grid; gap: var(--space-2); }
-    .ns-actsum__list > div { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); gap: var(--space-2); }
-    .ns-actsum__list dt { font-size: 0.9375rem; line-height: 1.5rem; color: var(--sage); }
-    .ns-actsum__list dd { margin: 0; display: flex; flex-direction: column; font-size: 1rem; line-height: 1.5rem; font-weight: 600; color: var(--on-pine); }
-    .ns-actsum__extra { margin: var(--space-4) 0 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--pine-strong); color: var(--on-pine); font-size: 1rem; line-height: 1.5rem; }
-    .ns-actsum__extra b { color: var(--terracotta-soft); }
-    .ns-actsum__extra b { font-size: 1.125rem; }
+    .ns-actsum { padding: var(--space-5); border-radius: var(--radius-lg); border-start-start-radius: var(--radius-origin); background: var(--surface-raised); border: 1px solid var(--line); box-shadow: var(--shadow-sm); }
+    .ns-actsum__title { margin: 0 0 var(--space-4); font-size: 1.125rem; line-height: 1.75rem; font-weight: 700; color: var(--pine); }
+    .ns-actsum__rows { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+    .ns-actsum__row, .ns-actsum__extra { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: var(--space-3); margin: 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); }
+    .ns-actsum__row--day { background: var(--sage-soft); }
+    .ns-actsum__row--sport, .ns-actsum__row--rest { background: var(--sand); }
+    .ns-actsum__icon { width: 44px; height: 44px; border-radius: var(--radius-full); display: grid; place-items: center; background: var(--pine); color: var(--on-pine); }
+    .ns-actsum__icon .ns-icon { width: 24px; height: 24px; }
+    .ns-actsum__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .ns-actsum__text small { font-size: 0.875rem; line-height: 1.25rem; color: var(--ink-muted); }
+    .ns-actsum__text b { font-size: 1.0625rem; line-height: 1.5rem; color: var(--ink); }
+    .ns-actsum__text > span { font-size: 0.9375rem; line-height: 1.375rem; color: var(--ink-muted); }
+    .ns-actsum__facts { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); font-size: 0.9375rem; line-height: 1.375rem; color: var(--ink); }
+    .ns-actsum__facts > span { display: inline-flex; align-items: center; gap: var(--space-1); }
+    .ns-actsum__facts .ns-icon { width: 18px; height: 18px; color: var(--ink-muted); }
+    .ns-actsum__extra { margin-top: var(--space-3); background: var(--terracotta-soft); }
+    .ns-actsum__extra .ns-actsum__text b { font-size: 1.25rem; line-height: 1.75rem; color: var(--terracotta-ink); }
 
     @media (max-width: 640px) {
         .ns-sports { grid-template-columns: repeat(2, minmax(0, 1fr)); }

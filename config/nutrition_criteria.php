@@ -79,7 +79,7 @@ return [
     | more brings the sport template. 'max_exercises': rows a person may write (the same sport
     | twice when its minutes differ from day to day). Each sport: its 'icon'
     | (resources/views/site/partials/activity-icon) and 'ask', the verb its question uses
-    | ("كم يوم من هاليومين بتمشي مشي عادي؟"), and 'group' (exercise_groups), the colour of its card.
+    | ("كم يوم من هاليومين بتمشي مشي عادي؟"), and 'group' (exercise_groups), which orders the cards.
     */
     'replaced_par' => 1.4,
     'sport_days' => 3,
@@ -110,7 +110,7 @@ return [
     */
     'exercise_minutes' => [15, 30, 45, 60, 90],
 
-    /* The sport cards' colours by kind, in this order on the page (the owner's decision a). */
+    /* The sport cards are shown by kind, in this order. */
     'exercise_groups' => [
         'move' => 'حركة ونَفَس',
         'strength' => 'قوة',

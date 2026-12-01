@@ -26,14 +26,4 @@ enum Goal: string
             self::Gain => 'trending-up',
         };
     }
-
-    /** Its card's colour in the activity step. */
-    public function tone(): string
-    {
-        return match ($this) {
-            self::Lose => 'sage',
-            self::Maintain => 'pine',
-            self::Gain => 'terracotta',
-        };
-    }
 }
