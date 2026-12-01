@@ -35,8 +35,11 @@
             'draftKey' => 'ns-draft:'.auth()->id().':activity',
             'sent' => $sent,
         ];
-        $popular = array_filter($options['exercises'], fn ($e) => ! empty($e['popular']));
-        $others = array_filter($options['exercises'], fn ($e) => empty($e['popular']));
+        // Cards by kind (move, strength, ball), each kind with its colour; the popular ones first.
+        $groupOrder = array_flip(array_keys(config('nutrition_criteria.exercise_groups')));
+        $byGroup = fn (array $list) => collect($list)->sortBy(fn ($e) => $groupOrder[$e['group']])->all();
+        $popular = $byGroup(array_filter($options['exercises'], fn ($e) => ! empty($e['popular'])));
+        $others = $byGroup(array_filter($options['exercises'], fn ($e) => empty($e['popular'])));
         $minutes = \App\Services\Nutrition\Criteria\SportAnswers::minuteOptions();
     @endphp
     <form class="ns-form ns-activity" method="post" action="{{ route('site.onboarding.activity') }}" novalidate
@@ -44,7 +47,8 @@
         @csrf
         @include('site.partials.draft-note')
 
-        {{-- 1. The day without exercise --}}
+        {{-- 1. The day without exercise (each part on its own colour, the owner's decision a) --}}
+        <div class="ns-act-panel ns-act-panel--sage">
         @include('site.components.form.choice-cards', [
             'name' => 'daily_life', 'legend' => 'نشاطك اليومي', 'cols' => 2, 'model' => 'day',
             'question' => 'كيف بيكون يومك عادةً بعيداً عن الرياضة؟',
@@ -66,9 +70,10 @@
             </div>
             @error('work_days')<p class="ns-field__error">{{ $message }}</p>@enderror
         </fieldset>
+        </div>
 
         {{-- 2. Exercise --}}
-        <fieldset class="ns-field ns-train">
+        <fieldset class="ns-field ns-train ns-act-panel ns-act-panel--sand">
             <legend class="ns-field__label">الرياضة</legend>
             <p class="ns-field__question">هل بتمارس رياضة خلال الأسبوع؟</p>
             <p class="ns-field__hint">إذا إي، حدّد نوع الرياضة وعدد المرات بالأسبوع.</p>
@@ -150,35 +155,57 @@
             </div>
         </fieldset>
 
-        {{-- What was chosen so far, as the person reads it --}}
-        <div class="ns-actsum" x-show="day || days !== null" x-cloak aria-live="polite">
-            <p class="ns-actsum__title">ملخّص نشاطك</p>
-            <dl class="ns-actsum__list">
-                <div x-show="day">
-                    <dt>يومك</dt>
-                    <dd x-text="dayText()"></dd>
-                </div>
-                <div x-show="days !== null">
-                    <dt>رياضتك</dt>
-                    <dd>
-                        <span x-show="days === 0">بلا رياضة</span>
-                        <span x-show="days > 0 && chosen.length === 0" x-text="trainingDaysText() + '، اختار نوع الرياضة'"></span>
-                        <template x-for="key in chosen" :key="key">
-                            <span class="ns-actsum__sport" x-text="sportText(key)"></span>
-                        </template>
-                    </dd>
-                </div>
-            </dl>
-            <p class="ns-actsum__extra" x-show="extra() > 0">رياضتك بتزيد احتياجك حوالي <b class="ns-num" x-text="extra()"></b> سعرة باليوم.</p>
-        </div>
+        {{-- What was chosen so far, as the person reads it: one row a thing, each with its icon. --}}
+        <section class="ns-actsum" x-show="day || days !== null" x-cloak aria-live="polite" aria-labelledby="actsum-title">
+            <h2 class="ns-actsum__title" id="actsum-title">ملخّص نشاطك</h2>
+            <ul class="ns-actsum__rows">
+                <li class="ns-actsum__row ns-actsum__row--day" x-show="day">
+                    <span class="ns-actsum__icon" x-html="dayIconOf(day)"></span>
+                    <span class="ns-actsum__text">
+                        <small>يومك</small>
+                        <b x-text="dayNames[day]"></b>
+                        <span x-show="hasWorkDays() && workDays" x-text="dayCountText(workDays) + ' دوام أو دراسة بالأسبوع'"></span>
+                    </span>
+                </li>
+                <li class="ns-actsum__row ns-actsum__row--rest" x-show="days === 0">
+                    <span class="ns-actsum__icon">@include('site.partials.activity-icon', ['name' => 'calendar-week'])</span>
+                    <span class="ns-actsum__text"><small>رياضتك</small><b>بلا رياضة</b></span>
+                </li>
+                <li class="ns-actsum__row ns-actsum__row--rest" x-show="days > 0 && chosen.length === 0">
+                    <span class="ns-actsum__icon">@include('site.partials.activity-icon', ['name' => 'calendar-week'])</span>
+                    <span class="ns-actsum__text"><small>رياضتك</small><b x-text="dayCountText(days) + ' تمرين بالأسبوع'"></b><span>اختار نوع الرياضة.</span></span>
+                </li>
+                <template x-for="key in chosen" :key="key">
+                    <li class="ns-actsum__row ns-actsum__row--sport">
+                        <span class="ns-actsum__icon" x-html="iconOf(key)"></span>
+                        <span class="ns-actsum__text">
+                            <b x-text="names[key]"></b>
+                            <span class="ns-actsum__facts">
+                                <span>@include('site.partials.activity-icon', ['name' => 'calendar-week'])<span x-text="daysOf(key) ? dayCountText(daysOf(key)) + ' بالأسبوع' : 'كم يوم؟'"></span></span>
+                                <span>@include('site.partials.activity-icon', ['name' => 'clock'])<span x-text="minutesText(key)"></span></span>
+                            </span>
+                        </span>
+                    </li>
+                </template>
+            </ul>
+            <p class="ns-actsum__extra" x-show="extra() > 0">
+                <span class="ns-actsum__icon">@include('site.partials.activity-icon', ['name' => 'flame'])</span>
+                <span class="ns-actsum__text"><b><span dir="ltr">+<span class="ns-num" x-text="extra()"></span></span> سعرة باليوم</b><span>هيك بتزيد رياضتك احتياجك.</span></span>
+            </p>
+        </section>
 
         {{-- 3. The goal --}}
+        <div class="ns-act-panel ns-act-panel--blush">
         @include('site.components.form.choice-cards', [
-            'name' => 'goal', 'legend' => 'هدفك', 'question' => 'شو هدفك هلّق؟', 'selected' => $profile->goal?->value, 'model' => 'goal',
-            'options' => collect($options['goals'])->mapWithKeys(fn ($g) => [$g->value => ['label' => $g->label()]])->all(),
+            'name' => 'goal', 'legend' => 'هدفك', 'selected' => $profile->goal?->value, 'model' => 'goal',
+            'options' => collect($options['goals'])->mapWithKeys(fn ($g) => [$g->value => ['label' => $g->label(), 'icon' => $g->icon()]])->all(),
         ])
+        </div>
 
-        {{-- Each sport's picture, for its question card --}}
+        {{-- Each day's and sport's picture, for the question cards and the summary --}}
+        @foreach ($options['days'] as $dayOption)
+            <template data-day-icon="{{ $dayOption->value }}">@include('site.partials.activity-icon', ['name' => $dayOption->icon()])</template>
+        @endforeach
         @foreach ($options['exercises'] as $key => $exercise)
             <template data-sport-icon="{{ $key }}">@include('site.partials.activity-icon', ['name' => $exercise['icon']])</template>
         @endforeach

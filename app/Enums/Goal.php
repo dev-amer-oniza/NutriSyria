@@ -16,4 +16,14 @@ enum Goal: string
             self::Gain => 'زيادة الوزن',
         };
     }
+
+    /** Its picture in the activity step (resources/views/site/partials/activity-icon). */
+    public function icon(): string
+    {
+        return match ($this) {
+            self::Lose => 'trending-down',
+            self::Maintain => 'scale',
+            self::Gain => 'trending-up',
+        };
+    }
 }

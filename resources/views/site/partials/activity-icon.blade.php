@@ -1,5 +1,5 @@
 {{--
-    Activity icons (the day and the sports), one style: Tabler Icons 3.31 outline, MIT License,
+    Activity icons (the day, the sports, the goal and the summary), one style: Tabler Icons 3.31 outline, MIT License,
     (c) 2020-2024 Paweł Kuna, https://tabler.io/icons. Only the icons used here are copied.
     Params: $name (an icon key below).
 --}}
@@ -61,6 +61,24 @@
             @break
         @case('karate')
             <path d="M18 4m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M3 9l4.5 1l3 2.5"/><path d="M13 21v-8l3 -5.5"/><path d="M8 4.5l4 2l4 1l4 3.5l-2 3.5"/>
+            @break
+        @case('trending-down')
+            <path d="M3 7l6 6l4 -4l8 8"/><path d="M21 10l0 7l-7 0"/>
+            @break
+        @case('scale')
+            <path d="M7 20l10 0"/><path d="M6 6l6 -1l6 1"/><path d="M12 3l0 17"/><path d="M9 12l-3 -6l-3 6a3 3 0 0 0 6 0"/><path d="M21 12l-3 -6l-3 6a3 3 0 0 0 6 0"/>
+            @break
+        @case('trending-up')
+            <path d="M3 17l6 -6l4 4l8 -8"/><path d="M14 7l7 0l0 7"/>
+            @break
+        @case('flame')
+            <path d="M12 10.941c2.333 -3.308 .167 -7.823 -1 -8.941c0 3.395 -2.235 5.299 -3.667 6.706c-1.43 1.408 -2.333 3.621 -2.333 5.588c0 3.704 3.134 6.706 7 6.706s7 -3.002 7 -6.706c0 -1.712 -1.232 -4.403 -2.333 -5.588c-2.084 3.353 -3.257 3.353 -4.667 2.235"/>
+            @break
+        @case('calendar-week')
+            <path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12z"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M4 11h16"/><path d="M7 14h.013"/><path d="M10.01 14h.005"/><path d="M13.01 14h.005"/><path d="M16.015 14h.005"/><path d="M13.015 17h.005"/><path d="M7.01 17h.005"/><path d="M10.01 17h.005"/>
+            @break
+        @case('clock')
+            <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"/><path d="M12 7v5l3 3"/>
             @break
     @endswitch
 </svg>

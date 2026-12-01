@@ -79,28 +79,28 @@ return [
     | more brings the sport template. 'max_exercises': rows a person may write (the same sport
     | twice when its minutes differ from day to day). Each sport: its 'icon'
     | (resources/views/site/partials/activity-icon) and 'ask', the verb its question uses
-    | ("كم يوم من هاليومين بتمشي مشي عادي؟").
+    | ("كم يوم من هاليومين بتمشي مشي عادي؟"), and 'group' (exercise_groups), which orders the cards.
     */
     'replaced_par' => 1.4,
     'sport_days' => 3,
     'max_exercises' => 5,
     'exercise_refs' => ['compendium_2024', 'who_pa_2020'],
     'exercises' => [
-        'walk' => ['label' => 'مشي عادي', 'met' => 3.0, 'code' => '17170', 'icon' => 'walk', 'ask' => 'بتمشي مشي عادي', 'popular' => true],
-        'brisk_walk' => ['label' => 'مشي سريع', 'met' => 4.8, 'code' => '17200', 'icon' => 'trekking', 'ask' => 'بتمشي مشي سريع', 'popular' => true],
-        'jog' => ['label' => 'هرولة', 'met' => 7.5, 'code' => '12020', 'icon' => 'shoe', 'ask' => 'بتهرول', 'popular' => true],
-        'run' => ['label' => 'جري (10 كم/س)', 'met' => 9.3, 'code' => '12050', 'icon' => 'run', 'ask' => 'بتركض', 'popular' => true],
-        'weights' => ['label' => 'حديد عادي', 'met' => 3.5, 'code' => '02054', 'icon' => 'barbell', 'ask' => 'بتلعب حديد', 'popular' => true],
-        'gym' => ['label' => 'نادي عام أو كلاسات', 'met' => 5.5, 'code' => '02060', 'icon' => 'stretching', 'ask' => 'بتروح عالنادي أو الكلاسات', 'popular' => true],
-        'weights_hard' => ['label' => 'حديد قوي (بناء أجسام)', 'met' => 6.0, 'code' => '02050', 'icon' => 'weight', 'ask' => 'بتلعب حديد قوي'],
-        'cardio' => ['label' => 'كارديو متوسط (أوربيتراك)', 'met' => 5.0, 'code' => '02048', 'icon' => 'treadmill', 'ask' => 'بتعمل كارديو'],
-        'cycling' => ['label' => 'دراجة', 'met' => 7.0, 'code' => '01014', 'icon' => 'bike', 'ask' => 'بتركب دراجة', 'popular' => true],
-        'swim' => ['label' => 'سباحة هادئة', 'met' => 5.8, 'code' => '18240', 'icon' => 'pool', 'ask' => 'بتسبح سباحة هادئة'],
-        'swim_fast' => ['label' => 'سباحة سريعة', 'met' => 9.8, 'code' => '18230', 'icon' => 'swimming', 'ask' => 'بتسبح سباحة سريعة'],
-        'football' => ['label' => 'كرة قدم ودّية', 'met' => 7.0, 'code' => '15610', 'icon' => 'ball-football', 'ask' => 'بتلعب كرة قدم ودّية', 'popular' => true],
-        'football_match' => ['label' => 'كرة قدم (مباراة)', 'met' => 9.5, 'code' => '15605', 'icon' => 'soccer-field', 'ask' => 'بتلعب مباريات كرة قدم'],
-        'basketball' => ['label' => 'كرة سلة', 'met' => 7.5, 'code' => '15055', 'icon' => 'ball-basketball', 'ask' => 'بتلعب كرة سلة'],
-        'boxing' => ['label' => 'ملاكمة على الكيس', 'met' => 5.8, 'code' => '15110', 'icon' => 'karate', 'ask' => 'بتلعب ملاكمة'],
+        'walk' => ['label' => 'مشي عادي', 'met' => 3.0, 'code' => '17170', 'icon' => 'walk', 'ask' => 'بتمشي مشي عادي', 'group' => 'move', 'popular' => true],
+        'brisk_walk' => ['label' => 'مشي سريع', 'met' => 4.8, 'code' => '17200', 'icon' => 'trekking', 'ask' => 'بتمشي مشي سريع', 'group' => 'move', 'popular' => true],
+        'jog' => ['label' => 'هرولة', 'met' => 7.5, 'code' => '12020', 'icon' => 'shoe', 'ask' => 'بتهرول', 'group' => 'move', 'popular' => true],
+        'run' => ['label' => 'جري (10 كم/س)', 'met' => 9.3, 'code' => '12050', 'icon' => 'run', 'ask' => 'بتركض', 'group' => 'move', 'popular' => true],
+        'weights' => ['label' => 'حديد عادي', 'met' => 3.5, 'code' => '02054', 'icon' => 'barbell', 'ask' => 'بتلعب حديد', 'group' => 'strength', 'popular' => true],
+        'gym' => ['label' => 'نادي عام أو كلاسات', 'met' => 5.5, 'code' => '02060', 'icon' => 'stretching', 'ask' => 'بتروح عالنادي أو الكلاسات', 'group' => 'strength', 'popular' => true],
+        'weights_hard' => ['label' => 'حديد قوي (بناء أجسام)', 'met' => 6.0, 'code' => '02050', 'icon' => 'weight', 'ask' => 'بتلعب حديد قوي', 'group' => 'strength'],
+        'cardio' => ['label' => 'كارديو متوسط (أوربيتراك)', 'met' => 5.0, 'code' => '02048', 'icon' => 'treadmill', 'ask' => 'بتعمل كارديو', 'group' => 'move'],
+        'cycling' => ['label' => 'دراجة', 'met' => 7.0, 'code' => '01014', 'icon' => 'bike', 'ask' => 'بتركب دراجة', 'group' => 'move', 'popular' => true],
+        'swim' => ['label' => 'سباحة هادئة', 'met' => 5.8, 'code' => '18240', 'icon' => 'pool', 'ask' => 'بتسبح سباحة هادئة', 'group' => 'move'],
+        'swim_fast' => ['label' => 'سباحة سريعة', 'met' => 9.8, 'code' => '18230', 'icon' => 'swimming', 'ask' => 'بتسبح سباحة سريعة', 'group' => 'move'],
+        'football' => ['label' => 'كرة قدم ودّية', 'met' => 7.0, 'code' => '15610', 'icon' => 'ball-football', 'ask' => 'بتلعب كرة قدم ودّية', 'group' => 'ball', 'popular' => true],
+        'football_match' => ['label' => 'كرة قدم (مباراة)', 'met' => 9.5, 'code' => '15605', 'icon' => 'soccer-field', 'ask' => 'بتلعب مباريات كرة قدم', 'group' => 'ball'],
+        'basketball' => ['label' => 'كرة سلة', 'met' => 7.5, 'code' => '15055', 'icon' => 'ball-basketball', 'ask' => 'بتلعب كرة سلة', 'group' => 'ball'],
+        'boxing' => ['label' => 'ملاكمة على الكيس', 'met' => 5.8, 'code' => '15110', 'icon' => 'karate', 'ask' => 'بتلعب ملاكمة', 'group' => 'ball'],
     ],
 
     /*
@@ -109,6 +109,13 @@ return [
     | rest behind "رياضات تانية").
     */
     'exercise_minutes' => [15, 30, 45, 60, 90],
+
+    /* The sport cards are shown by kind, in this order. */
+    'exercise_groups' => [
+        'move' => 'حركة ونَفَس',
+        'strength' => 'قوة',
+        'ball' => 'ألعاب',
+    ],
 
     /* TDEE ÷ BMR outside this range (FAO: what adults sustain) asks the person to check their answers. */
     'pal_range' => [1.40, 2.40],
