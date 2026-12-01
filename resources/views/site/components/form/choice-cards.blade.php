@@ -4,7 +4,7 @@
     $multiple (false), $cols (3), $model (Alpine x-model, optional), $hint (under the legend, optional),
     $showErrors (true; false when another set of cards shares the same name),
     $question (a line between the legend and the hint, optional), and per option 'icon'
-    (an activity-icon key, optional).
+    (an activity-icon key, optional) and 'tone' (sage, pine or terracotta: the card's colour).
 --}}
 @php
     $multiple ??= false;
@@ -16,7 +16,7 @@
     @isset($hint)<p class="ns-field__hint">{{ $hint }}</p>@endisset
     <div class="ns-types__grid" style="--cols: {{ $cols ?? 3 }}">
         @foreach ($options as $value => $option)
-            <label @class(['ns-type', 'ns-type--icon' => isset($option['icon'])])>
+            <label @class(['ns-type', 'ns-type--icon' => isset($option['icon']), 'ns-type--'.($option['tone'] ?? '') => isset($option['tone'])])>
                 <input class="ns-type__radio" type="{{ $multiple ? 'checkbox' : 'radio' }}"
                        name="{{ $multiple ? $name.'[]' : $name }}" value="{{ $value }}"
                        @isset($model) x-model="{{ $model }}" @endisset

@@ -1,5 +1,5 @@
 {{--
-    Activity icons (the day and the sports), one style: Tabler Icons 3.31 outline, MIT License,
+    Activity icons (the day, the sports and the goal), one style: Tabler Icons 3.31 outline, MIT License,
     (c) 2020-2024 Paweł Kuna, https://tabler.io/icons. Only the icons used here are copied.
     Params: $name (an icon key below).
 --}}
@@ -61,6 +61,15 @@
             @break
         @case('karate')
             <path d="M18 4m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M3 9l4.5 1l3 2.5"/><path d="M13 21v-8l3 -5.5"/><path d="M8 4.5l4 2l4 1l4 3.5l-2 3.5"/>
+            @break
+        @case('trending-down')
+            <path d="M3 7l6 6l4 -4l8 8"/><path d="M21 10l0 7l-7 0"/>
+            @break
+        @case('scale')
+            <path d="M7 20l10 0"/><path d="M6 6l6 -1l6 1"/><path d="M12 3l0 17"/><path d="M9 12l-3 -6l-3 6a3 3 0 0 0 6 0"/><path d="M21 12l-3 -6l-3 6a3 3 0 0 0 6 0"/>
+            @break
+        @case('trending-up')
+            <path d="M3 17l6 -6l4 4l8 -8"/><path d="M14 7l7 0l0 7"/>
             @break
     @endswitch
 </svg>

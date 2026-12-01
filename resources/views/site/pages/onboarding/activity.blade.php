@@ -35,8 +35,11 @@
             'draftKey' => 'ns-draft:'.auth()->id().':activity',
             'sent' => $sent,
         ];
-        $popular = array_filter($options['exercises'], fn ($e) => ! empty($e['popular']));
-        $others = array_filter($options['exercises'], fn ($e) => empty($e['popular']));
+        // Cards by kind (move, strength, ball), each kind with its colour; the popular ones first.
+        $groupOrder = array_flip(array_keys(config('nutrition_criteria.exercise_groups')));
+        $byGroup = fn (array $list) => collect($list)->sortBy(fn ($e) => $groupOrder[$e['group']])->all();
+        $popular = $byGroup(array_filter($options['exercises'], fn ($e) => ! empty($e['popular'])));
+        $others = $byGroup(array_filter($options['exercises'], fn ($e) => empty($e['popular'])));
         $minutes = \App\Services\Nutrition\Criteria\SportAnswers::minuteOptions();
     @endphp
     <form class="ns-form ns-activity" method="post" action="{{ route('site.onboarding.activity') }}" novalidate
@@ -44,7 +47,8 @@
         @csrf
         @include('site.partials.draft-note')
 
-        {{-- 1. The day without exercise --}}
+        {{-- 1. The day without exercise (each part on its own colour, the owner's decision a) --}}
+        <div class="ns-act-panel ns-act-panel--sage">
         @include('site.components.form.choice-cards', [
             'name' => 'daily_life', 'legend' => 'نشاطك اليومي', 'cols' => 2, 'model' => 'day',
             'question' => 'كيف بيكون يومك عادةً بعيداً عن الرياضة؟',
@@ -66,9 +70,10 @@
             </div>
             @error('work_days')<p class="ns-field__error">{{ $message }}</p>@enderror
         </fieldset>
+        </div>
 
         {{-- 2. Exercise --}}
-        <fieldset class="ns-field ns-train">
+        <fieldset class="ns-field ns-train ns-act-panel ns-act-panel--sand">
             <legend class="ns-field__label">الرياضة</legend>
             <p class="ns-field__question">هل بتمارس رياضة خلال الأسبوع؟</p>
             <p class="ns-field__hint">إذا إي، حدّد نوع الرياضة وعدد المرات بالأسبوع.</p>
@@ -87,10 +92,15 @@
             <div class="ns-train__more" x-show="days > 0" x-cloak>
                 <p class="ns-train__q" id="train-what">شو نوع الرياضة؟</p>
                 <p class="ns-field__hint">اختار وحدة أو أكتر، لحد {{ config('nutrition_criteria.max_exercises') }}.</p>
+                <ul class="ns-sports__key" aria-hidden="true">
+                    @foreach (config('nutrition_criteria.exercise_groups') as $group => $name)
+                        <li class="ns-sports__key--{{ $group }}">{{ $name }}</li>
+                    @endforeach
+                </ul>
                 <div class="ns-sports" role="group" aria-labelledby="train-what">
                     @foreach ([$popular, $others] as $group => $list)
                         @foreach ($list as $key => $exercise)
-                            <label class="ns-sportcard" @if ($group === 1) x-show="more || chosen.includes('{{ $key }}')" x-cloak @endif
+                            <label class="ns-sportcard ns-sportcard--{{ $exercise['group'] }}" @if ($group === 1) x-show="more || chosen.includes('{{ $key }}')" x-cloak @endif
                                    :class="{ 'is-off': ! chosen.includes('{{ $key }}') && chosen.length >= max }">
                                 <input class="ns-type__radio" type="checkbox" name="sports[]" value="{{ $key }}" x-model="chosen"
                                        :disabled="! chosen.includes('{{ $key }}') && chosen.length >= max">
@@ -173,10 +183,12 @@
         </div>
 
         {{-- 3. The goal --}}
+        <div class="ns-act-panel ns-act-panel--blush">
         @include('site.components.form.choice-cards', [
             'name' => 'goal', 'legend' => 'هدفك', 'question' => 'شو هدفك هلّق؟', 'selected' => $profile->goal?->value, 'model' => 'goal',
-            'options' => collect($options['goals'])->mapWithKeys(fn ($g) => [$g->value => ['label' => $g->label()]])->all(),
+            'options' => collect($options['goals'])->mapWithKeys(fn ($g) => [$g->value => ['label' => $g->label(), 'icon' => $g->icon(), 'tone' => $g->tone()]])->all(),
         ])
+        </div>
 
         {{-- Each sport's picture, for its question card --}}
         @foreach ($options['exercises'] as $key => $exercise)
