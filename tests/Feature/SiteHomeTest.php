@@ -77,6 +77,6 @@ class SiteHomeTest extends TestCase
         $this->actingAs(User::factory()->create(['name' => 'سارة']));
         $this->get('/')->assertOk()
             ->assertDontSee('ns-drawer__account')
-            ->assertSeeInOrder(['حسابي: سارة', 'يومي', 'معاييري', 'أخصائيّي', 'تسجيل الخروج']);
+            ->assertSeeInOrder(['حسابي: سارة', 'يومي', 'احتياجي اليومي', 'أخصائيّي', 'تسجيل الخروج']);
     }
 }

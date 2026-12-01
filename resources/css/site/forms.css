@@ -135,9 +135,8 @@
     .ns-actsum { padding: var(--space-5); border-radius: var(--radius-lg); border-start-start-radius: var(--radius-origin); background: var(--surface-raised); border: 1px solid var(--line); box-shadow: var(--shadow-sm); }
     .ns-actsum__title { margin: 0 0 var(--space-4); font-size: 1.125rem; line-height: 1.75rem; font-weight: 700; color: var(--pine); }
     .ns-actsum__rows { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
-    .ns-actsum__row, .ns-actsum__extra { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: var(--space-3); margin: 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); }
-    .ns-actsum__row--day { background: var(--sage-soft); }
-    .ns-actsum__row--sport, .ns-actsum__row--rest { background: var(--sand); }
+    /* One quiet surface for every row; the colour lives in the pine icons (decision 1a). */
+    .ns-actsum__row, .ns-actsum__extra { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: var(--space-3); margin: 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--surface); border: 1px solid var(--line); }
     .ns-actsum__icon { width: 44px; height: 44px; border-radius: var(--radius-full); display: grid; place-items: center; background: var(--pine); color: var(--on-pine); }
     .ns-actsum__icon .ns-icon { width: 24px; height: 24px; }
     .ns-actsum__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -147,8 +146,9 @@
     .ns-actsum__facts { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); font-size: 0.9375rem; line-height: 1.375rem; color: var(--ink); }
     .ns-actsum__facts > span { display: inline-flex; align-items: center; gap: var(--space-1); }
     .ns-actsum__facts .ns-icon { width: 18px; height: 18px; color: var(--ink-muted); }
-    .ns-actsum__extra { margin-top: var(--space-3); background: var(--terracotta-soft); }
-    .ns-actsum__extra .ns-actsum__text b { font-size: 1.25rem; line-height: 1.75rem; color: var(--terracotta-ink); }
+    /* The one highlighted row: sage, since the goal panel under it is blush. */
+    .ns-actsum__extra { margin-top: var(--space-3); background: var(--sage-soft); border-color: transparent; }
+    .ns-actsum__extra .ns-actsum__text b { font-size: 1.25rem; line-height: 1.75rem; color: var(--pine); }
 
     @media (max-width: 640px) {
         .ns-sports { grid-template-columns: repeat(2, minmax(0, 1fr)); }
