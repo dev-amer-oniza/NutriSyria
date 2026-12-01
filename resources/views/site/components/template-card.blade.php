@@ -9,7 +9,7 @@
 <section class="ns-template" aria-labelledby="template-title">
     <div class="ns-template__head">
         <div>
-            <p class="ns-template__kicker">قالبك الغذائي</p>
+            <p class="ns-template__kicker">توزيعك الغذائي</p>
             <h2 class="ns-template__name" id="template-title">{{ $template['label'] }}</h2>
             <p class="ns-template__why">
                 @if ($template['source'] === \App\Enums\CriterionSource::Nutritionist)

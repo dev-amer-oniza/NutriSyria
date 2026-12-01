@@ -12,17 +12,11 @@
                     $kcal = $sheet->get('energy_kcal');
                     $meal = (int) round($sheet->perMeal($kcal));
                     $energy = $sheet->energy;
-                    $split = $sheet->template['macros'];
                     $for = match ($profile->goal) {
                         \App\Enums\Goal::Lose => 'لتنزّل وزنك',
                         \App\Enums\Goal::Gain => 'لتزيد وزنك',
                         default => 'لتحافظ على وزنك',
                     };
-                    $macros = [
-                        ['key' => 'protein_g', 'part' => 'protein', 'name' => 'بروتين', 'tone' => 'protein', 'icon' => 'meat'],
-                        ['key' => 'carbohydrate_g', 'part' => 'carbs', 'name' => 'كربوهيدرات', 'tone' => 'carbs', 'icon' => 'wheat'],
-                        ['key' => 'fat_g', 'part' => 'fat', 'name' => 'دهون', 'tone' => 'fat', 'icon' => 'droplet'],
-                    ];
                     $limits = [
                         'fiber_g' => 'leaf', 'sodium_mg' => 'salt', 'sugars_g' => 'candy', 'fat_sat_g' => 'droplet-half',
                     ];
@@ -37,29 +31,7 @@
                 <h1 class="t-title ns-auth__heading">احتياجك اليومي</h1>
 
                 <div class="ns-needs ns-result">
-                    <div class="ns-result__top">
-                        <div class="ns-donut" role="img"
-                             aria-label="{{ number_format($kcal->value) }} سعرة باليوم: بروتين {{ $split['protein'] }}%، كربوهيدرات {{ $split['carbs'] }}%، دهون {{ $split['fat'] }}%"
-                             style="--protein: {{ $split['protein'] }}; --carbs: {{ $split['carbs'] }}; --fat: {{ $split['fat'] }}">
-                            <div class="ns-donut__center">
-                                <span class="ns-num ns-donut__kcal" data-count>{{ number_format($kcal->value) }}</span>
-                                <span class="ns-donut__unit">سعرة باليوم</span>
-                                <span class="ns-donut__for">{{ $for }}</span>
-                            </div>
-                        </div>
-
-                        <ul class="ns-result__macros">
-                            @foreach ($macros as $macro)
-                                <li class="ns-macro ns-macro--{{ $macro['tone'] }}">
-                                    <span class="ns-macro__icon" aria-hidden="true">@include('site.partials.activity-icon', ['name' => $macro['icon']])</span>
-                                    <span class="ns-macro__name">{{ $macro['name'] }}</span>
-                                    <span class="ns-macro__value"><b class="ns-num">{{ number_format($sheet->get($macro['key'])->value) }}</b> غ</span>
-                                    <span class="ns-macro__share"><bdi class="ns-num" dir="ltr">{{ $split[$macro['part']] }}%</bdi> من سعراتك</span>
-                                    <span class="ns-macro__bar" aria-hidden="true"><span style="width: {{ $split[$macro['part']] }}%"></span></span>
-                                </li>
-                            @endforeach
-                        </ul>
-                    </div>
+                    @include('site.components.daily-needs', ['sheet' => $sheet, 'for' => $for])
 
                     <p class="ns-result__meal">
                         <span class="ns-result__meal-icon" aria-hidden="true">@include('site.partials.activity-icon', ['name' => 'tools-kitchen-2'])</span>
@@ -114,7 +86,7 @@
                 </div>
 
                 <div class="ns-form__row ns-needs__actions">
-                    <a class="ns-btn ns-btn--secondary" href="{{ route('site.criteria') }}">كل معاييري</a>
+                    <a class="ns-btn ns-btn--secondary" href="{{ route('site.criteria') }}">كل تفاصيل احتياجي</a>
                     <a class="ns-btn ns-btn--primary" href="{{ route('site.meals', ['suits' => 1]) }}">شوف الوجبات اللي بتناسبك</a>
                 </div>
 

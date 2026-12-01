@@ -70,7 +70,7 @@
                         ])
                     </div>
                     @include('site.components.daily.eaten-sheet', ['meal' => $meal])
-                    <a class="ns-link" href="{{ route('site.criteria') }}">معاييري</a>
+                    <a class="ns-link" href="{{ route('site.criteria') }}">احتياجي اليومي</a>
                 @elseif (auth()->check())
                     <p class="t-body">أكمل بياناتك (العمر والطول والوزن والنشاط والهدف) لنقيّم كل وجبة على جسمك وهدفك.</p>
                     <a class="ns-btn ns-btn--primary" href="{{ route('site.criteria') }}">أكمل ملفك</a>

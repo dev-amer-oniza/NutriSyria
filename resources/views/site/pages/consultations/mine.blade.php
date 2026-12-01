@@ -43,7 +43,7 @@
                             @else
                                 <span class="ns-field__hint">سيتواصل معك على رقمك.</span>
                             @endif
-                            <a class="ns-btn ns-btn--ghost" href="{{ route('site.criteria') }}">معاييري</a>
+                            <a class="ns-btn ns-btn--ghost" href="{{ route('site.criteria') }}">احتياجي اليومي</a>
                         </div>
                         <form class="ns-book__end" method="post" action="{{ route('site.consultations.end', $current->id) }}" x-data
                               @submit="if (! confirm('إنهاء الارتباط؟ يتوقف وصوله إلى سجلك، وتعود معاييرك إلى قيمك أنت.')) $event.preventDefault()">

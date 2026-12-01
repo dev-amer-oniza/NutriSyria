@@ -281,9 +281,9 @@ class OnboardingTest extends TestCase
         $this->completeSetUp();
 
         $this->get('/account/criteria')->assertOk()
-            ->assertSee('معاييري')
+            ->assertSee('احتياجك اليومي')
             ->assertSee('الصوديوم')
-            ->assertSee('لتغييرها عدّل بياناتك')
+            ->assertSee('عدّل بياناتي')
             ->assertDontSee('هذا الرقم حدّده لي طبيبي')
             ->assertDontSee('تغيير القالب');
         $this->put('/account/criteria/sodium_mg', ['value' => '1800'])->assertNotFound();

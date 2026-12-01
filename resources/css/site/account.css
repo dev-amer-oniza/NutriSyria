@@ -161,7 +161,80 @@
 }
 
 @layer components {
-    .ns-criteria-page__links { display: flex; flex-wrap: wrap; gap: var(--space-4); }
+    /* "Your daily needs" (account/criteria): you and your goal beside the nutritionist, then needs, limits, how. */
+    .ns-cp__top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 360px); align-items: start; gap: var(--space-5); margin-bottom: var(--space-5); }
+    .ns-cp__top--solo { grid-template-columns: minmax(0, 1fr); }
+    .ns-cp__aside { position: sticky; top: 96px; }
+    .ns-cp__aside > :is(.ns-advice, .ns-plan) { margin: 0; }
+    .ns-cp__aside .ns-advice { flex-direction: column; }
+    .ns-cp__aside .ns-plan__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ns-cp__title { margin: 0; font-size: 1.375rem; line-height: 2rem; font-weight: 700; color: var(--pine); }
+    .ns-cp__lead { margin: var(--space-1) 0 var(--space-5); font-size: 1rem; line-height: 1.5rem; color: var(--ink-muted); }
+    .ns-cp__part { margin-bottom: var(--space-5); }
+    .ns-cp__template { margin: var(--space-5) 0 0; font-size: 1rem; line-height: 1.625rem; color: var(--ink-muted); }
+    .ns-cp__template b { color: var(--ink); }
+    .ns-cp__note { display: flex; align-items: center; gap: var(--space-3); margin: var(--space-5) 0 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--sage-soft); font-size: 1rem; line-height: 1.5rem; }
+    .ns-cp__note .ns-result__meal-icon { color: var(--pine); }
+
+    .ns-me { padding: var(--space-6); background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-xl); box-shadow: var(--shadow-sm); }
+    .ns-me__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-5); }
+    .ns-me__edit { display: inline-flex; align-items: center; gap: var(--space-2); }
+    .ns-me__edit .ns-icon { width: 18px; height: 18px; }
+    .ns-me__facts { margin: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3); }
+    .ns-me__facts > div { padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--surface); }
+    .ns-me__facts dt { display: flex; align-items: center; gap: var(--space-2); font-size: 0.9375rem; line-height: 1.375rem; color: var(--ink-muted); }
+    .ns-me__facts dd { margin: var(--space-2) 0 0; font-size: 1rem; line-height: 1.5rem; font-weight: 600; color: var(--ink); }
+    .ns-me__facts dd .ns-num { font-size: 1.375rem; }
+    .ns-me__icon { flex: none; width: 32px; height: 32px; border-radius: var(--radius-full); display: grid; place-items: center; background: var(--pine-soft); color: var(--pine); }
+    .ns-me__icon .ns-icon { width: 18px; height: 18px; }
+    .ns-me__part { margin-top: var(--space-5); padding-top: var(--space-5); border-top: 1px solid var(--line); }
+    .ns-me__subtitle { margin: 0 0 var(--space-3); font-size: 1.0625rem; line-height: 1.625rem; font-weight: 700; color: var(--ink); }
+    .ns-me__part .ns-bmi { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+    .ns-me__part .ns-bmi::after { content: none; }
+    .ns-me__acts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+    .ns-me__acts li { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--surface); }
+    .ns-me__acts li > span:last-child { display: flex; flex-direction: column; min-width: 0; }
+    .ns-me__acts b { font-size: 1rem; line-height: 1.5rem; color: var(--ink); }
+    .ns-me__acts small { font-size: 0.9375rem; line-height: 1.375rem; color: var(--ink-muted); }
+    .ns-me__tags { list-style: none; margin: 0 0 var(--space-3); padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+    .ns-me__tags li { padding: 4px 12px; border-radius: var(--radius-full); background: var(--terracotta-soft); color: var(--terracotta-ink); font-size: 0.9375rem; font-weight: 600; }
+    .ns-me__part p { margin: 0; }
+    .ns-me__health-actions { align-items: center; gap: var(--space-4); }
+
+    /* A "how we got it" under a number: one quiet line that opens. */
+    .ns-how { margin-top: var(--space-2); font-size: 0.9375rem; line-height: 1.5rem; color: var(--ink-muted); }
+    .ns-how > summary { list-style: none; width: fit-content; cursor: pointer; font-weight: 600; color: var(--pine); text-decoration: underline; text-underline-offset: 3px; }
+    .ns-how > summary::-webkit-details-marker { display: none; }
+    .ns-how > summary:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--radius-sm); }
+    .ns-how p { margin: var(--space-1) 0 0; }
+
+    .ns-lims { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+    .ns-lim { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: var(--space-3); padding: var(--space-4) 0; border-top: 1px solid var(--line); }
+    .ns-lim:first-child { border-top: 0; padding-top: 0; }
+    .ns-lim__icon { width: 40px; height: 40px; border-radius: var(--radius-full); display: grid; place-items: center; background: var(--sage-soft); color: var(--pine); }
+    .ns-lim__icon .ns-icon { width: 22px; height: 22px; }
+    .ns-lim__name { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: 1.0625rem; line-height: 1.625rem; font-weight: 600; color: var(--ink); }
+    .ns-lim__tag { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: var(--radius-full); font-size: 0.8125rem; font-weight: 700; }
+    .ns-lim__tag--min { background: var(--pine-soft); color: var(--pine); }
+    .ns-lim__tag--max { background: var(--terracotta-soft); color: var(--terracotta-ink); }
+    .ns-lim__tag--info { background: var(--sand); color: var(--ink-muted); }
+    .ns-lim__hint { margin: 2px 0 0; font-size: 0.9375rem; line-height: 1.375rem; color: var(--ink-muted); }
+    .ns-lim__value { margin: 0; white-space: nowrap; font-size: 1rem; color: var(--ink-muted); }
+    .ns-lim__value .ns-num { font-size: 1.5rem; line-height: 2rem; font-weight: 700; color: var(--ink); }
+    .ns-result__macros .ns-how { margin-top: var(--space-3); }
+    .ns-cp__part > .ns-more { margin-top: 0; border-top: 0; }
+    .ns-cp__part > .ns-more > summary { padding-top: 0; }
+
+    @media (max-width: 1024px) {
+        .ns-cp__top { grid-template-columns: minmax(0, 1fr); }
+        .ns-cp__aside { position: static; }
+    }
+    @media (max-width: 640px) {
+        .ns-me { padding: var(--space-5) var(--space-4); }
+        .ns-me__facts, .ns-me__acts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .ns-me__acts { grid-template-columns: minmax(0, 1fr); }
+        .ns-lim__value .ns-num { font-size: 1.25rem; line-height: 1.75rem; }
+    }
 }
 
 /* Body mass index card (components/bmi-card): onboarding "done" and "my criteria". */

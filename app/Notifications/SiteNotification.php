@@ -42,7 +42,7 @@ class SiteNotification extends Notification
     public static function updatedByNutritionist(ConsultationRequest $request): self
     {
         return new self('info', 'حدّث '.self::nutritionistName($request).' ملفك',
-            'عدّل قالبك أو معاييرك أو بياناتك. تجد كل تغيير وملاحظته في "معاييري".', route('site.criteria', absolute: false));
+            'عدّل قالبك أو معاييرك أو بياناتك. تجد كل تغيير وملاحظته في "احتياجي اليومي".', route('site.criteria', absolute: false));
     }
 
     public static function endedByNutritionist(ConsultationRequest $request): self
