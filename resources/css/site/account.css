@@ -31,14 +31,43 @@
     .ns-needs__how { margin: var(--space-4) 0 0; font-size: 0.9375rem; line-height: 1.5rem; color: var(--ink-muted); }
     .ns-needs__actions { margin-top: var(--space-5); justify-content: flex-end; }
 
-    /* The result: one number, one comparison, the three nutrients; the rest under "تفاصيل أكتر". */
-    .ns-result__macros { list-style: none; margin: 0 0 var(--space-4); padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
-    .ns-result__macros li { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius-md); background: var(--surface); }
-    .ns-result__key { grid-row: 1 / span 2; width: 10px; height: 36px; border-radius: 5px; }
-    .ns-result__name { font-size: 0.9375rem; line-height: 1.375rem; color: var(--ink-muted); }
-    .ns-result__value { font-size: 1rem; color: var(--ink-muted); }
-    .ns-result__value .ns-num { font-size: 1.375rem; line-height: 1.75rem; font-weight: 600; color: var(--ink); }
-    .ns-result__note { margin: 0 0 var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--terracotta-soft); font-size: 1rem; line-height: 1.625rem; color: var(--ink); }
+    /* The result: a split donut with the day's calories, a card per nutrient (its icon, grams,
+       share and bar in its colour), the main meal, notes; the rest under "تفاصيل أكتر". */
+    .ns-result__top { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-6); }
+    .ns-donut { --p: calc(var(--protein) * 1%); --pc: calc((var(--protein) + var(--carbs)) * 1%);
+        position: relative; width: 220px; aspect-ratio: 1; border-radius: var(--radius-full);
+        background: conic-gradient(var(--pine) 0 var(--p), var(--sage) 0 var(--pc), var(--terracotta) 0 100%); }
+    .ns-donut::before { content: ""; position: absolute; inset: 22px; border-radius: var(--radius-full); background: var(--surface-raised); }
+    .ns-donut__center { position: absolute; inset: 22px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+    .ns-donut__kcal { font-size: 2.5rem; line-height: 1; font-weight: 700; color: var(--pine); }
+    .ns-donut__unit { margin-top: var(--space-1); font-size: 1rem; line-height: 1.375rem; font-weight: 600; color: var(--ink); }
+    .ns-donut__for { font-size: 0.875rem; line-height: 1.25rem; color: var(--ink-muted); }
+
+    .ns-result__macros { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
+    .ns-macro { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-4); border-radius: var(--radius-lg); background: var(--surface); }
+    .ns-macro__icon { width: 44px; height: 44px; margin-bottom: var(--space-2); border-radius: var(--radius-full); display: grid; place-items: center; }
+    .ns-macro__icon .ns-icon { width: 24px; height: 24px; }
+    .ns-macro__name { font-size: 0.9375rem; line-height: 1.375rem; font-weight: 600; color: var(--ink-muted); }
+    .ns-macro__value { font-size: 1rem; color: var(--ink-muted); }
+    .ns-macro__value b { font-size: 1.75rem; line-height: 2.125rem; color: var(--ink); }
+    .ns-macro__share { font-size: 0.875rem; line-height: 1.25rem; color: var(--ink-muted); }
+    .ns-macro__bar { height: 6px; margin-top: var(--space-2); border-radius: var(--radius-full); background: var(--line); overflow: hidden; }
+    .ns-macro__bar > span { display: block; height: 100%; border-radius: inherit; }
+    .ns-macro--protein .ns-macro__icon { background: var(--pine-soft); color: var(--pine); }
+    .ns-macro--protein .ns-macro__bar > span { background: var(--pine); }
+    .ns-macro--carbs .ns-macro__icon { background: var(--sage-soft); color: color-mix(in srgb, var(--sage) 45%, var(--pine)); }
+    .ns-macro--carbs .ns-macro__bar > span { background: var(--sage); }
+    .ns-macro--fat .ns-macro__icon { background: var(--terracotta-soft); color: var(--terracotta-ink); }
+    .ns-macro--fat .ns-macro__bar > span { background: var(--terracotta); }
+
+    .ns-result__meal, .ns-result__note { display: flex; align-items: center; gap: var(--space-3); margin: var(--space-5) 0 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); font-size: 1rem; line-height: 1.625rem; color: var(--ink); }
+    .ns-result__meal { background: var(--sage-soft); }
+    .ns-result__note { margin-top: var(--space-3); background: var(--terracotta-soft); }
+    .ns-result__meal-icon, .ns-result__note-icon { flex: none; width: 36px; height: 36px; border-radius: var(--radius-full); display: grid; place-items: center; background: var(--surface-raised); }
+    .ns-result__meal-icon { color: var(--pine); }
+    .ns-result__note-icon { color: var(--terracotta-ink); }
+    .ns-result__meal-icon .ns-icon, .ns-result__note-icon .ns-icon { width: 20px; height: 20px; }
+
     .ns-more { margin-top: var(--space-2); border-top: 1px solid var(--line); }
     .ns-more > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); padding: var(--space-4) 0 var(--space-2); cursor: pointer; font-size: 1.0625rem; line-height: 1.625rem; font-weight: 600; color: var(--pine); list-style: none; }
     .ns-more > summary::-webkit-details-marker { display: none; }
@@ -46,8 +75,23 @@
     .ns-more[open] > summary::before { content: "−"; }
     .ns-more > summary span { flex-basis: 100%; padding-inline-start: 36px; font-size: 0.9375rem; font-weight: 400; color: var(--ink-muted); }
     .ns-more > summary:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--radius-sm); }
-    .ns-more__body { display: grid; gap: var(--space-5); padding-top: var(--space-3); }
-    .ns-more__body .ns-needs__how { margin: 0; }
+    .ns-more__body { display: flex; flex-direction: column; }
+    .ns-more__part { padding: var(--space-5) 0; border-top: 1px solid var(--line); }
+    .ns-more__part:first-child { border-top: 0; padding-top: var(--space-3); }
+    .ns-more__title { margin: 0 0 var(--space-3); font-size: 1.0625rem; line-height: 1.625rem; font-weight: 700; color: var(--ink); }
+    /* Inside the details the BMI and template are sections, not cards: no frame, no origin arc. */
+    .ns-needs .ns-more :is(.ns-bmi, .ns-template) { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+    .ns-needs .ns-more :is(.ns-bmi, .ns-template)::after { content: none; }
+    .ns-more .ns-template :is(.ns-macrobar, .ns-template__macros) { display: none; }
+    .ns-more .ns-energy-steps li:last-child { border-bottom: 0; }
+    .ns-limits { margin: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3); }
+    .ns-limits > div { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-3); align-items: center; }
+    .ns-limits__icon { grid-row: 1 / span 2; width: 36px; height: 36px; border-radius: var(--radius-full); display: grid; place-items: center; background: var(--sage-soft); color: var(--pine); }
+    .ns-limits__icon .ns-icon { width: 20px; height: 20px; }
+    .ns-limits dt { font-size: 0.9375rem; line-height: 1.375rem; color: var(--ink-muted); }
+    .ns-limits dt small { font-size: 0.8125rem; }
+    .ns-limits dd { margin: 0; font-size: 0.9375rem; color: var(--ink-muted); }
+    .ns-limits dd .ns-num { font-size: 1.25rem; font-weight: 600; color: var(--ink); }
 
     /* ---------- Nutritionist advice ---------- */
     .ns-advice { position: relative; display: flex; gap: var(--space-4); padding: var(--space-5); margin: var(--space-5) 0; background: var(--pine-soft); border-radius: var(--radius-lg); color: var(--pine); }
@@ -85,6 +129,12 @@
         .ns-stepper__t small { display: none; }
         .ns-needs { padding: var(--space-5) var(--space-4); }
         .ns-needs__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .ns-result__top { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: var(--space-5); }
+        .ns-result__macros { width: 100%; gap: var(--space-2); }
+        .ns-macro { padding: var(--space-3); }
+        .ns-macro__value b { font-size: 1.375rem; line-height: 1.75rem; }
+        .ns-donut { width: 200px; }
+        .ns-limits { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         .ns-advice__art { display: none; }
         .ns-criterion { grid-template-columns: minmax(0, 1fr); padding: var(--space-4); }
         .ns-types__grid { grid-template-columns: minmax(0, 1fr) !important; }

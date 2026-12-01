@@ -7,82 +7,108 @@
         <div class="ns-onboarding__box ns-onboarding__box--wide">
             @if ($sheet)
                 @php
-                    // A person needs one number and one comparison they can act on; the rest is one
-                    // tap away under "تفاصيل أكتر" (the owner's decision 1a).
+                    // One number and one comparison up front, the three nutrients as cards with their
+                    // icon and colour, and the rest one tap away (the owner's decisions 1a 2a 3a).
                     $kcal = $sheet->get('energy_kcal');
                     $meal = (int) round($sheet->perMeal($kcal));
                     $energy = $sheet->energy;
+                    $split = $sheet->template['macros'];
                     $for = match ($profile->goal) {
                         \App\Enums\Goal::Lose => 'لتنزّل وزنك',
                         \App\Enums\Goal::Gain => 'لتزيد وزنك',
                         default => 'لتحافظ على وزنك',
                     };
                     $macros = [
-                        ['key' => 'protein_g', 'name' => 'بروتين', 'class' => 'ns-key-protein'],
-                        ['key' => 'carbohydrate_g', 'name' => 'كربوهيدرات', 'class' => 'ns-key-carbs'],
-                        ['key' => 'fat_g', 'name' => 'دهون', 'class' => 'ns-key-fat'],
+                        ['key' => 'protein_g', 'part' => 'protein', 'name' => 'بروتين', 'tone' => 'protein', 'icon' => 'meat'],
+                        ['key' => 'carbohydrate_g', 'part' => 'carbs', 'name' => 'كربوهيدرات', 'tone' => 'carbs', 'icon' => 'wheat'],
+                        ['key' => 'fat_g', 'part' => 'fat', 'name' => 'دهون', 'tone' => 'fat', 'icon' => 'droplet'],
                     ];
+                    $limits = [
+                        'fiber_g' => 'leaf', 'sodium_mg' => 'salt', 'sugars_g' => 'candy', 'fat_sat_g' => 'droplet-half',
+                    ];
+                    $notes = array_values(array_filter([
+                        $bmi?->warning ? ['text' => $bmi->warning, 'link' => $goalUrl ? [$goalUrl, 'غيّر هدفك'] : null] : null,
+                        $energy['floored'] ? ['text' => 'ما نزّلنا تحت الحد الآمن ('.number_format($kcal->value).' سعرة)، فالتنزيل رح يكون أبطأ.', 'link' => null] : null,
+                        ! $energy['floored'] && $energy['held'] ? ['text' => 'احتياجك قريب من الحد الآمن، فما نقّصنا منه. لتنزّل وزنك: زيد حركتك، أو استشير أخصائي تغذية.', 'link' => null] : null,
+                        $energy['unusual'] ? ['text' => 'الرقم مو معتاد لنشاطك. راجع أجوبتك عن يومك ورياضتك.', 'link' => [route('site.onboarding.show', \App\Enums\OnboardingStep::Activity), 'رجوع لنشاطك']] : null,
+                    ]));
                 @endphp
                 <p class="ns-eyebrow">خلص ملفك</p>
-                <h1 class="t-title ns-auth__heading">هيدا احتياجك اليومي</h1>
+                <h1 class="t-title ns-auth__heading">احتياجك اليومي</h1>
 
                 <div class="ns-needs ns-result">
-                    <div class="ns-needs__energy">
-                        <span class="ns-num t-figure-xl" data-count>{{ number_format($kcal->value) }}</span>
-                        <span class="ns-energy__unit">سعرة باليوم {{ $for }}</span>
+                    <div class="ns-result__top">
+                        <div class="ns-donut" role="img"
+                             aria-label="{{ number_format($kcal->value) }} سعرة باليوم: بروتين {{ $split['protein'] }}%، كربوهيدرات {{ $split['carbs'] }}%، دهون {{ $split['fat'] }}%"
+                             style="--protein: {{ $split['protein'] }}; --carbs: {{ $split['carbs'] }}; --fat: {{ $split['fat'] }}">
+                            <div class="ns-donut__center">
+                                <span class="ns-num ns-donut__kcal" data-count>{{ number_format($kcal->value) }}</span>
+                                <span class="ns-donut__unit">سعرة باليوم</span>
+                                <span class="ns-donut__for">{{ $for }}</span>
+                            </div>
+                        </div>
+
+                        <ul class="ns-result__macros">
+                            @foreach ($macros as $macro)
+                                <li class="ns-macro ns-macro--{{ $macro['tone'] }}">
+                                    <span class="ns-macro__icon" aria-hidden="true">@include('site.partials.activity-icon', ['name' => $macro['icon']])</span>
+                                    <span class="ns-macro__name">{{ $macro['name'] }}</span>
+                                    <span class="ns-macro__value"><b class="ns-num">{{ number_format($sheet->get($macro['key'])->value) }}</b> غ</span>
+                                    <span class="ns-macro__share"><bdi class="ns-num" dir="ltr">{{ $split[$macro['part']] }}%</bdi> من سعراتك</span>
+                                    <span class="ns-macro__bar" aria-hidden="true"><span style="width: {{ $split[$macro['part']] }}%"></span></span>
+                                </li>
+                            @endforeach
+                        </ul>
                     </div>
-                    @if ($sheet->meal)
-                        <p class="ns-needs__meal">يعني غداؤك بخطة أخصائيّك حوالي <b class="ns-num">{{ number_format($meal) }}</b> سعرة. <a class="ns-link" href="{{ route('site.criteria') }}#plan">شوف خطتك</a></p>
-                    @else
-                        <p class="ns-needs__meal">يعني الوجبة الرئيسية حوالي <b class="ns-num">{{ number_format($meal) }}</b> سعرة، وعلى هالرقم منقيّم كل وجبة إلك.</p>
-                    @endif
 
-                    <ul class="ns-result__macros" aria-label="البروتين والكربوهيدرات والدهون باليوم">
-                        @foreach ($macros as $macro)
-                            <li>
-                                <span class="ns-result__key {{ $macro['class'] }}" aria-hidden="true"></span>
-                                <span class="ns-result__name">{{ $macro['name'] }}</span>
-                                <span class="ns-result__value"><b class="ns-num">{{ number_format($sheet->get($macro['key'])->value) }}</b> غ</span>
-                            </li>
-                        @endforeach
-                    </ul>
+                    <p class="ns-result__meal">
+                        <span class="ns-result__meal-icon" aria-hidden="true">@include('site.partials.activity-icon', ['name' => 'tools-kitchen-2'])</span>
+                        @if ($sheet->meal)
+                            <span>غداؤك بخطة أخصائيّك حوالي <b class="ns-num">{{ number_format($meal) }}</b> سعرة. <a class="ns-link" href="{{ route('site.criteria') }}#plan">شوف خطتك</a></span>
+                        @else
+                            <span>الوجبة الرئيسية حوالي <b class="ns-num">{{ number_format($meal) }}</b> سعرة، وعلى هالرقم منقيّم كل وجبة إلك.</span>
+                        @endif
+                    </p>
 
-                    {{-- What the person should know now stays in view: a goal that does not suit their weight, or a held deficit. --}}
-                    @if ($bmi?->warning)
-                        <p class="ns-result__note" role="note">{{ $bmi->warning }}@if ($goalUrl) <a class="ns-link" href="{{ $goalUrl }}">غيّر هدفك</a>@endif</p>
-                    @endif
-                    @if ($energy['floored'])
-                        <p class="ns-result__note" role="note">ما نزّلنا تحت الحد الآمن (<span class="ns-num">{{ number_format($kcal->value) }}</span> سعرة)، فالتنزيل رح يكون أبطأ.</p>
-                    @elseif ($energy['held'])
-                        <p class="ns-result__note" role="note">احتياجك قريب من الحد الآمن، فما نقّصنا منه. لتنزّل وزنك: زيد حركتك، أو استشير أخصائي تغذية.</p>
-                    @endif
-                    @if ($energy['unusual'])
-                        <p class="ns-result__note" role="note">الرقم مو معتاد لنشاطك. راجع أجوبتك عن يومك ورياضتك. <a class="ns-link" href="{{ route('site.onboarding.show', \App\Enums\OnboardingStep::Activity) }}">رجوع لنشاطك</a></p>
-                    @endif
+                    @foreach ($notes as $note)
+                        <p class="ns-result__note" role="note">
+                            <span class="ns-result__note-icon" aria-hidden="true">@include('site.partials.activity-icon', ['name' => 'alert-circle'])</span>
+                            <span>{{ $note['text'] }}@if ($note['link']) <a class="ns-link" href="{{ $note['link'][0] }}">{{ $note['link'][1] }}</a>@endif</span>
+                        </p>
+                    @endforeach
 
+                    {{-- The details: flat sections with headings, no card inside the card (decision 3a). --}}
                     <details class="ns-more">
                         <summary>تفاصيل أكتر <span>كيف حسبناها، مؤشر كتلة الجسم، وحدود باقي المغذيات</span></summary>
                         <div class="ns-more__body">
-                            <div class="ns-needs__how">
-                                <h2 class="t-label">كيف حسبناها؟</h2>
+                            <section class="ns-more__part">
+                                <h2 class="ns-more__title">كيف حسبناها؟</h2>
                                 @include('site.components.energy-steps', ['energy' => $energy])
-                            </div>
+                            </section>
 
                             @if ($bmi)
-                                @include('site.components.bmi-card', ['bmi' => $bmi, 'goalUrl' => $goalUrl, 'showWarning' => false])
+                                <section class="ns-more__part">
+                                    @include('site.components.bmi-card', ['bmi' => $bmi, 'goalUrl' => $goalUrl, 'showWarning' => false])
+                                </section>
                             @endif
 
-                            @include('site.components.template-card', ['sheet' => $sheet])
+                            <section class="ns-more__part">
+                                @include('site.components.template-card', ['sheet' => $sheet])
+                            </section>
 
-                            <dl class="ns-needs__grid">
-                                @foreach (['fiber_g', 'sodium_mg', 'sugars_g', 'fat_sat_g'] as $key)
-                                    @php $c = $sheet->get($key); @endphp
-                                    <div>
-                                        <dt>{{ $c->label }} <small>{{ config("nutrition_criteria.criteria.{$key}.info_only") ? 'للمعلومة' : ['min' => 'على الأقل', 'max' => 'لحد', 'target' => ''][$c->bound] }}</small></dt>
-                                        <dd><span class="ns-num">{{ number_format($c->value) }}</span> {{ $c->unit }}</dd>
-                                    </div>
-                                @endforeach
-                            </dl>
+                            <section class="ns-more__part">
+                                <h2 class="ns-more__title">حدود باقي المغذيات</h2>
+                                <dl class="ns-limits">
+                                    @foreach ($limits as $key => $icon)
+                                        @php $c = $sheet->get($key); @endphp
+                                        <div>
+                                            <span class="ns-limits__icon" aria-hidden="true">@include('site.partials.activity-icon', ['name' => $icon])</span>
+                                            <dt>{{ $c->label }} <small>{{ config("nutrition_criteria.criteria.{$key}.info_only") ? 'للمعلومة' : ['min' => 'على الأقل', 'max' => 'لحد', 'target' => ''][$c->bound] }}</small></dt>
+                                            <dd><span class="ns-num">{{ number_format($c->value) }}</span> {{ $c->unit }}</dd>
+                                        </div>
+                                    @endforeach
+                                </dl>
+                            </section>
                         </div>
                     </details>
                 </div>
