@@ -1,6 +1,7 @@
 {{--
     Body mass index for the person themself (gentle labels, decision 3a). Params: $bmi
-    (App\Data\Nutrition\BmiAssessment), $goalUrl (where to change the goal, or null when locked).
+    (App\Data\Nutrition\BmiAssessment), $goalUrl (where to change the goal, or null when locked),
+    $showWarning (true; false where the page shows the warning itself).
     The scale runs from 15 to 45; each band is one class of config nutrition_criteria.bmi.
 --}}
 @php
@@ -22,8 +23,8 @@
         <span class="ns-bmi__marker" style="inset-inline-start: {{ round($marker, 1) }}%"></span>
     </div>
     <p class="ns-bmi__range">الوزن الصحي لطولك: بين <span class="ns-num">{{ $bmi->healthyMinKg }}</span> و<span class="ns-num">{{ $bmi->healthyMaxKg }}</span> كغ.</p>
-    @if ($bmi->warning)
+    @if ($bmi->warning && ($showWarning ?? true))
         <p class="ns-bmi__warning" role="note">{{ $bmi->warning }}@if ($goalUrl) <a class="ns-link" href="{{ $goalUrl }}">غيّر هدفك</a>@endif</p>
     @endif
-    <p class="ns-field__hint">المؤشر تقدير عام: لا يفرّق بين العضل والدهون، ولا يغني عن رأي أخصائي.</p>
+    <p class="ns-field__hint">المؤشر تقدير عام: ما بيفرّق بين العضل والدهون، وما بيغني عن رأي أخصائي.</p>
 </section>

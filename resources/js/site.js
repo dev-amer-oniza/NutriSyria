@@ -49,6 +49,118 @@ Alpine.data('fitDemo', () => ({
  * study, and the exercise rows grow and shrink (up to max). The server checks everything.
  */
 /**
+ * The set-up steps keep what the person filled in this tab's sessionStorage until they press
+ * "التالي" (the owner's decision 4a), so a call or a lost connection does not cost the answers.
+ * A draft is written only when it differs from what the page came with, it is read back only
+ * when the server did not just return the form with errors (that input is newer), and the key
+ * carries the person's id. Storage may be refused (private mode): every call is guarded.
+ */
+const drafts = {
+    read(key) {
+        try {
+            const value = window.sessionStorage.getItem(key);
+            return value ? JSON.parse(value) : null;
+        } catch {
+            return null;
+        }
+    },
+    write(key, value) {
+        try {
+            window.sessionStorage.setItem(key, JSON.stringify(value));
+        } catch {
+            // Not kept; the form still works.
+        }
+    },
+    clear(key) {
+        try {
+            window.sessionStorage.removeItem(key);
+        } catch {
+            // Nothing to clear.
+        }
+    },
+};
+
+/** Adds the draft behaviour to a step: snapshot() and restore(data) say what is kept. */
+const withDraft = (step) => ({
+    restored: false,
+    initial: null,
+    startDraft() {
+        this.initial = JSON.stringify(this.snapshot());
+        const saved = this.sent ? null : drafts.read(this.draftKey);
+        if (saved && JSON.stringify(saved) !== this.initial) {
+            this.restore(saved);
+            this.restored = true;
+        }
+    },
+    saveDraft() {
+        if (this.initial === null) return;
+        const now = JSON.stringify(this.snapshot());
+        if (now === this.initial) drafts.clear(this.draftKey);
+        else drafts.write(this.draftKey, JSON.parse(now));
+    },
+    clearDraft() {
+        drafts.clear(this.draftKey);
+    },
+    discard() {
+        this.restore(JSON.parse(this.initial));
+        this.clearDraft();
+        this.restored = false;
+    },
+    ...step,
+});
+
+const latinDigits = (value) => String(value ?? '')
+    .replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
+    .replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
+    .replace(/[٫,]/g, '.')
+    .trim();
+
+/**
+ * The body step: each number is checked against the server's own limits once the person
+ * leaves the field (or right away when it was wrong), so a slip like 17 for 170 shows at once.
+ */
+Alpine.data('bodyStep', (state) => withDraft({
+    ...state,
+    touched: {},
+    init() {
+        this.startDraft();
+    },
+    snapshot() {
+        return { ...this.values };
+    },
+    restore(data) {
+        this.values = { ...this.values, ...data };
+    },
+    touch(name) {
+        if (this.values[name] !== '') this.touched[name] = true;
+    },
+    problem(name) {
+        if (!this.touched[name]) return '';
+        const raw = latinDigits(this.values[name]);
+        const [min, max] = this.limits[name];
+        const value = Number(raw);
+        const whole = name !== 'birth_year' || /^\d+$/.test(raw);
+        return raw !== '' && Number.isFinite(value) && whole && value >= min && value <= max ? '' : this.messages[name];
+    },
+}));
+
+/** The allergy step: "ما عندي حساسية" and the allergies exclude each other; consent follows a choice. */
+Alpine.data('healthStep', (state) => withDraft({
+    ...state,
+    init() {
+        this.startDraft();
+    },
+    snapshot() {
+        return { chosen: [...this.chosen], none: this.none, consent: this.consent };
+    },
+    restore(data) {
+        this.chosen = [...(data.chosen || [])];
+        this.none = Boolean(data.none);
+        this.consent = Boolean(data.consent);
+    },
+}));
+
+/**
  * The activity step: the day, and the sport question as taps (the training days, the sports,
  * and for each how many of those days and minutes), with a live summary of the answers and the
  * extra the sports add a day, worked out like EnergyCalculator::exercise from each sport's extra
@@ -57,11 +169,18 @@ Alpine.data('fitDemo', () => ({
  */
 const dayCount = (n) => (n === 1 ? 'يوم واحد' : n === 2 ? 'يومين' : `${n} أيام`);
 
-Alpine.data('activityStep', (state) => ({
+Alpine.data('activityStep', (state) => withDraft({
     ...state,
     init() {
+        this.startDraft();
         // Fewer training days than a sport's: bring the sport down with them.
         this.$watch('days', (n) => Object.values(this.sports).forEach((s) => { if (s.days > n) s.days = n; }));
+    },
+    snapshot() {
+        return { day: this.day, workDays: this.workDays, days: this.days, chosen: [...this.chosen], sports: JSON.parse(JSON.stringify(this.sports)), goal: this.goal, more: this.more };
+    },
+    restore(data) {
+        Object.assign(this, { ...data, chosen: [...(data.chosen || [])], sports: { ...this.sports, ...(data.sports || {}) } });
     },
     hasWorkDays() {
         return this.workDayKinds.includes(this.day);

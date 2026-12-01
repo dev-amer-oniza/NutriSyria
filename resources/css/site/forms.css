@@ -86,6 +86,35 @@
     .ns-sportq__auto { margin: var(--space-3) 0 0; font-size: 0.9375rem; line-height: 1.375rem; color: var(--ink-muted); }
     .ns-sportq .ns-chip:not(:has(:checked)) { background: var(--surface-raised); }
 
+    /* A number with its unit inside the field (the body step). */
+    .ns-input-unit { position: relative; }
+    .ns-input-unit .ns-input { padding-left: 52px; }
+    .ns-input-unit__label { position: absolute; inset-block: 0; left: var(--space-4); display: grid; place-items: center; font-size: 1rem; color: var(--ink-muted); pointer-events: none; }
+    .ns-input[aria-invalid="true"] { border-color: var(--terracotta-ink); box-shadow: 0 0 0 1px var(--terracotta-ink); }
+
+    /* A step filled back from the browser's draft. */
+    .ns-draft { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin: 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--sage-soft); font-size: 1rem; line-height: 1.5rem; color: var(--ink); }
+    .ns-draft__reset { font: inherit; padding: 0; border: 0; background: none; color: var(--pine); font-weight: 600; text-decoration: underline; cursor: pointer; }
+    .ns-draft__reset:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: 4px; }
+
+    /* Several choices, each with a box that shows its tick (not colour alone). */
+    .ns-picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); margin-top: var(--space-2); }
+    .ns-pick { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-3); align-items: center; min-height: 56px; padding: var(--space-3) var(--space-4); border: 1.5px solid var(--line); border-radius: var(--radius-md); background: var(--surface-raised); cursor: pointer; transition: border-color .15s ease, background-color .15s ease; }
+    .ns-pick:hover { border-color: var(--pine); }
+    .ns-pick:has(:checked) { border-color: var(--pine); background: var(--pine-soft); box-shadow: inset 0 0 0 1px var(--pine); }
+    .ns-pick:has(:focus-visible) { box-shadow: var(--focus-ring); }
+    .ns-pick__box { grid-row: 1 / span 2; width: 22px; height: 22px; border: 2px solid var(--line-strong); border-radius: 6px; background: var(--surface-raised); }
+    .ns-pick:has(:checked) .ns-pick__box { border-color: var(--pine); background: var(--pine) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E") center / 14px no-repeat; }
+    .ns-pick__name { font-size: 1.0625rem; line-height: 1.5rem; font-weight: 600; color: var(--ink); }
+    .ns-pick__hint { grid-column: 2; font-size: 0.875rem; line-height: 1.25rem; color: var(--ink-muted); }
+    .ns-pick--none { grid-column: 1 / -1; }
+
+    /* Something to read before going on: a framed note with an icon. */
+    .ns-notice { display: flex; gap: var(--space-3); align-items: flex-start; padding: var(--space-4); border-radius: var(--radius-md); border: 1.5px solid var(--terracotta); background: var(--terracotta-soft); }
+    .ns-notice__icon { flex: none; width: 36px; height: 36px; border-radius: var(--radius-full); display: grid; place-items: center; background: var(--surface-raised); color: var(--terracotta-ink); }
+    .ns-notice__text { margin: 0; font-size: 1rem; line-height: 1.625rem; color: var(--ink); }
+    .ns-notice__text b { color: var(--terracotta-ink); }
+
     /* The live summary of the answers. */
     .ns-actsum { padding: var(--space-4); border-radius: var(--radius-md); border: 1.5px solid var(--pine); background: var(--surface-raised); }
     .ns-actsum__title { margin: 0 0 var(--space-2); font-size: 1rem; line-height: 1.5rem; font-weight: 700; color: var(--pine); }
@@ -98,6 +127,7 @@
 
     @media (max-width: 640px) {
         .ns-sports { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .ns-picks { grid-template-columns: minmax(0, 1fr); }
         .ns-days--training { --n: 5; }
     }
 

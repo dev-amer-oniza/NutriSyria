@@ -52,12 +52,12 @@ class OnboardingTest extends TestCase
         $this->post('/onboarding/activity', ['daily_life' => 'home', 'goal' => 'lose', 'training_days' => '0']);
         $this->post('/onboarding/health', []);
         $this->get('/onboarding/done')->assertOk()
-            ->assertSee('لهدف إنقاص الوزن')
+            ->assertSee('منشان تنزّل وزنك')
             ->assertSee('وزنك ضمن الطبيعي لطولك');
 
         $this->post('/onboarding/activity', ['daily_life' => 'home', 'goal' => 'gain', 'training_days' => '0']);
         $this->get('/onboarding/done')->assertOk()
-            ->assertSee('لهدف زيادة الوزن (رقم اختيار منّا')
+            ->assertSee('منشان تزيد وزنك (رقم اخترناه نحنا')
             ->assertSee('للمعلومة');                                // the total sugars
     }
 
@@ -80,7 +80,7 @@ class OnboardingTest extends TestCase
 
         // BMR 1628; the day × 1.456 = 2369; + 88 of exercise = 2457; − 500 = 1957 (a meal: 587).
         $this->get('/onboarding/done')->assertOk()
-            ->assertSeeInOrder(['كيف حسبناها', '1,628', '1.456', '2,369', 'رياضتك', '88', '2,457', 'لهدف إنقاص الوزن', '500'])
+            ->assertSeeInOrder(['كيف حسبناها', '1,628', '1.456', '2,369', 'رياضتك', '88', '2,457', 'منشان تنزّل وزنك', '500'])
             ->assertSee('1,957')
             ->assertSee('587')
             ->assertSee('النشاط الرياضي')                              // training 3 days a week
@@ -265,7 +265,7 @@ class OnboardingTest extends TestCase
         $this->post('/onboarding/activity', ['daily_life' => 'home', 'goal' => 'maintain', 'training_days' => '0']);
         $this->post('/onboarding/health', []);
 
-        $this->get('/onboarding/done')->assertOk()->assertSee('للبالغين');
+        $this->get('/onboarding/done')->assertOk()->assertSee('معمولة للكبار');
         $this->assertNull(app(PersonalCriteria::class)->for($this->user->fresh()));
     }
 
@@ -316,9 +316,10 @@ class OnboardingTest extends TestCase
         $this->post('/onboarding/activity', ['daily_life' => 'home', 'goal' => 'maintain', 'training_days' => '0']);
 
         $this->get('/onboarding/health')->assertOk()
-            ->assertSee('حساسيات')
+            ->assertSee('عندك حساسية من شي أكل؟')
+            ->assertSee('ما عندي حساسية')
             ->assertSee('السمسم')
-            ->assertSee('إن كنتِ حاملاً أو مرضعة')
+            ->assertSee('إذا كنتِ حامل أو مرضعة')
             ->assertDontSee('السكري')
             ->assertDontSee('غسيل الكلى');
     }

@@ -31,13 +31,18 @@
             'asks' => collect($options['exercises'])->map(fn ($e) => $e['ask'])->all(),
             'dayNames' => collect($options['days'])->mapWithKeys(fn ($d) => [$d->value => $d->label()])->all(),
             'workDayKinds' => collect($options['days'])->filter(fn ($d) => $d->hasWorkDays())->map(fn ($d) => $d->value)->values()->all(),
+            'goal' => old('goal', $profile->goal?->value),
+            'draftKey' => 'ns-draft:'.auth()->id().':activity',
+            'sent' => $sent,
         ];
         $popular = array_filter($options['exercises'], fn ($e) => ! empty($e['popular']));
         $others = array_filter($options['exercises'], fn ($e) => empty($e['popular']));
         $minutes = \App\Services\Nutrition\Criteria\SportAnswers::minuteOptions();
     @endphp
-    <form class="ns-form ns-activity" method="post" action="{{ route('site.onboarding.activity') }}" novalidate x-data="activityStep(@js($state))">
+    <form class="ns-form ns-activity" method="post" action="{{ route('site.onboarding.activity') }}" novalidate
+          x-data="activityStep(@js($state))" x-effect="saveDraft()" @submit="clearDraft()">
         @csrf
+        @include('site.partials.draft-note')
 
         {{-- 1. The day without exercise --}}
         @include('site.components.form.choice-cards', [
@@ -169,7 +174,7 @@
 
         {{-- 3. The goal --}}
         @include('site.components.form.choice-cards', [
-            'name' => 'goal', 'legend' => 'هدفك', 'question' => 'شو هدفك هلّق؟', 'selected' => $profile->goal?->value,
+            'name' => 'goal', 'legend' => 'هدفك', 'question' => 'شو هدفك هلّق؟', 'selected' => $profile->goal?->value, 'model' => 'goal',
             'options' => collect($options['goals'])->mapWithKeys(fn ($g) => [$g->value => ['label' => $g->label()]])->all(),
         ])
 
