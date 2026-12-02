@@ -9,19 +9,29 @@
     .ns-rest:has(.ns-rest__link:focus-visible) { box-shadow: var(--focus-ring); }
     .ns-rest__link { color: inherit; text-decoration: none; outline: none; }
     .ns-rest__link::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
-    /* A sage band with the round logo sitting half on it. */
-    .ns-rest__band { position: relative; height: 92px; margin: 8px 8px 0; border-radius: 16px; background: var(--sage-soft); }
-    .ns-rest__logo { position: absolute; inset-inline-start: 18px; bottom: -40px; width: 88px; height: 88px; border-radius: 50%; padding: 4px; background: var(--surface-raised);
-        box-shadow: 0 8px 18px -10px rgb(15 61 50 / .5); overflow: hidden; }
-    .ns-rest__logo img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
-    .ns-rest__kind { position: absolute; top: 12px; inset-inline-end: 12px; }
-    .ns-rest__body { flex: 1; display: flex; flex-direction: column; gap: var(--space-2); padding: 52px var(--space-5) var(--space-5); }
-    .ns-rest__name { margin: 0; font-size: 1.1875rem; line-height: 1.75rem; font-weight: 700; color: var(--ink); }
-    .ns-rest__about { margin: 0; font-size: 0.9375rem; line-height: 1.5rem; color: var(--ink-muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-    .ns-rest__facts { list-style: none; margin: auto 0 0; padding: var(--space-3) 0 0; display: flex; flex-direction: column; gap: var(--space-2); border-top: 1px solid var(--line); }
-    .ns-rest__facts li { display: flex; align-items: flex-start; gap: var(--space-2); font-size: 0.9375rem; line-height: 1.375rem; color: var(--ink); }
-    .ns-rest__facts .ns-icon { flex: none; width: 18px; height: 18px; margin-top: 2px; color: var(--pine); }
-    .ns-rest__delivery { color: var(--pine) !important; font-weight: 600; }
+    /* Everything centred around the round logo, so the card has no empty corners (the owner's design). */
+    .ns-rest { align-items: center; text-align: center; gap: var(--space-2); padding: var(--space-6) var(--space-5) var(--space-5); }
+    .ns-rest__logo { flex: none; width: 96px; height: 96px; margin-bottom: var(--space-2); border-radius: 50%; overflow: hidden; background: var(--surface-raised);
+        box-shadow: 0 0 0 6px var(--sage-soft), 0 14px 26px -14px rgb(15 61 50 / .6); transition: transform .3s ease, box-shadow .3s ease; }
+    .ns-rest__logo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .ns-rest__name { margin: var(--space-1) 0 0; font-size: 1.25rem; line-height: 1.75rem; font-weight: 700; color: var(--ink); }
+    .ns-rest__kind .ns-kind { display: inline-block; padding: 2px 12px; border-radius: var(--radius-full); font-size: 0.875rem; line-height: 1.375rem; }
+    .ns-rest__about { margin: var(--space-1) 0 0; max-width: 34ch; font-size: 0.9375rem; line-height: 1.5rem; color: var(--ink-muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .ns-rest__facts { list-style: none; margin: var(--space-1) 0 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); }
+    .ns-rest__facts li { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 5px 12px; border-radius: var(--radius-full); background: var(--sand); font-size: 0.875rem; line-height: 1.25rem; color: var(--ink); }
+    .ns-rest__facts li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ns-rest__facts .ns-icon { flex: none; width: 16px; height: 16px; color: var(--pine); }
+    .ns-rest__delivery { background: var(--sage-soft) !important; color: var(--pine) !important; font-weight: 600; }
+    /* The foot: a full-width "التفاصيل" bar, pushed down so every card in a row ends on the same line. */
+    .ns-rest__go { align-self: stretch; margin-top: auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px;
+        border-radius: var(--radius-full); background: var(--sage-soft); color: var(--pine); font-weight: 600; font-size: 0.9375rem; transition: background .25s ease, color .25s ease; }
+    .ns-rest > :nth-last-child(2) { margin-bottom: var(--space-4); }
+    .ns-rest__go .ns-icon { transition: transform .25s ease; }
+    @media (hover: hover) {
+        .ns-rest:hover .ns-rest__logo { transform: scale(1.06); box-shadow: 0 0 0 6px var(--sage), 0 18px 30px -14px rgb(15 61 50 / .6); }
+        .ns-rest:hover .ns-rest__go { background: var(--pine); color: #fff; }
+        .ns-rest:hover .ns-rest__go .ns-icon { transform: translateX(-4px); }
+    }
     /* Restaurant or brand (components/kind-tag): sage and blush, never the "attention" terracotta fill. */
     .ns-kind { font-weight: 600; }
     .ns-kind--restaurant { background: var(--sage-soft); color: var(--pine); }
