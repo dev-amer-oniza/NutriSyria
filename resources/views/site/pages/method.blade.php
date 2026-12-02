@@ -27,7 +27,7 @@
             <div>
                 <p class="ns-eyebrow">منهجية التحقق</p>
                 <h1 class="t-display">كيف نصل إلى رقم تثق به</h1>
-                <p class="t-lead ns-muted">من جدول التركيب الغذائي إلى صحنك: من أين يأتي كل رقم، وكيف نحسب الوجبة، ومن يراجعها، وما الذي لا نستطيع أن نعدك به.</p>
+                <p class="t-lead ns-muted">من جدول التركيب الغذائي إلى حصتك: من أين يأتي كل رقم، وكيف نحسب الوجبة، ومن يراجعها، وما الذي لا نستطيع أن نعدك به.</p>
             </div>
             <img class="ns-method__art ns-figure ns-figure--pine" src="{{ asset('images/site/trust-figure.svg') }}" alt="" width="360" height="420" loading="lazy">
         </div>

@@ -125,7 +125,7 @@ class MealPagesTest extends TestCase
             ->assertSee('مدى مناسبتها لك')
             ->assertSee('مناسبة جداً')
             ->assertSee('19% من احتياجك اليومي')            // 415 / 2204
-            ->assertSee('كُل الصحن كاملاً')
+            ->assertSee('كُل الحصة كاملة')
             ->assertSeeInOrder(['ضمن حدودك في هذه الوجبة.', 'من أين هذا الحد؟', 'السعرات في يومك', 'تفاصيل أكثر'])
             ->assertSee('لا تتوفر قيمة الدهون المشبعة')      // no saturated fat value: named, not guessed
             ->assertSee('حسب قالبك: إنقاص الوزن');

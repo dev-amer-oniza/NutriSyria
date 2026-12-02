@@ -33,7 +33,7 @@ class DailyLog
         return config($meal->servingGrams === null ? 'site.daily.per_100g' : 'site.daily.plates');
     }
 
-    /** "نص الصحن", "200 غ": an amount in words. */
+    /** "نص الحصة", "200 غ": an amount in words. */
     public static function amountLabel(float $amount, bool $per100g): string
     {
         if ($per100g) {
@@ -41,12 +41,12 @@ class DailyLog
         }
 
         return match (true) {
-            $amount >= 2.0 => 'صحنين',
-            $amount >= 1.5 => 'صحن ونص',
-            $amount >= 1.0 => 'الصحن كامل',
-            $amount >= 0.75 => 'تلت أرباع الصحن',
-            $amount >= 0.5 => 'نص الصحن',
-            default => 'ربع الصحن',
+            $amount >= 2.0 => 'حصتين',
+            $amount >= 1.5 => 'حصة ونص',
+            $amount >= 1.0 => 'الحصة كاملة',
+            $amount >= 0.75 => 'تلت أرباع الحصة',
+            $amount >= 0.5 => 'نص الحصة',
+            default => 'ربع الحصة',
         };
     }
 

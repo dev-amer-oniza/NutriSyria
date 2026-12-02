@@ -28,7 +28,7 @@
         <div class="ns-bread" role="note">
             <span class="ns-bread__icon">@include('site.partials.icon', ['name' => 'bread'])</span>
             <div>
-                <p class="ns-bread__title">تؤكل عادةً مع الخبز، والأرقام هنا للصحن وحده</p>
+                <p class="ns-bread__title">تؤكل عادةً مع الخبز، والأرقام هنا للحصة وحدها</p>
                 @if ($loaf)
                     <p class="ns-bread__text">كل رغيف خبز عربي (نحو <span class="ns-num">{{ $loaf['grams'] }}</span> غ) يضيف تقريباً <strong><span class="ns-num">{{ $loaf['kcal'] }}</span> سعرة</strong> و<strong><span class="ns-num">{{ $loaf['carbs'] }}</span> غ كربوهيدرات</strong>.</p>
                 @else

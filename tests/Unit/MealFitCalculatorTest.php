@@ -87,13 +87,13 @@ class MealFitCalculatorTest extends TestCase
         // Fat 31.5 g over 23 g: 73% of the plate is within, down to the quarter: ½, 175 g, 300 kcal.
         $fit = $this->judge($this->meal(['fat_g' => 31.5]));
         $this->assertSame(['fraction' => 0.5, 'grams' => 175, 'kcal' => 300, 'whole' => false, 'per100g' => false], $fit->portion);
-        $this->assertSame('½ (نصف الصحن)', MealFitCalculator::plate($fit->portion['fraction']));
+        $this->assertSame('½ (نصف الحصة)', MealFitCalculator::plate($fit->portion['fraction']));
 
         // Fat 25 g: 92% within: ¾. Sodium 2000 mg against 600: 30%: ¼. Sodium 3000 mg: 20%, none.
         $this->assertSame(0.75, $this->judge($this->meal(['fat_g' => 25]))->portion['fraction']);
         $this->assertSame(0.25, $this->judge($this->meal(['sodium_mg' => 2000]))->portion['fraction']);
         $this->assertNull($this->judge($this->meal(['sodium_mg' => 3000]))->portion);
-        $this->assertSame(['الصحن كاملاً', '¾ (ثلاثة أرباع الصحن)', '¼ (ربع الصحن)'], [MealFitCalculator::plate(1.0), MealFitCalculator::plate(0.75), MealFitCalculator::plate(0.25)]);
+        $this->assertSame(['الحصة كاملة', '¾ (ثلاثة أرباع الحصة)', '¼ (ربع الحصة)'], [MealFitCalculator::plate(1.0), MealFitCalculator::plate(0.75), MealFitCalculator::plate(0.25)]);
     }
 
     public function test_one_short_reason_leads_and_says_where_its_limit_comes_from(): void
