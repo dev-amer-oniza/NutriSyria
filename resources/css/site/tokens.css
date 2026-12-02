@@ -20,6 +20,10 @@
     --terracotta-ink: #9e4329;
     --terracotta-soft: #f3dfd6;
     --sage-soft: #e9eee4;
+    /* Carbohydrates: wheat (the grain, the bread), apart from the fibre's sage (the owner's request). */
+    --wheat: #d39b3a;
+    --wheat-soft: #f6e8cc;
+    --wheat-ink: #85590d;
     --blush: #f8ece6;
 
     --font-arabic: 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
