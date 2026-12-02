@@ -149,7 +149,7 @@
     .ns-dish__bar { display: flex; gap: 2px; height: 8px; margin-top: auto; border-radius: var(--radius-full); overflow: hidden; }
     .ns-dish__bar span { display: block; }
     .ns-dish__macros { list-style: none; margin: 0; padding: 0; display: flex; justify-content: space-between; gap: var(--space-2); }
-    .ns-dish__macro { display: flex; flex-direction: column; font-size: 0.8125rem; line-height: 1.25rem; color: var(--ink-muted); }
+    .ns-dish__macro { display: flex; flex-direction: column; min-width: 0; font-size: 0.8125rem; line-height: 1.25rem; color: var(--ink-muted); overflow-wrap: anywhere; }
     .ns-dish__macro b { font-size: 1.125rem; line-height: 1.5rem; font-weight: 700; }
     .ns-dish__macro b small { font-size: 0.8125rem; font-weight: 600; }
     .ns-dish__macro--protein b { color: var(--pine); }

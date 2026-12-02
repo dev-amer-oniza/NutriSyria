@@ -1,19 +1,19 @@
 /* Home page sections (pages/home + sections/home/*). */
 @layer components {
     /* ---------- Hero: the copy, and the meal card over the identity's tiles ---------- */
-    .ns-hero { position: relative; overflow: hidden; padding: var(--space-8) 0 var(--space-10); background: var(--surface-raised); }
+    .ns-hero { position: relative; overflow: hidden; display: flex; align-items: center; min-height: min(620px, 72vh); padding: var(--space-10) 0; background: var(--surface-raised); }
     /* A Syrian table (the owner's photo) under the whole hero: the food on the card's side, the linen
        under the copy, with a soft wash there so the words stay clear. */
     .ns-hero::before { content: ""; position: absolute; inset: 0; background: var(--hero-photo) left center / cover no-repeat; }
     .ns-hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to left, rgb(247 243 235 / .94) 0, rgb(247 243 235 / .86) 42%, rgb(247 243 235 / 0) 70%); }
-    .ns-hero__in { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: var(--space-10); align-items: center; }
+    .ns-hero__in { position: relative; z-index: 1; width: 100%; }
+    .ns-hero__copy { max-width: 640px; }
     .ns-hero__copy { padding-block: var(--space-6); }
     .ns-hero__title { margin: 0 0 var(--space-5); color: var(--pine); font-weight: 700; }
     .ns-hero__title span { color: var(--terracotta); }
     .ns-hero__lead { margin: 0 0 var(--space-6); max-width: 600px; }
     .ns-try { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-5); }
     .ns-try > span { font-size: 1rem; line-height: 1.5rem; color: var(--ink-muted); margin-inline-end: var(--space-1); }
-    .ns-hero__visual { display: flex; justify-content: center; }
 
     /* ---------- Analysis panel with the personal fit ---------- */
     .ns-panel { position: relative; margin-top: var(--space-4); width: 100%; max-width: 520px; display: flex; flex-direction: column; gap: var(--space-5); padding: var(--space-6) var(--space-6) var(--space-5); background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-xl); box-shadow: var(--shadow-md); }
@@ -66,7 +66,7 @@
     .ns-features__grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-5); }
 
     /* ---------- Dishes ---------- */
-    .ns-dishes { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-5); }
+    .ns-dishes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-5); }
 
     /* ---------- Explore: the banner and the newest meals ---------- */
     .ns-explore { padding: var(--space-6) 0; }
@@ -169,13 +169,14 @@
         .ns-hero__copy { padding-top: 0; }
         /* Same photo on a phone: the wash runs from the top, behind the copy, and the card sits on the food. */
         .ns-hero::before { background-position: 20% center; }
-        .ns-hero::after { background: linear-gradient(to bottom, rgb(247 243 235 / .93) 0, rgb(247 243 235 / .82) 45%, rgb(247 243 235 / .15) 75%); }
-        .ns-hero__visual { justify-content: flex-start; }
+        /* One even veil on a phone, so the photo reads the same from top to bottom (the owner's request). */
+        .ns-hero::after { background: rgb(247 243 235 / .8); }
         .ns-explore__in, .ns-join__in, .ns-how__in { grid-template-columns: minmax(0, 1fr); }
         .ns-explore__strip { grid-template-columns: repeat(5, 180px); overflow-x: auto; padding-bottom: var(--space-2); }
         .ns-how__steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         .ns-how__step::after { display: none; }
-        .ns-features__grid, .ns-dishes, .ns-steps { grid-template-columns: repeat(2, 1fr); }
+        .ns-features__grid, .ns-steps { grid-template-columns: repeat(2, 1fr); }
+        .ns-dishes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         .ns-step::after { display: none; }
         .ns-trust__in { grid-template-columns: 1fr; }
         .ns-trust__art { display: none; }
@@ -210,64 +211,4 @@
 @layer components {
     .ns-empty { display: flex; align-items: center; gap: var(--space-5); padding: var(--space-6); border: 1px dashed var(--line-strong); border-radius: var(--radius-lg); }
     .ns-empty p { margin: 0; }
-}
-
-/* The hero's own meal card (sections/home/fit-panel), calm: a light card, the meal on a round plate,
-   and the serving shown on the meal's own plate (components/portion-plate). */
-@layer components {
-    .ns-hcard { position: relative; width: 100%; max-width: 460px; display: flex; flex-direction: column; gap: var(--space-5); padding: var(--space-6);
-        background: rgb(251 249 245 / .97); border-radius: 28px; box-shadow: 0 1px 2px rgb(20 30 25 / .05), 0 24px 50px -30px rgb(15 61 50 / .45); }
-    .ns-hcard__head { display: flex; align-items: center; gap: var(--space-4); }
-    .ns-hcard__plate { flex: none; width: 104px; height: 104px; border-radius: 50%; padding: 5px; background: #fff; box-shadow: 0 8px 20px -12px rgb(15 61 50 / .5), inset 0 0 0 1px var(--line); }
-    .ns-hcard__plate img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
-    .ns-hcard__plate:not(:has(img)) { background: var(--tiles-cover-1) center / cover; }
-    .ns-hcard__title { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
-    .ns-hcard__title h2 { margin: var(--space-1) 0 0; font-size: 1.5rem; line-height: 2.125rem; font-weight: 700; color: var(--ink); }
-    .ns-hcard__title p { margin: 0; font-size: 0.9375rem; line-height: 1.375rem; color: var(--ink-muted); }
-    .ns-hcard__values { display: flex; flex-direction: column; gap: var(--space-2); }
-    .ns-hcard__kcal { margin: 0; font-size: 1rem; color: var(--ink-muted); }
-    .ns-hcard__kcal b { font-size: 2.5rem; line-height: 1; font-weight: 700; color: var(--pine); margin-inline-end: 4px; }
-    .ns-hcard__nutrients { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); font-size: 0.875rem; color: var(--ink-muted); }
-    .ns-hcard__nutrients li { display: inline-flex; align-items: baseline; gap: 4px; }
-    .ns-hcard__nutrients li::before { content: ""; align-self: center; width: 8px; height: 8px; border-radius: 50%; }
-    .ns-hcard__nutrients b { font-size: 1rem; color: var(--ink); }
-    .ns-hcard__nutrient--protein::before { background: var(--pine); }
-    .ns-hcard__nutrient--carbs::before { background: var(--wheat); }
-    .ns-hcard__nutrient--fat::before { background: var(--terracotta); }
-    .ns-hcard__fit { display: flex; flex-direction: column; gap: var(--space-3); padding-top: var(--space-5); border-top: 1px solid var(--line); }
-    .ns-hcard__ask { margin: 0; font-size: 0.9375rem; line-height: 1.375rem; font-weight: 600; color: var(--ink); }
-    .ns-hcard__people { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-    .ns-hcard__people .ns-chip { height: 34px; padding: 0 var(--space-3); font-size: 0.875rem; }
-    .ns-hcard__verdict { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-4); border-radius: 20px; background: var(--surface); }
-    .ns-hcard__verdict > div { flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
-    .ns-hcard__level { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8125rem; line-height: 1.25rem; font-weight: 700; }
-    .ns-hcard__level::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
-    .ns-hcard__share { font-size: 1.1875rem; line-height: 1.75rem; font-weight: 700; color: var(--ink); }
-    .ns-hcard__grams { font-size: 0.875rem; line-height: 1.25rem; color: var(--ink-muted); }
-    .ns-hcard__verdict p { margin: var(--space-1) 0 0; font-size: 0.875rem; line-height: 1.375rem; color: var(--ink-muted); }
-    .ns-hcard__verdict[data-level="4"] .ns-hcard__level { color: #2f6b4f; }
-    .ns-hcard__verdict[data-level="3"] .ns-hcard__level { color: var(--wheat-ink); }
-    .ns-hcard__verdict[data-level="2"] .ns-hcard__level, .ns-hcard__verdict[data-level="1"] .ns-hcard__level { color: var(--terracotta-ink); }
-    .ns-hcard__more { align-self: flex-start; font-weight: 600; }
-
-    /* The serving on the meal's own plate: the share to eat in colour, the rest under a cream veil. */
-    .ns-portion-plate { position: relative; flex: none; width: var(--size); height: var(--size); border-radius: 50%; padding: 4px; background: #fff;
-        box-shadow: 0 6px 16px -10px rgb(15 61 50 / .55), inset 0 0 0 1px var(--line); }
-    .ns-portion-plate__food { position: relative; display: block; width: 100%; height: 100%; border-radius: 50%; overflow: hidden;
-        background: var(--photo, var(--tiles-cover-1)) center / cover; }
-    .ns-portion-plate__food::after { content: ""; position: absolute; inset: 0;
-        background: conic-gradient(transparent 0 var(--eat), rgb(247 243 235 / .82) var(--eat) 100%); }
-    /* A thin cut where the share ends, like a slice. */
-    .ns-portion-plate__food::before { content: ""; position: absolute; z-index: 1; inset: 0;
-        background: conic-gradient(#fff 0 1.2%, transparent 1.2% calc(var(--eat) - 1.2%), #fff calc(var(--eat) - 1.2%) var(--eat), transparent var(--eat));
-        -webkit-mask: radial-gradient(circle, transparent 0 8%, #000 8%); mask: radial-gradient(circle, transparent 0 8%, #000 8%); }
-    .ns-portion-plate[style*="--eat: 100%"] .ns-portion-plate__food::before, .ns-portion-plate--none .ns-portion-plate__food::before { content: none; }
-    .ns-portion-plate--none .ns-portion-plate__food { filter: grayscale(1); opacity: .45; }
-
-    @media (max-width: 640px) {
-        .ns-hcard { padding: var(--space-5) var(--space-4); gap: var(--space-4); }
-        .ns-hcard__plate { width: 84px; height: 84px; }
-        .ns-hcard__title h2 { font-size: 1.25rem; line-height: 1.75rem; }
-        .ns-hcard__kcal b { font-size: 2rem; }
-    }
 }

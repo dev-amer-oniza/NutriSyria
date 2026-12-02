@@ -6,7 +6,6 @@ use App\Data\Nutrition\MealFacts;
 use App\Data\Nutrition\MealFit;
 use App\Http\Controllers\Controller;
 use App\Services\Nutrition\Fit\MealFitService;
-use App\Services\Site\FitPanel;
 use App\Services\Site\MealCatalog;
 use App\Services\Site\RestaurantDirectory;
 use Illuminate\Contracts\View\View;
@@ -24,7 +23,7 @@ class HomeController extends Controller
 
     private const RESTAURANTS_SHOWN = 6;
 
-    public function __invoke(Request $request, MealCatalog $catalog, MealFitService $fits, FitPanel $panel, RestaurantDirectory $restaurants): View
+    public function __invoke(Request $request, MealCatalog $catalog, MealFitService $fits, RestaurantDirectory $restaurants): View
     {
         $meals = $catalog->meals();
         $verdicts = $fits->judgeAll($request->user(), $meals);
@@ -36,8 +35,6 @@ class HomeController extends Controller
             'suits' => $fits->sheetFor($request->user()) ? $this->suits($meals, $verdicts) : null,
             'restaurants' => $restaurants->all(limit: self::RESTAURANTS_SHOWN),
             'suggestions' => $this->suggestions($dishes),
-            // The newest meal judged for a signed-in person with criteria; else the example.
-            'featured' => $panel->for($latest[0] ?? null, isset($latest[0]) ? ($verdicts[$latest[0]->id] ?? null) : null),
         ]);
     }
 
