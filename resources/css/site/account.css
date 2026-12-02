@@ -36,7 +36,7 @@
     .ns-result__top { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-6); }
     .ns-donut { --p: calc(var(--protein) * 1%); --pc: calc((var(--protein) + var(--carbs)) * 1%);
         position: relative; width: 220px; aspect-ratio: 1; border-radius: var(--radius-full);
-        background: conic-gradient(var(--pine) 0 var(--p), var(--sage) 0 var(--pc), var(--terracotta) 0 100%); }
+        background: conic-gradient(var(--pine) 0 var(--p), var(--wheat) 0 var(--pc), var(--terracotta) 0 100%); }
     .ns-donut::before { content: ""; position: absolute; inset: 22px; border-radius: var(--radius-full); background: var(--surface-raised); }
     .ns-donut__center { position: absolute; inset: 22px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
     .ns-donut__kcal { font-size: 2.5rem; line-height: 1; font-weight: 700; color: var(--pine); }
@@ -55,8 +55,8 @@
     .ns-macro__bar > span { display: block; height: 100%; border-radius: inherit; }
     .ns-macro--protein .ns-macro__icon { background: var(--pine-soft); color: var(--pine); }
     .ns-macro--protein .ns-macro__bar > span { background: var(--pine); }
-    .ns-macro--carbs .ns-macro__icon { background: var(--sage-soft); color: color-mix(in srgb, var(--sage) 45%, var(--pine)); }
-    .ns-macro--carbs .ns-macro__bar > span { background: var(--sage); }
+    .ns-macro--carbs .ns-macro__icon { background: var(--wheat-soft); color: var(--wheat-ink); }
+    .ns-macro--carbs .ns-macro__bar > span { background: var(--wheat); }
     .ns-macro--fat .ns-macro__icon { background: var(--terracotta-soft); color: var(--terracotta-ink); }
     .ns-macro--fat .ns-macro__bar > span { background: var(--terracotta); }
 

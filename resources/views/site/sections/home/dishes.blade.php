@@ -1,5 +1,5 @@
 {{--
-    "استكشف الوجبات": a banner, then the newest approved meals as photo tiles (owner's decision
+    "استكشف الوجبات": a banner, then the newest approved meals as meal cards (owner's decision
     1a: real meals, not general categories). Param $dishes: meal cards (MealFacts::card).
 --}}
 <section class="ns-explore" aria-labelledby="dishes-title">
@@ -17,25 +17,11 @@
             </div>
 
             @if ($dishes)
-                <ul class="ns-explore__strip">
-                    @foreach (array_slice($dishes, 0, 5) as $i => $dish)
-                        <li class="ns-xtile">
-                            <div class="ns-xtile__cover @if (! $dish['image']) ns-xtile__cover--tiles ns-xtile__cover--{{ $i % 4 + 1 }} @endif">
-                                @if ($dish['image'])
-                                    <img src="{{ $dish['image'] }}" alt="" loading="lazy">
-                                @endif
-                                @if ($dish['fit'] ?? null)
-                                    <span class="ns-xtile__fit">@include('site.components.fit-verdict', ['level' => $dish['fit'], 'compact' => true])</span>
-                                @endif
-                            </div>
-                            <div class="ns-xtile__foot">
-                                <a class="ns-xtile__name" href="{{ $dish['url'] }}">{{ $dish['name'] }}</a>
-                                <span class="ns-xtile__meta"><span class="ns-num">{{ $dish['kcal'] ?? '—' }}</span> سعرة ·
-                                    @if ($dish['brandUrl'] ?? null)<a class="ns-xtile__brand" href="{{ $dish['brandUrl'] }}">{{ $dish['brand'] }}</a>@else{{ $dish['brand'] }}@endif</span>
-                            </div>
-                        </li>
+                <div class="ns-dishes ns-explore__cards">
+                    @foreach (array_slice($dishes, 0, 4) as $dish)
+                        @include('site.components.dish-card', ['dish' => $dish])
                     @endforeach
-                </ul>
+                </div>
             @else
                 <div class="ns-empty">
                     <p class="t-body ns-muted">قريباً تظهر هنا وجبات المطاعم بعد أن يراجع مراجع الوصفات قيمها ويعتمدها.</p>

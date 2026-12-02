@@ -96,39 +96,73 @@
     .ns-macrobar { display: flex; height: 12px; border-radius: var(--radius-full); overflow: hidden; gap: 2px; background: var(--surface-raised); }
     .ns-macrobar span { display: block; height: 100%; transition: flex-grow .5s cubic-bezier(.2,.7,.2,1); }
     .ns-key-protein { background: var(--pine); }
-    .ns-key-carbs { background: var(--sage); }
+    .ns-key-carbs { background: var(--wheat); }
     /* One colour per nutrient, the same wherever it appears (the owner's design): the macro bar,
        the stats' keys and the daily-share bars. */
     .ns-key-fat { background: var(--terracotta); }
-    .ns-key-fiber { background: color-mix(in srgb, var(--sage) 45%, var(--surface-raised)); }
+    .ns-key-fiber { background: var(--sage); }
     .ns-key-energy { background: var(--charcoal); }
 
-    /* ---------- Dish card (components/dish-card) ---------- */
-    .ns-dish { position: relative; display: flex; flex-direction: column; background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-lg); overflow: hidden; color: inherit; text-decoration: none; transition: box-shadow .2s ease, transform .2s ease; }
-    .ns-dish:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); }
+    /* ---------- Meal card (components/dish-card), one for every meal (the owner's design) ---------- */
+    .ns-dish { position: relative; display: flex; flex-direction: column; background: var(--surface-raised); border-radius: 22px; color: inherit; text-decoration: none;
+        box-shadow: 0 1px 2px rgb(20 30 25 / .06), 0 10px 28px -14px rgb(20 30 25 / .28); transition: box-shadow .25s ease, transform .25s ease; }
+    .ns-dish:hover { box-shadow: 0 1px 2px rgb(20 30 25 / .06), 0 22px 40px -18px rgb(20 30 25 / .4); transform: translateY(-4px); }
     .ns-dish:has(.ns-dish__link:focus-visible) { box-shadow: var(--focus-ring); }
     /* The name's link covers the whole card; the restaurant link sits above it. */
     .ns-dish__link { color: inherit; text-decoration: none; outline: none; }
-    .ns-dish__link::after { content: ''; position: absolute; inset: 0; }
-    .ns-dish__brand { position: relative; z-index: 1; margin: 0; font-size: 1rem; line-height: 1.5rem; font-weight: 600; }
+    .ns-dish__link::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+    .ns-dish__brand { position: relative; z-index: 1; margin: -6px 0 0; font-size: 0.9375rem; line-height: 1.375rem; font-weight: 600; color: var(--ink-muted); }
     .ns-brand-link { color: var(--pine); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
     .ns-brand-link:hover { text-decoration-color: currentColor; }
     .ns-brand-link:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--radius-sm); }
-    .ns-dish__cover { position: relative; height: 144px; background: var(--sand); overflow: hidden; }
+    /* The photo first, with the calories and the badges on it. */
+    .ns-dish__cover { position: relative; aspect-ratio: 4 / 3; margin: 8px 8px 0; border-radius: 16px; background: var(--sand); overflow: hidden; }
+    .ns-dish__cover::after { content: ""; position: absolute; inset: auto 0 0 0; height: 45%; background: linear-gradient(to top, rgb(10 30 24 / .45), transparent); pointer-events: none; }
     .ns-dish__cover .ns-chain { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 0; }
-    .ns-dish__cover img { width: 100%; height: 100%; object-fit: cover; }
-    .ns-dish__body { flex: 1; display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-5); }
-    .ns-dish__meta { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-1); font-size: 0.9375rem; line-height: 1.375rem; color: var(--ink-muted); }
-    .ns-dish__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
-    .ns-dish__name { margin: 0; font-size: 1.375rem; line-height: 2.125rem; font-weight: 600; color: var(--ink); }
-    .ns-dish__kcal { display: inline-flex; align-items: baseline; gap: 4px; flex: none; font-size: 0.9375rem; color: var(--ink-muted); }
-    .ns-dish__kcal .ns-num { font-size: 1.25rem; line-height: 1.75rem; font-weight: 600; color: var(--pine); }
-    .ns-dish__desc { margin: 0; font-size: 1rem; line-height: 1.5rem; color: var(--ink-muted); }
-    .ns-dish__macros { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); margin: auto 0 0; padding-top: var(--space-4); border-top: 1px solid var(--line); }
-    .ns-dish__macros div { display: flex; flex-direction: column; gap: 2px; }
-    .ns-dish__macros dt { font-size: 0.875rem; line-height: 1.25rem; color: var(--ink-muted); }
-    .ns-dish__macros dd { margin: 0; font-size: 0.875rem; color: var(--ink-muted); }
-    .ns-dish__macros dd .ns-num { font-size: 1.125rem; line-height: 1.5rem; font-weight: 600; color: var(--ink); }
+    .ns-dish__cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .ns-dish__badge { position: absolute; z-index: 1; top: 12px; inset-inline-end: 12px; }
+    .ns-dish__badge .ns-verify { background: rgb(251 249 245 / .94); box-shadow: 0 4px 12px -6px rgb(0 0 0 / .35); }
+    .ns-dish__fit { position: absolute; z-index: 1; top: 12px; inset-inline-start: 12px; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: var(--radius-full); font-size: 0.8125rem; line-height: 1.25rem; font-weight: 700; box-shadow: 0 4px 12px -6px rgb(0 0 0 / .35); }
+    .ns-dish__fit::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+    .ns-dish__fit[data-level="4"] { background: #2f6b4f; color: #fff; }
+    .ns-dish__fit[data-level="3"] { background: var(--wheat-soft); color: var(--wheat-ink); }
+    .ns-dish__fit[data-level="2"] { background: var(--terracotta-soft); color: var(--terracotta-ink); }
+    .ns-dish__fit[data-level="1"] { background: var(--terracotta-ink); color: #fff; }
+    .ns-dish__kcal { position: absolute; z-index: 1; bottom: 12px; inset-inline-start: 12px; display: inline-flex; align-items: baseline; gap: 4px; padding: 6px 12px; border-radius: var(--radius-full);
+        background: rgb(251 249 245 / .94); backdrop-filter: blur(6px); font-size: 0.8125rem; color: var(--ink-muted); box-shadow: 0 4px 12px -6px rgb(0 0 0 / .35); }
+    .ns-dish__kcal .ns-num { font-size: 1.25rem; line-height: 1.5rem; font-weight: 700; color: var(--pine); }
+    .ns-dish__body { flex: 1; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4) var(--space-5) var(--space-5); }
+    .ns-dish__name { margin: 0; font-size: 1.1875rem; line-height: 1.75rem; font-weight: 700; color: var(--ink); }
+    /* "Open me": a round arrow by the name, which grows into "التفاصيل" when the card is pointed at. */
+    .ns-dish__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-2); }
+    .ns-dish__go { flex: none; display: inline-flex; align-items: center; gap: 4px; height: 32px; min-width: 32px; padding: 0 8px; border-radius: var(--radius-full);
+        background: var(--pine-soft); color: var(--pine); font-size: 0.8125rem; font-weight: 700; transition: background-color .2s ease, color .2s ease; }
+    .ns-dish__go > span { max-width: 0; overflow: hidden; white-space: nowrap; transition: max-width .3s var(--ease-out); }
+    .ns-dish__go .ns-icon { width: 16px; height: 16px; transition: transform .25s var(--ease-out); }
+    .ns-dish:hover .ns-dish__go, .ns-dish:focus-within .ns-dish__go { background: var(--pine); color: var(--on-pine); }
+    .ns-dish:hover .ns-dish__go > span, .ns-dish:focus-within .ns-dish__go > span { max-width: 80px; }
+    .ns-dish:hover .ns-dish__go .ns-icon { transform: translateX(-3px); }
+    /* A press on a phone: the card sinks a touch, so the tap is felt. */
+    .ns-dish:active { transform: scale(.98); }
+    @media (prefers-reduced-motion: reduce) { .ns-dish__go, .ns-dish__go > span, .ns-dish__go .ns-icon { transition: none; } }
+    /* One bar of the three by their calories, then the three numbers in their colours. */
+    .ns-dish__bar { display: flex; gap: 2px; height: 8px; margin-top: auto; border-radius: var(--radius-full); overflow: hidden; }
+    .ns-dish__bar span { display: block; }
+    .ns-dish__macros { list-style: none; margin: 0; padding: 0; display: flex; justify-content: space-between; gap: var(--space-2); }
+    .ns-dish__macro { display: flex; flex-direction: column; font-size: 0.8125rem; line-height: 1.25rem; color: var(--ink-muted); }
+    .ns-dish__macro b { font-size: 1.125rem; line-height: 1.5rem; font-weight: 700; }
+    .ns-dish__macro b small { font-size: 0.8125rem; font-weight: 600; }
+    .ns-dish__macro--protein b { color: var(--pine); }
+    .ns-dish__macro--carbs b { color: var(--wheat-ink); }
+    .ns-dish__macro--fat b { color: var(--terracotta-ink); }
+    @media (max-width: 640px) {
+        .ns-dish__body { padding: var(--space-3) var(--space-3) var(--space-4); gap: var(--space-2); }
+        .ns-dish__name { font-size: 1rem; line-height: 1.5rem; }
+        .ns-dish__kcal .ns-num { font-size: 1.0625rem; }
+        .ns-dish__macro b { font-size: 0.9375rem; }
+        .ns-dish__fit, .ns-dish__badge { top: 8px; }
+        .ns-dish__cover:has(.ns-dish__fit) .ns-dish__badge { display: none; }
+    }
 
     /* ---------- Feature tile (components/feature-tile) ---------- */
     .ns-feature { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-5); background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-lg); color: inherit; text-decoration: none; transition: border-color .15s ease, box-shadow .2s ease; }

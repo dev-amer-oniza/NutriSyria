@@ -79,6 +79,9 @@
     .ns-explore__meals { min-width: 0; display: flex; flex-direction: column; gap: var(--space-3); }
     .ns-explore__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); }
     .ns-explore__title { margin: 0; font-size: 1.5rem; line-height: 2.25rem; font-weight: 700; color: var(--pine); }
+    /* Three beside the banner; the fourth fills the second row of two on narrower screens. */
+    .ns-explore__cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    @media (min-width: 1081px) { .ns-explore__cards > :nth-child(4) { display: none; } }
     .ns-explore__strip { flex: 1; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-3); }
     .ns-xtile { position: relative; display: flex; flex-direction: column; min-height: 200px; border-radius: var(--radius-md); overflow: hidden; background: var(--pine); color: var(--on-pine); box-shadow: var(--shadow-sm); transition: transform .15s ease, box-shadow .15s ease; }
     .ns-xtile:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
@@ -182,7 +185,9 @@
         .ns-cta__art { display: none; }
     }
     @media (max-width: 640px) {
-        .ns-features__grid, .ns-dishes, .ns-steps { grid-template-columns: 1fr; }
+        .ns-features__grid, .ns-steps { grid-template-columns: 1fr; }
+        /* Two meal cards a row on a phone (the owner's design). */
+        .ns-dishes { gap: var(--space-3); }
         .ns-panel { margin-top: 0; padding: var(--space-5) var(--space-4) var(--space-4); }
         .ns-panel__stats, .ns-share { grid-template-columns: repeat(2, 1fr); }
         .ns-panel__main { grid-template-columns: minmax(0, 1fr) 112px; }
@@ -205,4 +210,25 @@
 @layer components {
     .ns-empty { display: flex; align-items: center; gap: var(--space-5); padding: var(--space-6); border: 1px dashed var(--line-strong); border-radius: var(--radius-lg); }
     .ns-empty p { margin: 0; }
+}
+
+/* The hero's meal card (sections/home/fit-panel): the meal card, larger, with the fit. */
+@layer components {
+    .ns-dish--featured { width: 100%; max-width: 500px; }
+    .ns-dish--featured .ns-dish__cover { aspect-ratio: 16 / 10; }
+    .ns-dish--featured .ns-dish__kcal .ns-num { font-size: 1.75rem; line-height: 2rem; }
+    .ns-dish--featured .ns-dish__name { font-size: 1.5rem; line-height: 2.25rem; }
+    .ns-dish--featured .ns-fit__people { display: flex; flex-wrap: wrap; gap: var(--space-2); position: relative; z-index: 1; }
+    .ns-dish--featured .ns-fit__people .ns-chip { height: 34px; padding: 0 var(--space-3); font-size: 0.9375rem; }
+    .ns-dish__verdict { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-radius: 14px; background: var(--sand); }
+    .ns-dish__verdict p { margin: 0; display: flex; flex-direction: column; }
+    .ns-dish__verdict b { font-size: 1rem; line-height: 1.5rem; }
+    .ns-dish__verdict span:not(.ns-plate__pie) { font-size: 0.875rem; line-height: 1.375rem; color: var(--ink-muted); }
+    .ns-dish__verdict .ns-plate__pie { width: 32px; height: 32px; }
+    .ns-dish__verdict[data-level="4"] { background: var(--pine-soft); } .ns-dish__verdict[data-level="4"] b { color: var(--pine); }
+    .ns-dish__verdict[data-level="3"] { background: var(--wheat-soft); } .ns-dish__verdict[data-level="3"] b { color: var(--wheat-ink); }
+    .ns-dish__verdict[data-level="2"], .ns-dish__verdict[data-level="1"] { background: var(--terracotta-soft); }
+    .ns-dish__verdict[data-level="2"] b, .ns-dish__verdict[data-level="1"] b { color: var(--terracotta-ink); }
+    .ns-dish__ask { margin: 0; font-size: 0.9375rem; line-height: 1.375rem; font-weight: 600; color: var(--ink); }
+    .ns-dish__more { position: relative; z-index: 1; align-self: flex-start; font-weight: 600; }
 }

@@ -138,7 +138,7 @@ class MealPagesTest extends TestCase
         $this->actingAs($this->person());
 
         $this->get(route('site.meals'))->assertOk()
-            ->assertSee('ns-verdict--sm', false)
+            ->assertSee('ns-dish__fit', false)
             ->assertSee('تحتاج انتباهاً')                   // 1250 kcal: 89% over 661, a target (step 2)
             ->assertSee('المناسبة لي');
 
