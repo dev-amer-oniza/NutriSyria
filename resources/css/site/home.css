@@ -1,8 +1,9 @@
 /* Home page sections (pages/home + sections/home/*). */
 @layer components {
     /* ---------- Hero: the copy, and the meal card over the identity's tiles ---------- */
-    .ns-hero { position: relative; overflow: hidden; display: flex; align-items: center; min-height: min(620px, 72vh); padding: var(--space-10) 0; background: var(--surface-raised); }
-    /* A Syrian table (the owner's photo) under the whole hero: the food on the card's side, the linen
+    .ns-hero { position: relative; overflow: hidden; display: flex; align-items: center; min-height: max(560px, calc(100svh - 77px)); padding: var(--space-10) 0; background: var(--surface-raised); }
+    /* The hero fills the first screen down to the fold, so no cream strip shows under the photo (the owner's request).
+       A Syrian table (the owner's photo) under the whole hero: the food on the card's side, the linen
        under the copy, with a soft wash there so the words stay clear. */
     .ns-hero::before { content: ""; position: absolute; inset: 0; background: var(--hero-photo) left center / cover no-repeat; }
     .ns-hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to left, rgb(247 243 235 / .94) 0, rgb(247 243 235 / .86) 42%, rgb(247 243 235 / 0) 70%); }
