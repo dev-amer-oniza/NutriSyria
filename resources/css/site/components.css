@@ -139,9 +139,9 @@
         background: var(--pine-soft); color: var(--pine); font-size: 0.8125rem; font-weight: 700; transition: background-color .2s ease, color .2s ease; }
     .ns-dish__go > span { max-width: 0; overflow: hidden; white-space: nowrap; transition: max-width .3s var(--ease-out); }
     .ns-dish__go .ns-icon { width: 16px; height: 16px; transition: transform .25s var(--ease-out); }
-    .ns-dish:hover .ns-dish__go, .ns-dish:focus-within .ns-dish__go { background: var(--pine); color: var(--on-pine); }
-    .ns-dish:hover .ns-dish__go > span, .ns-dish:focus-within .ns-dish__go > span { max-width: 80px; }
-    .ns-dish:hover .ns-dish__go .ns-icon { transform: translateX(-3px); }
+    :is(.ns-dish, .ns-rest):hover .ns-dish__go, :is(.ns-dish, .ns-rest):focus-within .ns-dish__go { background: var(--pine); color: var(--on-pine); }
+    :is(.ns-dish, .ns-rest):hover .ns-dish__go > span, :is(.ns-dish, .ns-rest):focus-within .ns-dish__go > span { max-width: 80px; }
+    :is(.ns-dish, .ns-rest):hover .ns-dish__go .ns-icon { transform: translateX(-3px); }
     /* A press on a phone: the card sinks a touch, so the tap is felt. */
     .ns-dish:active { transform: scale(.98); }
     @media (prefers-reduced-motion: reduce) { .ns-dish__go, .ns-dish__go > span, .ns-dish__go .ns-icon { transition: none; } }
