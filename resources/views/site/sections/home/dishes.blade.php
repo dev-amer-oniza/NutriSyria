@@ -4,7 +4,7 @@
 --}}
 <section class="ns-explore" aria-labelledby="dishes-title">
     <div class="ns-wrap ns-explore__in">
-        <div class="ns-banner" style="--banner-photo: url('{{ asset('images/site/banner-plate.webp') }}')">
+        <div class="ns-banner">
             <h2 class="ns-banner__title">تغذية أفضل<br>لحياة أكثر توازناً</h2>
             <p class="ns-banner__text">اختر هدفك الصحي، ونحسب لك مدى مناسبة كل وجبة له.</p>
             <a class="ns-btn ns-btn--primary" href="{{ route('site.goals') }}">اكتشف المزيد@include('site.partials.icon', ['name' => 'arrow', 'size' => 'sm'])</a>
