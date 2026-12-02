@@ -118,8 +118,7 @@ class RestaurantPagesTest extends TestCase
         $this->get('/')->assertOk()
             ->assertSee('مطاعم وبراندات معنا')
             ->assertSee('بيت المجدرة')
-            ->assertSee('وجبات تناسبك')
-            ->assertSee('أنشئ حسابك وأخبرنا عن جسمك');
+            ->assertDontSee('id="suits-title"', false);     // guests and incomplete profiles: no "for you" section
 
         $this->actingAs($this->person());
         $html = $this->get('/')->assertOk()->getContent();
