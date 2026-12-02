@@ -24,7 +24,7 @@
         <span class="ns-plate__pie" style="--fill: {{ (int) round(($portion['fraction'] ?? 1) * 100) }}%" aria-hidden="true"></span>
         @if ($portion['per100g'] ?? false)
             {{-- No serving weight: the values are per 100 g, so the grams say it, not a plate. --}}
-            <p><b>كُل حتى <span class="ns-num">{{ $portion['grams'] }}</span> غ</b><span>لا نعرف وزن صحنها، فالحساب لكل 100 غ.</span></p>
+            <p><b>كُل حتى <span class="ns-num">{{ $portion['grams'] }}</span> غ</b><span>لا نعرف وزن حصتها، فالحساب لكل 100 غ.</span></p>
         @else
             <p>
                 <b>كُل {{ \App\Services\Nutrition\Fit\MealFitCalculator::plate($portion['fraction'] ?? 1) }}</b>

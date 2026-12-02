@@ -1,19 +1,19 @@
 /* Home page sections (pages/home + sections/home/*). */
 @layer components {
     /* ---------- Hero: the copy, and the meal card over the identity's tiles ---------- */
-    .ns-hero { position: relative; overflow: hidden; padding: var(--space-8) 0 var(--space-10); background: var(--surface-raised); }
+    .ns-hero { position: relative; overflow: hidden; display: flex; align-items: center; min-height: min(620px, 72vh); padding: var(--space-10) 0; background: var(--surface-raised); }
     /* A Syrian table (the owner's photo) under the whole hero: the food on the card's side, the linen
        under the copy, with a soft wash there so the words stay clear. */
     .ns-hero::before { content: ""; position: absolute; inset: 0; background: var(--hero-photo) left center / cover no-repeat; }
     .ns-hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to left, rgb(247 243 235 / .94) 0, rgb(247 243 235 / .86) 42%, rgb(247 243 235 / 0) 70%); }
-    .ns-hero__in { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: var(--space-10); align-items: center; }
+    .ns-hero__in { position: relative; z-index: 1; width: 100%; }
+    .ns-hero__copy { max-width: 640px; }
     .ns-hero__copy { padding-block: var(--space-6); }
     .ns-hero__title { margin: 0 0 var(--space-5); color: var(--pine); font-weight: 700; }
     .ns-hero__title span { color: var(--terracotta); }
     .ns-hero__lead { margin: 0 0 var(--space-6); max-width: 600px; }
     .ns-try { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-5); }
     .ns-try > span { font-size: 1rem; line-height: 1.5rem; color: var(--ink-muted); margin-inline-end: var(--space-1); }
-    .ns-hero__visual { display: flex; justify-content: center; }
 
     /* ---------- Analysis panel with the personal fit ---------- */
     .ns-panel { position: relative; margin-top: var(--space-4); width: 100%; max-width: 520px; display: flex; flex-direction: column; gap: var(--space-5); padding: var(--space-6) var(--space-6) var(--space-5); background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-xl); box-shadow: var(--shadow-md); }
@@ -66,7 +66,7 @@
     .ns-features__grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-5); }
 
     /* ---------- Dishes ---------- */
-    .ns-dishes { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-5); }
+    .ns-dishes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-5); }
 
     /* ---------- Explore: the banner and the newest meals ---------- */
     .ns-explore { padding: var(--space-6) 0; }
@@ -169,13 +169,24 @@
         .ns-hero__copy { padding-top: 0; }
         /* Same photo on a phone: the wash runs from the top, behind the copy, and the card sits on the food. */
         .ns-hero::before { background-position: 20% center; }
-        .ns-hero::after { background: linear-gradient(to bottom, rgb(247 243 235 / .93) 0, rgb(247 243 235 / .82) 45%, rgb(247 243 235 / .15) 75%); }
-        .ns-hero__visual { justify-content: flex-start; }
+        /* On a phone the text sits over the whole photo, so the photo goes dark under a pine veil and the
+           words turn light: the table stays in sight and every line reads at full contrast (a light veil
+           over a busy photo left the text hard to read). */
+        .ns-hero::after { background: linear-gradient(to bottom, rgb(8 36 29 / .74) 0, rgb(8 36 29 / .82) 55%, rgb(8 36 29 / .9) 100%); }
+        .ns-hero .ns-eyebrow { color: var(--sage); }
+        .ns-hero .ns-eyebrow::before { background: var(--terracotta); }
+        .ns-hero__title { color: var(--on-pine); }
+        .ns-hero__title span { color: #e8936f; }
+        .ns-hero__lead { color: rgb(244 240 233 / .86); }
+        .ns-hero .ns-try > span { color: rgb(244 240 233 / .8); }
+        .ns-hero .ns-chip { background: rgb(244 240 233 / .12); border-color: rgb(244 240 233 / .35); color: var(--on-pine); }
+        .ns-hero .ns-search { box-shadow: 0 10px 30px -12px rgb(0 0 0 / .6); }
         .ns-explore__in, .ns-join__in, .ns-how__in { grid-template-columns: minmax(0, 1fr); }
         .ns-explore__strip { grid-template-columns: repeat(5, 180px); overflow-x: auto; padding-bottom: var(--space-2); }
         .ns-how__steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         .ns-how__step::after { display: none; }
-        .ns-features__grid, .ns-dishes, .ns-steps { grid-template-columns: repeat(2, 1fr); }
+        .ns-features__grid, .ns-steps { grid-template-columns: repeat(2, 1fr); }
+        .ns-dishes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         .ns-step::after { display: none; }
         .ns-trust__in { grid-template-columns: 1fr; }
         .ns-trust__art { display: none; }
@@ -210,25 +221,4 @@
 @layer components {
     .ns-empty { display: flex; align-items: center; gap: var(--space-5); padding: var(--space-6); border: 1px dashed var(--line-strong); border-radius: var(--radius-lg); }
     .ns-empty p { margin: 0; }
-}
-
-/* The hero's meal card (sections/home/fit-panel): the meal card, larger, with the fit. */
-@layer components {
-    .ns-dish--featured { width: 100%; max-width: 500px; }
-    .ns-dish--featured .ns-dish__cover { aspect-ratio: 16 / 10; }
-    .ns-dish--featured .ns-dish__kcal .ns-num { font-size: 1.75rem; line-height: 2rem; }
-    .ns-dish--featured .ns-dish__name { font-size: 1.5rem; line-height: 2.25rem; }
-    .ns-dish--featured .ns-fit__people { display: flex; flex-wrap: wrap; gap: var(--space-2); position: relative; z-index: 1; }
-    .ns-dish--featured .ns-fit__people .ns-chip { height: 34px; padding: 0 var(--space-3); font-size: 0.9375rem; }
-    .ns-dish__verdict { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-radius: 14px; background: var(--sand); }
-    .ns-dish__verdict p { margin: 0; display: flex; flex-direction: column; }
-    .ns-dish__verdict b { font-size: 1rem; line-height: 1.5rem; }
-    .ns-dish__verdict span:not(.ns-plate__pie) { font-size: 0.875rem; line-height: 1.375rem; color: var(--ink-muted); }
-    .ns-dish__verdict .ns-plate__pie { width: 32px; height: 32px; }
-    .ns-dish__verdict[data-level="4"] { background: var(--pine-soft); } .ns-dish__verdict[data-level="4"] b { color: var(--pine); }
-    .ns-dish__verdict[data-level="3"] { background: var(--wheat-soft); } .ns-dish__verdict[data-level="3"] b { color: var(--wheat-ink); }
-    .ns-dish__verdict[data-level="2"], .ns-dish__verdict[data-level="1"] { background: var(--terracotta-soft); }
-    .ns-dish__verdict[data-level="2"] b, .ns-dish__verdict[data-level="1"] b { color: var(--terracotta-ink); }
-    .ns-dish__ask { margin: 0; font-size: 0.9375rem; line-height: 1.375rem; font-weight: 600; color: var(--ink); }
-    .ns-dish__more { position: relative; z-index: 1; align-self: flex-start; font-weight: 600; }
 }

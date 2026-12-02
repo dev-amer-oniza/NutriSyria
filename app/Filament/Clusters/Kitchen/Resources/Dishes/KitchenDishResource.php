@@ -98,7 +98,7 @@ class KitchenDishResource extends Resource
                     Toggle::make('eaten_with_bread')
                         ->label('تؤكل عادةً مع الخبز')
                         ->default(false)
-                        ->helperText('تقول صفحتها إن القيم للصحن وحده، بلا خبز.'),
+                        ->helperText('تقول صفحتها إن القيم للحصة وحدها، بلا خبز.'),
                     Textarea::make('description')->label('الوصف')->columnSpanFull(),
                 ]),
             ...ProductForm::recipeSections(),

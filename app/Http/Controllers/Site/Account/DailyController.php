@@ -68,7 +68,7 @@ class DailyController extends Controller
         } catch (RecipeRejected $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         } catch (InvalidArgumentException) {
-            return response()->json(['message' => 'اختار قديش أكلت من صحنك.'], 422);
+            return response()->json(['message' => 'اختار قديش أكلت من حصتك.'], 422);
         }
 
         session()->flash('status', "سجّلنا {$entry->name} ({$entry->meal_type->label()}).");

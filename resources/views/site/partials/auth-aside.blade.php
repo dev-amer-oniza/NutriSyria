@@ -7,6 +7,6 @@
                 <li><span>{{ $who }}</span><b>{{ config("site.fit_levels.$level") }}</b></li>
             @endforeach
         </ul>
-        <p class="ns-auth__note">مثال: صحن مجدّرة، <span class="ns-num">620</span> سعرة و<span class="ns-num">92</span> غ كربوهيدرات.</p>
+        <p class="ns-auth__note">مثال: حصة مجدّرة، <span class="ns-num">620</span> سعرة و<span class="ns-num">92</span> غ كربوهيدرات.</p>
     </div>
 </aside>

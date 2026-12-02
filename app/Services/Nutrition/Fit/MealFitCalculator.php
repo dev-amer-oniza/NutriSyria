@@ -307,14 +307,14 @@ class MealFitCalculator
         return null;
     }
 
-    /** "½ (نصف الصحن)": the plate as a sign and what it means (the owner's request). */
+    /** "½ (نصف الحصة)": the serving as a sign and what it means (the owner's request). */
     public static function plate(float $fraction): string
     {
         return match (true) {
-            $fraction >= 1.0 => 'الصحن كاملاً',
-            $fraction >= 0.75 => '¾ (ثلاثة أرباع الصحن)',
-            $fraction >= 0.5 => '½ (نصف الصحن)',
-            default => '¼ (ربع الصحن)',
+            $fraction >= 1.0 => 'الحصة كاملة',
+            $fraction >= 0.75 => '¾ (ثلاثة أرباع الحصة)',
+            $fraction >= 0.5 => '½ (نصف الحصة)',
+            default => '¼ (ربع الحصة)',
         };
     }
 

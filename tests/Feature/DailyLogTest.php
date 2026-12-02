@@ -72,7 +72,7 @@ class DailyLogTest extends TestCase
         $this->actingAs($user)->get(route('site.meals.show', $meal))->assertOk()
             ->assertSee('أكلتها')
             ->assertSee('قديش أكلت من مجدرة؟')
-            ->assertSee('نص الصحن')
+            ->assertSee('نص الحصة')
             // The hour's meal is chosen first: dinner at 20:30.
             ->assertSee('value="dinner" checked', false);
 
@@ -90,7 +90,7 @@ class DailyLogTest extends TestCase
             ->assertSee('باقيلك اليوم')
             ->assertSee(number_format($left))
             ->assertSee('مجدرة')
-            ->assertSee('نص الصحن')
+            ->assertSee('نص الحصة')
             ->assertSee('208');
     }
 

@@ -25,7 +25,7 @@ class BreadNoteTest extends TestCase
         $hummus = $this->approvedMeal('حمص بطحينة', ['eaten_with_bread' => true]);
         $stew = $this->approvedMeal('ملوخية');
 
-        $this->get(route('site.meals.show', $hummus))->assertOk()->assertSee('تؤكل عادةً مع الخبز، والأرقام هنا للصحن وحده');
+        $this->get(route('site.meals.show', $hummus))->assertOk()->assertSee('تؤكل عادةً مع الخبز، والأرقام هنا للحصة وحدها');
         $this->get(route('site.meals.show', $stew))->assertOk()->assertDontSee('تؤكل عادةً مع الخبز');
     }
 

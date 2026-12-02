@@ -17,16 +17,16 @@ class SiteHomeTest extends TestCase
             ->get('/')
             ->assertOk()
             ->assertSee('اعرف ما في وجبتك', false)
-            ->assertSee(config('site.fit_levels.3'))
             ->assertSee(config('site.verification.estimated.label'));
     }
 
-    public function test_the_example_meal_shows_its_photo(): void
+    public function test_the_hero_sits_on_the_syrian_table_with_no_example_card(): void
     {
-        $this->assertFileExists(public_path('images/site/example-fatteh.webp'));
+        $this->assertFileExists(public_path('images/site/hero-table.webp'));
         $this->withoutVite()->get('/')->assertOk()
-            ->assertSee(asset('images/site/example-fatteh.webp'), false)
-            ->assertSee('alt="فتة باذنجان"', false);
+            ->assertSee(asset('images/site/hero-table.webp'), false)
+            ->assertDontSee('مثال توضيحي')                     // the example card is gone (the owner's request)
+            ->assertDontSee('لمن تريد أن تراها؟');
     }
 
     public function test_the_identity_tiles_are_addressed_from_the_sites_root(): void

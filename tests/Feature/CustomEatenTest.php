@@ -72,7 +72,7 @@ class CustomEatenTest extends TestCase
         $this->assertEqualsWithDelta(103.3, $entry->energy_kcal, 0.1);   // half of 206.6
         $this->assertSame('dinner', $entry->meal_type->value);
 
-        $this->get(route('site.daily'))->assertOk()->assertSee('مجدرة (طبختك)')->assertSee('نص الصحن');
+        $this->get(route('site.daily'))->assertOk()->assertSee('مجدرة (طبختك)')->assertSee('نص الحصة');
     }
 
     public function test_an_unapproved_ingredient_an_odd_plate_or_a_guest_logs_nothing(): void

@@ -125,7 +125,7 @@ class MealPagesTest extends TestCase
             ->assertSee('مدى مناسبتها لك')
             ->assertSee('مناسبة جداً')
             ->assertSee('19% من احتياجك اليومي')            // 415 / 2204
-            ->assertSee('كُل الصحن كاملاً')
+            ->assertSee('كُل الحصة كاملة')
             ->assertSeeInOrder(['ضمن حدودك في هذه الوجبة.', 'من أين هذا الحد؟', 'السعرات في يومك', 'تفاصيل أكثر'])
             ->assertSee('لا تتوفر قيمة الدهون المشبعة')      // no saturated fat value: named, not guessed
             ->assertSee('حسب قالبك: إنقاص الوزن');
@@ -197,17 +197,16 @@ class MealPagesTest extends TestCase
         $this->get(route('site.meals'))->assertSee('أكمل ملفك لترى مدى مناسبة كل وجبة لك');
     }
 
-    public function test_the_home_panel_judges_the_newest_meal_for_a_signed_in_person(): void
+    public function test_the_home_cards_judge_the_meals_for_a_signed_in_person(): void
     {
         $meal = $this->approvedMeal('مجدرة');
 
-        $this->get('/')->assertSee('مثال توضيحي');
+        $this->get('/')->assertOk()->assertSee(route('site.meals.show', $meal), false)->assertDontSee('ns-dish__fit', false);
 
         $this->actingAs($this->person());
         $this->get('/')->assertOk()
-            ->assertSee('مدى مناسبتها لك، من معاييرك أنت')
-            ->assertSee(route('site.meals.show', $meal), false)
-            ->assertDontSee('مثال توضيحي لطريقة العرض');
+            ->assertSee('ns-dish__fit', false)                 // the verdict sits on the meal's card
+            ->assertDontSee('مثال توضيحي');
     }
 
     public function test_the_meal_page_lists_every_known_value_in_its_groups(): void

@@ -1,4 +1,4 @@
-{{-- Params: $featured (one approved meal with example people), $suggestions (search chips). --}}
+{{-- Params: $suggestions (search chips). One message and one action, over a Syrian table (the owner's photo). --}}
 <section class="ns-hero" id="search" style="--hero-photo: url('{{ asset('images/site/hero-table.webp') }}')">
     <div class="ns-wrap ns-hero__in">
         <div class="ns-hero__copy" x-data="{ q: '' }">
@@ -19,10 +19,6 @@
                     <button class="ns-chip" type="button" @click="q = @js($term); $refs.q.focus()">{{ $term }}</button>
                 @endforeach
             </div>
-        </div>
-
-        <div class="ns-hero__visual" x-data="fitDemo">
-            @include('site.sections.home.fit-panel', ['meal' => $featured])
         </div>
     </div>
 </section>

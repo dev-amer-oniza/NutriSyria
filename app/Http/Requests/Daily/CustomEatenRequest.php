@@ -29,7 +29,7 @@ class CustomEatenRequest extends CustomRecipeRequest
     public function messages(): array
     {
         return parent::messages() + [
-            'eaten.*' => 'اختار قديش أكلت من صحنك.',
+            'eaten.*' => 'اختار قديش أكلت من حصتك.',
             'meal_type.*' => 'اختار أي وجبة كانت.',
         ];
     }
