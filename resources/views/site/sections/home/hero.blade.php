@@ -1,5 +1,5 @@
 {{-- Params: $featured (one approved meal with example people), $suggestions (search chips). --}}
-<section class="ns-hero" id="search">
+<section class="ns-hero" id="search" style="--hero-photo: url('{{ asset('images/site/hero-table.webp') }}')">
     <div class="ns-wrap ns-hero__in">
         <div class="ns-hero__copy" x-data="{ q: '' }">
             <p class="ns-eyebrow">القيم الغذائية لوجبات المطاعم السورية</p>

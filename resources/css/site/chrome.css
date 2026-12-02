@@ -63,18 +63,17 @@
     @media (max-width: 640px) {
         .ns-wrap, .ns-header__in { padding: 0 var(--space-4); }
         .ns-header__actions { gap: var(--space-1); }
-        .ns-header__actions .ns-btn--ghost:not(.ns-btn--icon) { display: none; }
-        .ns-header__actions .ns-btn--sm { padding: 0 var(--space-3); }
+        /* The guest keeps both buttons in the bar on a phone (the owner's request), just smaller. */
+        .ns-header__actions .ns-btn--sm { height: 38px; padding: 0 var(--space-3); font-size: 0.875rem; }
         .ns-section__head { flex-direction: column; align-items: flex-start; }
         .ns-foot__top { grid-template-columns: 1fr; }
         .ns-foot__base { flex-direction: column; }
-        .ns-drawer__account { display: flex; }
     }
-    /* A narrow phone: logo, search, bell and menu only; the account buttons move to the menu. */
+    /* A narrow phone: a smaller logo and buttons, so the guest's two buttons stay in the bar. */
     @media (max-width: 480px) {
-        .ns-header__wide { display: none; }
         .ns-header__in { gap: var(--space-2); }
-        .ns-header__in .ns-logo { font-size: 1.375rem; }
+        .ns-header__in .ns-logo { font-size: 1.125rem; }
+        .ns-header__actions .ns-btn--sm { height: 34px; padding: 0 10px; font-size: 0.8125rem; }
     }
 }
 
@@ -117,7 +116,9 @@
         .ns-header__actions { gap: 0; }
         .ns-header__actions .ns-btn--icon { width: 36px; }
         .ns-acct__button { width: 36px; height: 36px; margin-inline: 2px; }
-        .ns-header__in .ns-logo { font-size: 1.1875rem; }
+        .ns-header__in .ns-logo { font-size: 0.875rem; }
+        .ns-header__in { padding: 0 var(--space-3); gap: var(--space-1); }
+        .ns-header__actions .ns-btn--sm { height: 32px; padding: 0 6px; }
     }
 }
 

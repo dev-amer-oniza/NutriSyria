@@ -9,9 +9,6 @@
         </nav>
 
         <div class="ns-header__actions">
-            <a class="ns-btn ns-btn--ghost ns-btn--icon" href="{{ route('home') }}#search" aria-label="بحث">
-                @include('site.partials.icon', ['name' => 'search'])
-            </a>
             @auth
                 @include('site.partials.bell', ['bell' => $bell])
                 @include('site.partials.account-menu')

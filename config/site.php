@@ -30,8 +30,6 @@ return [
         ['label' => 'المطبخ السوري', 'route' => 'site.kitchen'],
         ['label' => 'المطاعم والبراندات', 'route' => 'site.brands'],
         ['label' => 'أخصائيو التغذية', 'route' => 'site.nutritionists'],
-        ['label' => 'كيف نتحقق', 'route' => 'site.method'],
-        ['label' => 'للمطاعم', 'route' => 'site.partners'],
     ],
 
     'footer' => [
