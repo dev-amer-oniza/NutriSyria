@@ -1,7 +1,7 @@
 {{--
-    The hero's own meal card (the owner's request: a card made for the first screen): the meal on its
-    photo, its calories and three nutrients, then who it is for (the three example people, or just you)
-    and how much of the serving to eat, as a bowl filled to that level. Param $meal (FitPanel).
+    The hero's own meal card, calm (the owner's request): a light card with the meal on a round plate,
+    its calories and three nutrients, then who it is for (the three example people, or just you) and
+    how much of the serving to eat, shown on the meal's own plate. Param $meal (FitPanel).
 --}}
 @php
     $nutrients = [
@@ -21,28 +21,25 @@
     };
 @endphp
 <article class="ns-hcard" aria-labelledby="panel-title">
-    <div class="ns-hcard__photo">
-        @if ($meal['image'] ?? null)
-            <img src="{{ $meal['image'] }}" alt="{{ $meal['name'] }}">
-        @else
-            @include('site.components.chain-tiles', ['pattern' => \App\Support\Site\ChainPatterns::dishCover(0)])
-        @endif
-        <span class="ns-hcard__badge">@include('site.components.verify-badge', ['level' => $meal['verification']])</span>
-        <span class="ns-hcard__kcal"><b class="ns-num" data-count>{{ $meal['kcal'] }}</b><span>سعرة</span></span>
+    <div class="ns-hcard__head">
+        <span class="ns-hcard__plate">
+            @if ($meal['image'] ?? null)<img src="{{ $meal['image'] }}" alt="{{ $meal['name'] }}">@endif
+        </span>
         <div class="ns-hcard__title">
+            @include('site.components.verify-badge', ['level' => $meal['verification']])
             <h2 id="panel-title">{{ $meal['name'] }}</h2>
-            <p>@if ($meal['brandUrl'] ?? null)<a href="{{ $meal['brandUrl'] }}">{{ $meal['brand'] }}</a>@else{{ $meal['brand'] }}@endif · الحصة <span class="ns-num">{{ $meal['portion'] }}</span> غ</p>
+            <p>@if ($meal['brandUrl'] ?? null)<a class="ns-brand-link" href="{{ $meal['brandUrl'] }}">{{ $meal['brand'] }}</a>@else{{ $meal['brand'] }}@endif · الحصة <span class="ns-num">{{ $meal['portion'] }}</span> غ</p>
         </div>
     </div>
 
-    <ul class="ns-hcard__nutrients">
-        @foreach ($nutrients as $key => [$label, $icon])
-            <li class="ns-hcard__nutrient ns-hcard__nutrient--{{ $key }}">
-                <span class="ns-hcard__nicon" aria-hidden="true">@include('site.partials.activity-icon', ['name' => $icon])</span>
-                <span><span class="ns-hcard__nval"><b class="ns-num">{{ $meal['macros'][$key] }}</b> غ</span><small>{{ $label }}</small></span>
-            </li>
-        @endforeach
-    </ul>
+    <div class="ns-hcard__values">
+        <p class="ns-hcard__kcal"><b class="ns-num" data-count>{{ $meal['kcal'] }}</b> سعرة</p>
+        <ul class="ns-hcard__nutrients">
+            @foreach ($nutrients as $key => [$label])
+                <li class="ns-hcard__nutrient--{{ $key }}"><b class="ns-num">{{ $meal['macros'][$key] }}</b> غ {{ $label }}</li>
+            @endforeach
+        </ul>
+    </div>
 
     <div class="ns-hcard__fit">
         @if (count($people) > 1)
@@ -60,7 +57,7 @@
         @foreach ($people as $i => $person)
             @php $portion = $person['portion'] ?? null; @endphp
             <div class="ns-hcard__verdict" data-level="{{ $person['level'] }}" x-show="active === {{ $i }}" @if ($i > 0) x-cloak @endif aria-live="polite">
-                @include('site.components.portion-bowl', ['fraction' => $portion === null ? null : ($portion['fraction'] ?? 1), 'size' => 64])
+                @include('site.components.portion-plate', ['fraction' => $portion === null ? null : ($portion['fraction'] ?? 1), 'image' => $meal['image'] ?? null, 'size' => 92])
                 <div>
                     <span class="ns-hcard__level">{{ config("site.fit_levels.{$person['level']}") }}</span>
                     <b class="ns-hcard__share">{{ $share($portion) }}</b>
@@ -73,8 +70,5 @@
         @endforeach
     </div>
 
-    <a class="ns-hcard__more" href="{{ $meal['link'] ?? route('site.method') }}">
-        {{ isset($meal['link']) ? 'التفاصيل كاملة' : 'كيف نحسبها؟' }}
-        @include('site.partials.icon', ['name' => 'arrow', 'size' => 'sm'])
-    </a>
+    <a class="ns-link ns-hcard__more" href="{{ $meal['link'] ?? route('site.method') }}">{{ isset($meal['link']) ? 'التفاصيل كاملة' : 'كيف نحسبها؟' }}</a>
 </article>
