@@ -133,11 +133,14 @@ class AdminPanelProvider extends PanelProvider
                     // Pictures leave the browser as WebP (transparency kept), shrunk with the
                     // 1600 px resize: a 2–3 MB PNG logo arrives as a few hundred KB, under any
                     // server's upload limit (the owner's report). Import files are left alone.
+                    // The original image head is stripped: Filament keeps it by default, and a JPG's
+                    // head glued onto WebP data made a broken file (a logo failed "مربّعة", a dish
+                    // photo saved but never showed; the owner's report). Stripping also drops GPS.
                     document.addEventListener('FilePond:init', (event) => {
                         const pond = event.detail?.pond
                         const accept = (event.target.querySelector?.('input[type=file]')?.accept ?? '').split(',').filter(Boolean)
                         if (! pond?.setOptions || ! accept.length || ! accept.every((type) => type.trim().startsWith('image/'))) return
-                        pond.setOptions({ imageTransformOutputMimeType: 'image/webp', imageTransformOutputQuality: 82 })
+                        pond.setOptions({ imageTransformOutputMimeType: 'image/webp', imageTransformOutputQuality: 82, imageTransformOutputStripImageHead: true })
                     })
 
                     document.addEventListener('click', (event) => {

@@ -22,4 +22,20 @@ class ImageUploadTest extends TestCase
     {
         $this->assertStringContainsString('jpeg', implode('|', config('livewire.temporary_file_upload.rules')));
     }
+
+    /** A JPG's head glued onto WebP data made a file nothing could open (the owner's report). */
+    public function test_pictures_leave_the_browser_as_webp_without_the_original_head(): void
+    {
+        $script = file_get_contents(app_path('Providers/Filament/AdminPanelProvider.php'));
+
+        $this->assertStringContainsString("imageTransformOutputMimeType: 'image/webp'", $script);
+        $this->assertStringContainsString('imageTransformOutputStripImageHead: true', $script);
+    }
+
+    public function test_a_picture_that_is_not_square_says_so_in_arabic(): void
+    {
+        app()->setLocale('ar');
+
+        $this->assertStringContainsString('مربّعة', __('validation.dimensions'));
+    }
 }

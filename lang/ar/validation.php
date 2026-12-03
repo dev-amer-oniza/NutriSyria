@@ -29,6 +29,8 @@ return [
     'decimal' => 'يجب أن يحتوي :attribute على :decimal منازل عشرية.',
     'different' => 'يجب أن يكون :attribute مختلفاً عن :other.',
     'digits' => 'يجب أن يتكون :attribute من :digits أرقام.',
+    // Round picture fields (logo, nutritionist photo) take square pictures only.
+    'dimensions' => 'الصورة لازم تكون مربّعة (نفس الطول والعرض). جرّب صورة تانية أو قصّها مربّعة.',
     'digits_between' => 'يجب أن يتكون :attribute من :min إلى :max أرقام.',
     'distinct' => 'حقل :attribute فيه قيمة مكررة.',
     'email' => 'يجب أن يكون :attribute بريداً إلكترونياً صالحاً.',
