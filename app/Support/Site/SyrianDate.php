@@ -26,6 +26,12 @@ final class SyrianDate
             : $from->day.' '.self::MONTHS[$from->month].' – '.$to->day.' '.self::MONTHS[$to->month];
     }
 
+    /** "3 كانون الأول 2026" */
+    public static function date(CarbonInterface $date): string
+    {
+        return $date->day.' '.self::MONTHS[$date->month].' '.$date->year;
+    }
+
     public static function shortDay(CarbonInterface $date): string
     {
         return self::SHORT_DAYS[$date->dayOfWeek];

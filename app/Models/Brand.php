@@ -20,6 +20,7 @@ class Brand extends Model
     protected $fillable = [
         'name', 'kind', 'description', 'logo', 'phone_1', 'phone_2', 'has_delivery', 'is_active',
         'city', 'address', 'opening_hours', 'whatsapp', 'instagram_url', 'facebook_url', 'delivery_note',
+        'open_days', 'opens_at', 'closes_at',
     ];
 
     /** @var array<string, mixed> */
@@ -33,6 +34,7 @@ class Brand extends Model
             'is_platform' => 'boolean',
             'city' => SyrianGovernorate::class,
             'kind' => BrandKind::class,
+            'open_days' => 'array',
         ];
     }
 

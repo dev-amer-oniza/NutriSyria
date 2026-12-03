@@ -3,6 +3,7 @@
 namespace App\Data\Site;
 
 use App\Enums\BrandKind;
+use App\Support\Site\OpeningHours;
 
 /** One active restaurant or brand as the public site shows it; empty details are null. */
 final readonly class RestaurantFacts
@@ -27,7 +28,19 @@ final readonly class RestaurantFacts
         /** Approved meals (with official values) shown on the site. */
         public int $mealCount = 0,
         public BrandKind $kind = BrandKind::Restaurant,
+        /** When its details were last changed (Y-m-d), for "آخر تحديث". */
+        public ?string $updatedOn = null,
+        /** Opening days and times, when filled in the panel: they give "مفتوح الآن". */
+        public ?OpeningHours $hours = null,
     ) {}
+
+    /** A Google Maps search for its address, or null without one. */
+    public function mapUrl(): ?string
+    {
+        $place = array_filter([$this->address, $this->city]);
+
+        return $place ? 'https://www.google.com/maps/search/?api=1&query='.rawurlencode(implode('، ', [...$place, 'سوريا'])) : null;
+    }
 
     public function withMealCount(int $count): self
     {

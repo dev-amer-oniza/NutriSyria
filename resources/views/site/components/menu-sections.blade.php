@@ -11,7 +11,7 @@
     @foreach ($sections as $section)
         <section class="ns-menu__section" id="cat-{{ $section['id'] ?? 'other' }}" @if ($section['name']) aria-labelledby="cat-{{ $section['id'] ?? 'other' }}-title" @else aria-label="الوجبات" @endif>
             @if ($section['name'])
-                <h3 class="ns-menu__title" id="cat-{{ $section['id'] ?? 'other' }}-title">{{ $section['name'] }} <span class="ns-num ns-muted">{{ count($section['dishes']) }}</span></h3>
+                <h3 class="ns-menu__title" id="cat-{{ $section['id'] ?? 'other' }}-title"><span>{{ $section['name'] }}</span> <span class="ns-menu__count"><span class="ns-num">{{ count($section['dishes']) }}</span> {{ count($section['dishes']) === 1 ? 'وجبة' : 'وجبات' }}</span></h3>
             @endif
             <div class="ns-dishes">
                 @foreach ($section['dishes'] as $dish)
