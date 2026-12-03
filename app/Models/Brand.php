@@ -14,6 +14,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $name
  * @property bool $is_platform
  * @property BrandKind $kind restaurant or brand; set by the admin only
+ * @property list<int|string>|null $open_days Carbon dayOfWeek numbers (cast to array)
+ * @property string|null $opens_at
+ * @property string|null $closes_at
  */
 class Brand extends Model
 {
