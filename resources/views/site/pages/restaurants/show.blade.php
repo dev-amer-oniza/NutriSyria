@@ -4,68 +4,106 @@
 
 @section('content')
     @php
-        $details = array_filter([
-            'المحافظة' => $restaurant->city,
-            'العنوان' => $restaurant->address,
-            'ساعات الدوام' => $restaurant->openingHours,
-            'التوصيل' => $restaurant->hasDelivery ? ($restaurant->deliveryNote ?? 'متوفر') : null,
-        ]);
+        // What it offers: its menu sections, in its order (the approved ones, then those under review).
+        $offers = collect($sections)->pluck('name')->merge(collect($pending)->pluck('category'))->filter()->unique()->values();
+        $phone = $restaurant->phones[0] ?? null;
+        $mapUrl = $restaurant->mapUrl();
+        $place = collect([$restaurant->city, $restaurant->address])->filter()->join('، ');
+        $hasActions = $phone || $restaurant->whatsappUrl;
+        // "Open now" only from days and times filled in the panel, never guessed from the free text.
+        $hours = $restaurant->hours;
+        $now = now(config('site.daily.timezone'));
+        $isOpen = $hours?->isOpen($now);
     @endphp
 
     <section class="ns-section">
-        <div class="ns-wrap ns-restaurant">
+        <div @class(['ns-wrap', 'ns-restaurant', 'ns-restaurant--bar' => $hasActions])>
             @include('site.partials.back', ['href' => route('site.brands'), 'label' => 'كل المطاعم والبراندات'])
 
-            <header class="ns-restaurant__head">
-                <span class="ns-restaurant__logo">
-                    @if ($restaurant->logo)
-                        <img src="{{ $restaurant->logo }}" alt="شعار {{ $restaurant->name }}">
-                    @else
-                        <img src="{{ asset('images/site/restaurant-cover.svg') }}" alt="">
-                    @endif
-                </span>
-                <div>
-                    <p class="ns-eyebrow">{{ $restaurant->kind->getLabel() }}</p>
-                    <h1 class="t-title">{{ $restaurant->name }}</h1>
-                    <p class="ns-rest__tags">
-                        @include('site.components.kind-tag', ['kind' => $restaurant->kind])
-                        <span class="ns-rest__tag"><span class="ns-num">{{ $restaurant->mealCount }}</span> وجبة بقيم معتمدة</span>
-                        @if ($restaurant->hasDelivery)<span class="ns-rest__tag ns-rest__tag--delivery">توصيل</span>@endif
-                    </p>
-                    @if ($restaurant->description)<p class="t-body ns-restaurant__about">{{ $restaurant->description }}</p>@endif
-                </div>
-            </header>
+            {{-- One card, by importance: who (logo, name), what it offers, where, how to reach it; then the rest. --}}
+            <article class="ns-place">
+                <header class="ns-place__head">
+                    <span class="ns-place__logo">
+                        <img src="{{ $restaurant->logo ?: asset('images/site/restaurant-cover.svg') }}" alt="{{ $restaurant->logo ? 'شعار '.$restaurant->name : '' }}">
+                    </span>
+                    <div class="ns-place__who">
+                        <span class="ns-place__kind">@include('site.components.kind-tag', ['kind' => $restaurant->kind])</span>
+                        <h1 class="ns-place__name">{{ $restaurant->name }}</h1>
+                        @if ($offers->isNotEmpty())
+                            <p class="ns-place__offers">@include('site.partials.activity-icon', ['name' => 'tools-kitchen-2'])<span>يقدّم: {{ $offers->join('، ') }}</span></p>
+                        @endif
+                        @if ($restaurant->description)<p class="ns-place__about">{{ $restaurant->description }}</p>@endif
+                    </div>
+                    <div class="ns-place__count">
+                        <b class="ns-num">{{ $restaurant->mealCount }}</b>
+                        <span>{{ $restaurant->mealCount === 1 ? 'وجبة' : 'وجبات' }} بقيم معتمدة</span>
+                    </div>
+                </header>
 
-            @if ($details || $restaurant->hasContact())
-                <div class="ns-restaurant__info">
-                    @if ($details)
-                        <dl class="ns-restaurant__details">
-                            @foreach ($details as $label => $value)
-                                <div><dt>{{ $label }}</dt><dd>{{ $value }}</dd></div>
-                            @endforeach
-                        </dl>
-                    @endif
-                    @if ($restaurant->hasContact())
-                        <div class="ns-restaurant__contact" aria-label="التواصل">
-                            @foreach ($restaurant->phones as $phone)
-                                <a class="ns-btn ns-btn--secondary ns-btn--sm" href="{{ $phone['href'] }}" dir="ltr">{{ $phone['label'] }}</a>
-                            @endforeach
-                            @if ($restaurant->whatsappUrl)
-                                <a class="ns-btn ns-btn--primary ns-btn--sm" href="{{ $restaurant->whatsappUrl }}" target="_blank" rel="noopener">واتساب</a>
-                            @endif
-                            @if ($restaurant->instagramUrl)
-                                <a class="ns-btn ns-btn--ghost ns-btn--sm" href="{{ $restaurant->instagramUrl }}" target="_blank" rel="noopener nofollow">إنستغرام</a>
-                            @endif
-                            @if ($restaurant->facebookUrl)
-                                <a class="ns-btn ns-btn--ghost ns-btn--sm" href="{{ $restaurant->facebookUrl }}" target="_blank" rel="noopener nofollow">فيسبوك</a>
-                            @endif
-                        </div>
-                    @endif
-                </div>
-            @endif
+                @if ($place || $hours || $restaurant->openingHours || $restaurant->hasDelivery)
+                    <dl class="ns-place__facts">
+                        @if ($place)
+                            <div class="ns-place__fact">
+                                <dt>@include('site.partials.activity-icon', ['name' => 'map-pin'])المكان</dt>
+                                <dd>
+                                    {{ $place }}
+                                    @if ($mapUrl)<a class="ns-place__map" href="{{ $mapUrl }}" target="_blank" rel="noopener">@include('site.partials.activity-icon', ['name' => 'map-2'])افتحه على الخريطة</a>@endif
+                                </dd>
+                            </div>
+                        @endif
+                        @if ($hours || $restaurant->openingHours)
+                            <div class="ns-place__fact">
+                                <dt>@include('site.partials.activity-icon', ['name' => 'clock'])ساعات الدوام</dt>
+                                <dd>
+                                    @if ($hours)
+                                        <span @class(['ns-open', 'ns-open--yes' => $isOpen, 'ns-open--no' => ! $isOpen])>{{ $isOpen ? 'مفتوح الآن' : 'مغلق الآن' }}</span>
+                                        <span class="ns-place__hours"><span>{{ $hours->dayText() }}</span> <span>{{ $hours->timeText() }}</span></span>
+                                        @if (! $isOpen && ($next = $hours->nextOpening($now)))<span class="ns-place__note">{{ $next }}</span>@endif
+                                    @endif
+                                    @if ($restaurant->openingHours)<span @class(['ns-place__note' => $hours])>{{ $restaurant->openingHours }}</span>@endif
+                                </dd>
+                            </div>
+                        @endif
+                        @if ($restaurant->hasDelivery)
+                            <div class="ns-place__fact">
+                                <dt>@include('site.partials.activity-icon', ['name' => 'truck-delivery'])التوصيل</dt>
+                                <dd>{{ $restaurant->deliveryNote ?? 'متوفر' }}</dd>
+                            </div>
+                        @endif
+                    </dl>
+                @endif
+
+                @if ($restaurant->hasContact())
+                    <div class="ns-place__contact" aria-label="التواصل">
+                        @if ($phone)
+                            <a class="ns-btn ns-btn--secondary ns-place__call" href="{{ $phone['href'] }}">@include('site.partials.activity-icon', ['name' => 'phone'])<span>اتصل</span> <span class="ns-place__number" dir="ltr">{{ $phone['label'] }}</span></a>
+                        @endif
+                        @foreach (array_slice($restaurant->phones, 1) as $other)
+                            <a class="ns-btn ns-btn--secondary ns-place__call" href="{{ $other['href'] }}">@include('site.partials.activity-icon', ['name' => 'phone'])<span class="ns-place__number" dir="ltr">{{ $other['label'] }}</span></a>
+                        @endforeach
+                        @if ($restaurant->whatsappUrl)
+                            <a class="ns-btn ns-btn--primary ns-place__wa" href="{{ $restaurant->whatsappUrl }}" target="_blank" rel="noopener">@include('site.partials.brand-mark', ['name' => 'whatsapp'])واتساب</a>
+                        @endif
+                        @if ($restaurant->instagramUrl || $restaurant->facebookUrl)
+                            <span class="ns-place__social">
+                                @if ($restaurant->instagramUrl)
+                                    <a class="ns-place__brand" href="{{ $restaurant->instagramUrl }}" target="_blank" rel="noopener nofollow" aria-label="إنستغرام" title="إنستغرام">@include('site.partials.brand-mark', ['name' => 'instagram'])</a>
+                                @endif
+                                @if ($restaurant->facebookUrl)
+                                    <a class="ns-place__brand" href="{{ $restaurant->facebookUrl }}" target="_blank" rel="noopener nofollow" aria-label="فيسبوك" title="فيسبوك">@include('site.partials.brand-mark', ['name' => 'facebook'])</a>
+                                @endif
+                            </span>
+                        @endif
+                    </div>
+                @endif
+
+                @if ($restaurant->updatedOn)
+                    <p class="ns-place__updated">@include('site.partials.activity-icon', ['name' => 'refresh'])آخر تحديث للمعلومات: {{ \App\Support\Site\SyrianDate::date(\Illuminate\Support\Carbon::parse($restaurant->updatedOn)) }}</p>
+                @endif
+            </article>
 
             <section class="ns-menu" aria-labelledby="menu-title">
-                <h2 class="t-heading" id="menu-title">الوجبات</h2>
+                <h2 class="ns-menu__heading" id="menu-title">الوجبات <span class="ns-menu__count"><span class="ns-num">{{ $restaurant->mealCount }}</span> {{ $restaurant->mealCount === 1 ? 'وجبة' : 'وجبات' }}</span></h2>
                 @include('site.components.menu-sections', ['sections' => $sections, 'empty' => 'لم تُعتمد قيم أي وجبة من هذا المطعم بعد.'])
             </section>
 
@@ -87,5 +125,13 @@
                 </section>
             @endif
         </div>
+
+        {{-- On phones: call and WhatsApp stay at hand at the bottom; the page leaves room so nothing is covered. --}}
+        @if ($hasActions)
+            <nav class="ns-place-bar" aria-label="تواصل مع {{ $restaurant->name }}">
+                @if ($phone)<a class="ns-btn ns-btn--secondary" href="{{ $phone['href'] }}">@include('site.partials.activity-icon', ['name' => 'phone'])اتصل</a>@endif
+                @if ($restaurant->whatsappUrl)<a class="ns-btn ns-btn--primary" href="{{ $restaurant->whatsappUrl }}" target="_blank" rel="noopener">@include('site.partials.brand-mark', ['name' => 'whatsapp'])واتساب</a>@endif
+            </nav>
+        @endif
     </section>
 @endsection

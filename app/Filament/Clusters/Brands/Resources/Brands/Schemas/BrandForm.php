@@ -8,10 +8,13 @@ use App\Enums\SyrianGovernorate;
 use App\Filament\Support\ImageUpload;
 use App\Models\Brand;
 use App\Services\Brands\ClientOwner;
+use App\Support\Site\OpeningHours;
+use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\TimePicker;
 use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\ToggleButtons;
 use Filament\Schemas\Components\Section;
@@ -94,10 +97,29 @@ class BrandForm
                             ->label('العنوان')
                             ->placeholder('دمشق، المزة، شارع الجلاء')
                             ->maxLength(200),
+                        // Days and times let the site say "مفتوح الآن" (the owner's decision a);
+                        // a closing time before the opening one runs past midnight.
+                        CheckboxList::make('open_days')
+                            ->label('أيام الدوام')
+                            ->options(OpeningHours::DAY_NAMES)
+                            ->columns(['default' => 2, 'sm' => 4, 'lg' => 7])
+                            ->requiredWith('opens_at,closes_at')
+                            ->columnSpanFull(),
+                        TimePicker::make('opens_at')
+                            ->label('بيفتح الساعة')
+                            ->seconds(false)
+                            ->requiredWith('closes_at'),
+                        TimePicker::make('closes_at')
+                            ->label('بيسكّر الساعة')
+                            ->seconds(false)
+                            ->requiredWith('opens_at')
+                            ->helperText('إذا بيسكّر بعد نص الليل اكتب ساعة الإغلاق (مثلاً 2:00). نفس ساعة الفتح = 24 ساعة.'),
                         TextInput::make('opening_hours')
-                            ->label('ساعات الدوام')
-                            ->placeholder('يومياً من 10 صباحاً حتى 12 ليلاً')
-                            ->maxLength(200),
+                            ->label('ملاحظة على الدوام')
+                            ->placeholder('الجمعة من 1 الظهر، وبرمضان من الإفطار للسحور')
+                            ->helperText('اختيارية، تظهر تحت الساعات.')
+                            ->maxLength(200)
+                            ->columnSpanFull(),
                         TextInput::make('whatsapp')
                             ->label('واتساب')
                             ->tel()

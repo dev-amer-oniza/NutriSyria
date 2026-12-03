@@ -14,12 +14,16 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $name
  * @property bool $is_platform
  * @property BrandKind $kind restaurant or brand; set by the admin only
+ * @property list<int|string>|null $open_days Carbon dayOfWeek numbers (cast to array)
+ * @property string|null $opens_at
+ * @property string|null $closes_at
  */
 class Brand extends Model
 {
     protected $fillable = [
         'name', 'kind', 'description', 'logo', 'phone_1', 'phone_2', 'has_delivery', 'is_active',
         'city', 'address', 'opening_hours', 'whatsapp', 'instagram_url', 'facebook_url', 'delivery_note',
+        'open_days', 'opens_at', 'closes_at',
     ];
 
     /** @var array<string, mixed> */
@@ -33,6 +37,7 @@ class Brand extends Model
             'is_platform' => 'boolean',
             'city' => SyrianGovernorate::class,
             'kind' => BrandKind::class,
+            'open_days' => 'array',
         ];
     }
 

@@ -11,6 +11,7 @@ use App\Models\Brand;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\Concerns\MealFixtures;
@@ -177,6 +178,37 @@ class RestaurantPagesTest extends TestCase
         $this->assertSame('حمص', $this->brand->fresh()->city->label());
     }
 
+    public function test_open_now_shows_only_with_days_and_times(): void
+    {
+        $this->signInAs(Access::SUPER_ADMIN);
+
+        // A time without days, or one time alone, is refused: the page could not tell open from closed.
+        Livewire::test(EditBrand::class, ['record' => $this->brand->id])
+            ->fillForm(['open_days' => [], 'opens_at' => '10:00', 'closes_at' => null])
+            ->call('save')
+            ->assertHasFormErrors(['open_days', 'closes_at']);
+
+        // The free text alone gives no status.
+        $this->brand->update(['opening_hours' => 'يومياً 10 ص – 11 م']);
+        $this->get(route('site.brands.show', $this->brand))->assertOk()
+            ->assertSee('يومياً 10 ص – 11 م')->assertDontSee('مفتوح الآن')->assertDontSee('مغلق الآن');
+
+        Livewire::test(EditBrand::class, ['record' => $this->brand->id])
+            ->fillForm(['open_days' => ['6', '0', '1', '2', '3', '4'], 'opens_at' => '10:00', 'closes_at' => '18:00'])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        // Saturday noon in Damascus (09:00 UTC).
+        $this->travelTo(Carbon::parse('2026-12-05 09:00', 'UTC'));
+        $this->get(route('site.brands.show', $this->brand))
+            ->assertSee('مفتوح الآن')->assertSee('من السبت للخميس')->assertSee('10 صباحاً – 6 مساءً')
+            ->assertSee('يومياً 10 ص – 11 م');
+
+        // Friday is off.
+        $this->travelTo(Carbon::parse('2026-12-04 09:00', 'UTC'));
+        $this->get(route('site.brands.show', $this->brand))->assertSee('مغلق الآن')->assertSee('بيفتح بكرا 10 صباحاً');
+    }
+
     public function test_restaurants_and_brands_are_told_apart_and_filtered(): void
     {
         $this->approvedMeal('مجدرة');
@@ -194,7 +226,7 @@ class RestaurantPagesTest extends TestCase
         $this->get(route('site.brands', ['kind' => 'restaurant', 'delivery' => 1]))->assertDontSee('بيت المجدرة')->assertDontSee('بوكس صحي');
         $this->get(route('site.brands', ['kind' => 'shop']))->assertSee('بيت المجدرة')->assertSee('بوكس صحي');
 
-        $this->get(route('site.brands.show', $brand))->assertOk()->assertSee('<p class="ns-eyebrow">براند</p>', false);
+        $this->get(route('site.brands.show', $brand))->assertOk()->assertSee('<h1 class="ns-place__name">بوكس صحي</h1>', false)->assertSee('ns-kind--brand">براند', false);
         // A meal names its place and its kind.
         $this->get(route('site.meals'))->assertSee('· براند')->assertSee('· مطعم');
         $this->get(route('home'))->assertSee('مطاعم وبراندات معنا');

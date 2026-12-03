@@ -10,6 +10,7 @@ use App\Models\Brand;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Services\Import\ArabicNormalizer;
+use App\Support\Site\OpeningHours;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Storage;
 
@@ -172,6 +173,8 @@ class RestaurantDirectory
             deliveryNote: $brand->has_delivery ? $brand->delivery_note : null,
             productCount: (int) $brand->products_count,
             kind: $brand->kind,
+            updatedOn: $brand->updated_at?->toDateString(),
+            hours: OpeningHours::from($brand->open_days, $brand->opens_at, $brand->closes_at),
         );
     }
 }
