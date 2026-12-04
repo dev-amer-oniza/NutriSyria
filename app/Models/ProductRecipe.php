@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\RecipeStatus;
+use App\Enums\ServingUnit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -24,13 +25,14 @@ class ProductRecipe extends Model
 {
     protected $fillable = [
         'product_id', 'servings', 'weight_before_cooking_g',
-        'weight_after_cooking_g', 'status', 'notes',
+        'weight_after_cooking_g', 'status', 'notes', 'serving_unit',
     ];
 
     protected function casts(): array
     {
         return [
             'servings' => 'float',
+            'serving_unit' => ServingUnit::class,
             'weight_before_cooking_g' => 'decimal:2',
             'weight_after_cooking_g' => 'decimal:2',
             'status' => RecipeStatus::class,

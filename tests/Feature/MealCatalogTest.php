@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\ServingUnit;
 use App\Filament\Clusters\Brands\Resources\Products\Schemas\ProductForm;
 use App\Models\Brand;
 use App\Models\Product;
@@ -50,8 +51,8 @@ class MealCatalogTest extends TestCase
 
         $this->assertEquals(2.5, ProductRecipe::where('product_id', $meal->id)->value('servings'));
         $this->assertSame(200, app(MealCatalog::class)->latest()[0]['portion']);
-        $this->assertSame('الحصة = اللي بتبيعه للزبون: صحن، كيس، علبة. الكسور مقبولة (8.5). الحصة الواحدة = 200 غ.',
-            ProductForm::servingHint('8.5', '1700'));
+        $this->assertSame('الكسور مقبولة (8.5). صحن واحد = 200 غ.', ProductForm::servingHint('8.5', '1700'));
+        $this->assertSame('الكسور مقبولة (8.5). علبة واحدة = 200 غ.', ProductForm::servingHint('8.5', '1700', ServingUnit::Box));
     }
 
     public function test_only_approved_public_meals_are_listed_newest_first(): void

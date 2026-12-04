@@ -27,7 +27,7 @@
                 <span class="ns-sheet__mark">@include('site.partials.icon', ['name' => 'bowl'])</span>
                 <div>
                     <h2 class="ns-sheet__title" id="ate-title">{{ $custom ? 'قديش أكلت من طبختك؟' : 'قديش أكلت من '.$meal->name.'؟' }}</h2>
-                    <p class="ns-sheet__lead">{{ $custom ? 'الحصة وحدة من الحصص اللي كتبتها بوصفتك.' : ($per100g ? 'قيمها لكل 100 غ، فاختار الوزن تقريباً.' : 'الحصة هي اللي بيقدّمها المطعم كاملة.') }}</p>
+                    <p class="ns-sheet__lead">{{ $custom ? 'الحصة وحدة من الحصص اللي كتبتها بوصفتك.' : ($per100g ? 'قيمها لكل 100 غ، فاختار الوزن تقريباً.' : ($meal->servingUnit->countable() ? 'كم '.$meal->servingUnit->getLabel().' أكلت؟' : $meal->servingUnit->one().' = اللي بيقدّمه المطعم.')) }}</p>
                 </div>
                 <button class="ns-sheet__close" type="button" @click="sheet = null" aria-label="إغلاق">@include('site.partials.icon', ['name' => 'close'])</button>
             </div>
@@ -37,16 +37,19 @@
                   @if ($custom) @submit.prevent="logEaten($el)" @endif>
                 @csrf
                 <fieldset class="ns-field">
-                    <legend class="ns-field__label">{{ $per100g ? 'الوزن' : 'من الحصة' }}</legend>
+                    <legend class="ns-field__label">{{ $per100g ? 'الوزن' : ($meal->servingUnit->countable() ? 'العدد' : 'من '.$meal->servingUnit->definite()) }}</legend>
                     <div class="ns-amounts">
                         @foreach ($amounts as $a)
                             <label class="ns-amount">
                                 <input type="radio" name="{{ $field }}" value="{{ $a }}" x-model.number="amount" @checked((float) $first === (float) $a)>
                                 <span class="ns-amount__box">
-                                    @unless ($per100g)
+                                    @if ($meal->servingUnit->countable() && ! $per100g)
+                                        {{-- Pieces are counted: the number itself, not a share of a plate. --}}
+                                        <span class="ns-amount__count ns-num">{{ (int) $a }}</span>
+                                    @elseif (! $per100g)
                                         <span @class(['ns-amount__pie', 'is-more' => $a > 1]) style="--fill: {{ min(100, $a * 100) }}%"></span>
-                                    @endunless
-                                    <span class="ns-amount__name">{{ \App\Services\Daily\DailyLog::amountLabel($a, $per100g) }}</span>
+                                    @endif
+                                    <span class="ns-amount__name">{{ \App\Services\Daily\DailyLog::amountLabel($a, $per100g, $meal->servingUnit) }}</span>
                                     <span class="ns-amount__kcal"><span class="ns-num">{{ round($kcal * $a) }}</span> سعرة</span>
                                 </span>
                             </label>

@@ -1,10 +1,13 @@
 {{--
     One meal's values for a serving: energy, the macro bar, the four main figures, then the
     groups of config('site.meal_values'). Params: $meal (App\Data\Nutrition\MealFacts),
-    optional $titleId and $note (a line under the heading, e.g. "حسب وصفتك").
+    optional $titleId, $note (a line under the heading, e.g. "حسب وصفتك") and $brief (a
+    restaurant's or brand's meal: the main values, then one line for saturated fat, sugars and
+    sodium instead of the groups; the owner's decision 2b).
 --}}
 @php
     $titleId ??= 'values-title';
+    $brief ??= false;
     $value = fn (string $code) => $meal->amount($code) !== null ? \App\Services\Nutrition\Fit\MealFitCalculator::number($meal->amount($code)) : '—';
     $grams = fn (string $code) => (int) round($meal->amount($code) ?? 0);
     // Each group, with the values it shows for this meal (always ones, or known ones).
@@ -15,7 +18,7 @@
 <section class="ns-meal__values" aria-labelledby="{{ $titleId }}" x-data="{ src: null }">
     <h2 class="t-heading" id="{{ $titleId }}">
         @if ($meal->servingGrams)
-            القيم لحصة <span class="ns-num">{{ round($meal->servingGrams) }}</span> غ
+            القيم ل{{ $meal->servingUnit->one() }} <small class="ns-meal__weight">(<span class="ns-num">{{ round($meal->servingGrams) }}</span> غ)</small>
         @else
             القيم لكل <span class="ns-num">100</span> غ <small class="ns-muted">(لا نعرف وزن الحصة بعد)</small>
         @endif
@@ -62,7 +65,14 @@
             <div x-show="src === '{{ $code }}'" x-cloak>@include('site.components.meal-sources', ['code' => $code])</div>
         @endforeach
     @endif
-    @foreach ($groups as $group)
+    @if ($brief)
+        <dl class="ns-meal__line">
+            @foreach (['fat_sat_g' => ['دهون مشبعة', 'غ'], 'sugars_g' => ['سكريات', 'غ'], 'sodium_mg' => ['صوديوم (ملح)', 'ملغ']] as $code => [$label, $unit])
+                <div><dt>{{ $label }}</dt><dd><span class="ns-num">{{ $value($code) }}</span> {{ $meal->amount($code) !== null ? $unit : '' }}</dd></div>
+            @endforeach
+        </dl>
+    @endif
+    @foreach ($brief ? [] : $groups as $group)
         @if ($group['folded'])
             <details class="ns-meal__group">
                 <summary class="ns-meal__group-title">عرض {{ $group['title'] }}</summary>

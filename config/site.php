@@ -15,6 +15,8 @@ return [
     'daily' => [
         'timezone' => 'Asia/Damascus',
         'plates' => [0.25, 0.5, 0.75, 1.0, 1.5, 2.0],
+        // A meal sold by the piece (cookies): counted, not shared out (the owner's decision 6a).
+        'pieces' => [1.0, 2.0, 3.0, 4.0, 5.0, 6.0],
         'per_100g' => [1.0, 1.5, 2.0, 3.0, 4.0],
         'suggestions' => 4,
         // The weight: asked for again after this many days (a bell reminder, once), and how many

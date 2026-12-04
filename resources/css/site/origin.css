@@ -9,7 +9,6 @@
         .ns-needs, .ns-me, .ns-advice, .ns-criteria, .ns-health, .ns-template, .ns-bmi, .ns-plan, .ns-today, .ns-eaten, .ns-weight,
         .ns-goal, .ns-method__step, .ns-method__sum, .ns-method__source, .ns-method__levels li,
         .ns-about__offer, .ns-person-card, .ns-photo__frame,
-        .ns-meal__cover, .ns-meal__values, .ns-meal__fit,
         .ns-partners__benefit, .ns-partners__privacy,
         .ns-restaurant__logo, .ns-restaurant__info, .ns-nutri-page__book, .ns-book__card) {
         border-start-start-radius: var(--radius-origin);
@@ -20,7 +19,6 @@
         .ns-needs, .ns-me, .ns-advice, .ns-criteria, .ns-health, .ns-template, .ns-bmi, .ns-plan, .ns-today, .ns-eaten, .ns-weight,
         .ns-goal, .ns-method__step, .ns-method__sum, .ns-method__source, .ns-method__levels li,
         .ns-about__offer, .ns-person-card,
-        .ns-meal__values,
         .ns-partners__benefit, .ns-partners__privacy,
         .ns-restaurant__info, .ns-book__card) {
         position: relative;   /* .ns-meal__fit and .ns-nutri-page__book are sticky, which also holds the arc */
@@ -29,7 +27,6 @@
         .ns-needs, .ns-me, .ns-advice, .ns-criteria, .ns-health, .ns-template, .ns-bmi, .ns-plan, .ns-today, .ns-eaten, .ns-weight,
         .ns-goal, .ns-method__step, .ns-method__sum, .ns-method__source, .ns-method__levels li,
         .ns-about__offer, .ns-person-card,
-        .ns-meal__values, .ns-meal__fit,
         .ns-partners__benefit, .ns-partners__privacy,
         .ns-restaurant__info, .ns-nutri-page__book, .ns-book__card)::after {
         content: "";

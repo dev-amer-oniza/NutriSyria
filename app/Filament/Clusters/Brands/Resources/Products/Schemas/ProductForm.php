@@ -4,6 +4,7 @@ namespace App\Filament\Clusters\Brands\Resources\Products\Schemas;
 
 use App\Auth\BrandScope;
 use App\Enums\NutritionApprovalStatus;
+use App\Enums\ServingUnit;
 use App\Filament\Clusters\Brands\Resources\Brands\BrandResource;
 use App\Filament\Clusters\Brands\Resources\Categories\ProductCategoryResource;
 use App\Filament\Clusters\Brands\Resources\Preparations\PreparationResource;
@@ -22,6 +23,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Forms\Components\ToggleButtons;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Livewire;
@@ -169,8 +171,20 @@ class ProductForm
                 Section::make('٣. الطبخة')
                     ->columns(2)
                     ->components([
+                        // What one serving is (the owner's decision 6a): the site then says "نص
+                        // الصحن" or "قطعتين" instead of "نص الحصة".
+                        ToggleButtons::make('serving_unit')
+                            ->label('شو بتبيع؟')
+                            ->options(ServingUnit::options())
+                            ->default(ServingUnit::Plate->value)
+                            ->inline()
+                            ->live()
+                            ->required()
+                            ->in(array_keys(ServingUnit::options()))
+                            ->helperText('القطعة بتنعدّ (كوكيز، بار)، والباقي بينقسم (نص الصحن).')
+                            ->columnSpanFull(),
                         TextInput::make('servings')
-                            ->label('كم حصة بتطلع الطبخة؟')
+                            ->label(fn (Get $get) => 'كم '.self::unitOf($get('serving_unit'))->getLabel().' بتطلع الطبخة؟')
                             ->numeric()
                             ->inputMode('decimal')
                             ->step('any')
@@ -179,7 +193,7 @@ class ProductForm
                             ->maxValue(9999)
                             ->live(onBlur: true)
                             ->required()
-                            ->helperText(fn (Get $get) => self::servingHint($get('servings'), $get('weight_after_cooking_g'))),
+                            ->helperText(fn (Get $get) => self::servingHint($get('servings'), $get('weight_after_cooking_g'), self::unitOf($get('serving_unit')))),
                         TextInput::make('weight_after_cooking_g')
                             ->label('كم بتوزن الطبخة كلها بعد الطبخ؟')
                             ->numeric()
@@ -207,15 +221,20 @@ class ProductForm
         ];
     }
 
-    /** "الحصة = اللي بتبيعه…", and the portion's weight once both numbers are written. */
-    public static function servingHint(mixed $servings, mixed $weight): string
+    /** "كل صحن = 218 غ" once both numbers are written; fractions are fine (8.5). */
+    public static function servingHint(mixed $servings, mixed $weight, ServingUnit $unit = ServingUnit::Plate): string
     {
-        $hint = 'الحصة = اللي بتبيعه للزبون: صحن، كيس، علبة. الكسور مقبولة (8.5).';
+        $hint = 'الكسور مقبولة (8.5).';
         if (is_numeric($servings) && is_numeric($weight) && (float) $servings > 0 && (float) $weight > 0) {
-            $hint .= ' الحصة الواحدة = '.Amount::short((float) $weight / (float) $servings, 0).' غ.';
+            $hint .= ' '.$unit->one().' = '.Amount::short((float) $weight / (float) $servings, 0).' غ.';
         }
 
         return $hint;
+    }
+
+    private static function unitOf(mixed $value): ServingUnit
+    {
+        return $value instanceof ServingUnit ? $value : (ServingUnit::tryFrom((string) $value) ?? ServingUnit::Plate);
     }
 
     private static function imageField(): FileUpload

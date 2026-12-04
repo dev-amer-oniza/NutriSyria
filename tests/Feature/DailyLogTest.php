@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Auth\Access;
 use App\Enums\FoodRequestStatus;
 use App\Enums\MealType;
+use App\Enums\ServingUnit;
 use App\Filament\Clusters\Kitchen\Resources\FoodRequests\Pages\ListFoodRequests;
 use App\Models\FoodRequest;
 use App\Models\MealLog;
@@ -12,6 +13,7 @@ use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\User;
 use App\Services\Nutrition\Criteria\PersonalCriteria;
+use App\Services\Site\PublicCatalogCache;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -64,6 +66,28 @@ class DailyLogTest extends TestCase
         $this->get(route('site.meals.show', $meal))->assertDontSee('أكلتها');
     }
 
+    /** A meal sold by the piece: its page says "لقطعة واحدة", and pieces are logged by count (6a). */
+    public function test_pieces_are_logged_by_count(): void
+    {
+        $user = $this->person();
+        $meal = $this->approvedMeal('كوكيز');
+        DB::table('product_recipes')->where('product_id', $meal->id)->update(['serving_unit' => 'piece']);
+        app(PublicCatalogCache::class)->flush();
+
+        $this->actingAs($user)->get(route('site.meals.show', $meal))->assertOk()
+            ->assertSee('القيم لقطعة واحدة')
+            ->assertSee('قطعتين')->assertSee('ست قطع')
+            ->assertDontSee('نص الصحن');
+
+        $this->post(route('site.daily.store', $meal), ['amount' => 3, 'meal_type' => 'dinner'])
+            ->assertRedirect(route('site.daily'));
+        $this->assertSame(ServingUnit::Piece, MealLog::sole()->serving_unit);
+        $this->get(route('site.daily'))->assertSee('تلات قطع');
+
+        // Half a piece is not an amount one may log.
+        $this->post(route('site.daily.store', $meal), ['amount' => 0.5, 'meal_type' => 'dinner'])->assertSessionHasErrors('amount');
+    }
+
     public function test_half_a_plate_is_logged_with_its_values_and_counted_from_the_day(): void
     {
         $user = $this->person();
@@ -72,7 +96,7 @@ class DailyLogTest extends TestCase
         $this->actingAs($user)->get(route('site.meals.show', $meal))->assertOk()
             ->assertSee('أكلتها')
             ->assertSee('قديش أكلت من مجدرة؟')
-            ->assertSee('نص الحصة')
+            ->assertSee('نص الصحن')
             // The hour's meal is chosen first: dinner at 20:30.
             ->assertSee('value="dinner" checked', false);
 
@@ -90,7 +114,7 @@ class DailyLogTest extends TestCase
             ->assertSee('باقيلك اليوم')
             ->assertSee(number_format($left))
             ->assertSee('مجدرة')
-            ->assertSee('نص الحصة')
+            ->assertSee('نص الصحن')
             ->assertSee('208');
     }
 

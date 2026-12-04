@@ -2,6 +2,8 @@
 
 namespace App\Data\Nutrition;
 
+use App\Enums\ServingUnit;
+
 /**
  * One public meal as the site shows and judges it: its values for one serving (or for
  * 100 g when the recipe lacks a cooked weight or servings), and what its ingredients hold.
@@ -52,6 +54,8 @@ final readonly class MealFacts
         public array $lines = [],
         /** «مطعم» or «براند» (App\Enums\BrandKind), next to its name; null for the platform's kitchen. */
         public ?string $brandKind = null,
+        /** What one serving is: a plate, a box, a piece… (the owner's decision 6a). */
+        public ServingUnit $servingUnit = ServingUnit::Plate,
     ) {}
 
     /**
@@ -73,7 +77,8 @@ final readonly class MealFacts
 
         return new self($this->id, $this->name, $this->brand, $this->description, $serving, $nutrients,
             $this->verification, $this->image, $this->allergens, $this->allergensChecked, $this->ingredients,
-            $this->brandId, $this->categoryId, $this->platform, $this->withBread);
+            $this->brandId, $this->categoryId, $this->platform, $this->withBread,
+            servingUnit: $this->servingUnit);
     }
 
     /** @return list<array{label: string, amount: ?float, pct: ?int}> */

@@ -7,6 +7,7 @@ use App\Data\Nutrition\CriterionValue;
 use App\Data\Nutrition\MealFacts;
 use App\Data\Nutrition\MealFit;
 use App\Enums\Allergen;
+use App\Enums\ServingUnit;
 
 /**
  * Judges one meal against one person's criteria (pure: no database). The rules agreed with
@@ -46,7 +47,8 @@ class MealFitCalculator
         $overs = [];   // by nutrient: [criterion, amount, limit, percent over, level]
         $unders = [];  // notes: below a minimum, by nutrient
         $missing = [];
-        $factor = 1.0; // the share of the serving within every counted limit
+        // The share of the serving within every counted limit; a piece may be more than one.
+        $factor = $meal->servingUnit->countable() ? (float) ServingUnit::MAX_PIECES : 1.0;
 
         foreach ($sheet->criteria as $criterion) {
             $amount = $meal->amount($criterion->nutrient);
@@ -101,7 +103,7 @@ class MealFitCalculator
         }
         $reasons = array_slice(array_values(array_filter($reasons, fn (array $r) => (bool) $r[0])), 0, self::MAX_REASONS);
 
-        [$headline, $why] = $this->headline($sheet, $meal, $found, $overs);
+        [$headline, $why, $focus] = $this->headline($sheet, $meal, $found, $overs);
 
         $notes = [
             ...array_map(fn (array $u) => $this->underNote($sheet, ...$u), array_values($unders)),
@@ -119,6 +121,9 @@ class MealFitCalculator
             basis: $sheet->meal ? sprintf('غدائك في خطة أخصائيّك (%s%s سعرة)', $sheet->meal['time'] ? $sheet->meal['time'].'، ' : '', number_format($sheet->meal['kcal'])) : null,
             headline: $headline,
             why: $why,
+            focus: $focus,
+            caution: $sheet->allergens && ! $meal->allergensChecked && ! $found
+                ? 'لم نتحقق بعد من مسبّبات الحساسية في كل مكوّناتها، فتأكد منها مع المطعم.' : null,
         );
     }
 
@@ -127,14 +132,14 @@ class MealFitCalculator
      *
      * @param  list<string>  $found  the person's allergens in the meal
      * @param  list<array{0: CriterionValue, 1: float, 2: float, 3: float, 4: int}>  $overs  sorted, worst first
-     * @return array{0: string, 1: ?array{steps: list<string>, refs: list<string>}}
+     * @return array{0: string, 1: ?array{steps: list<string>, refs: list<string>}, 2: ?array{code: string, name: string, unit: string, amount: float, limit: float, over: bool}}
      */
     private function headline(CriteriaSheet $sheet, MealFacts $meal, array $found, array $overs): array
     {
         if ($found) {
             $name = Allergen::tryFrom($found[0])?->label() ?? $found[0];
 
-            return ["فيها {$name}، وعندك حساسية منه.", ['steps' => ["كتبتَ في ملفك أن {$name} يسبّب لك حساسية، وأحد مكوّنات هذه الوجبة فيه {$name}."], 'refs' => []]];
+            return ["فيها {$name}، وعندك حساسية منه.", ['steps' => ["كتبتَ في ملفك أن {$name} يسبّب لك حساسية، وأحد مكوّنات هذه الوجبة فيه {$name}."], 'refs' => []], null];
         }
 
         [$criterion, $amount, $limit, $over, $level] = $overs[0] ?? [null, 0.0, 0.0, 0.0, 4];
@@ -145,19 +150,39 @@ class MealFitCalculator
                 default => 'من حصتك في الوجبة',
             };
 
-            return [$this->nutrientName($criterion).' فيها أكثر '.$than.'.', $this->why($sheet, $criterion, $amount, $limit, $over)];
+            return [$this->nutrientName($criterion).' فيها أكثر '.$than.'.', $this->why($sheet, $criterion, $amount, $limit, $over), $this->focus($criterion, $amount, $limit, true)];
         }
         if ($sheet->allergens && ! $meal->allergensChecked) {
-            return ['لم نتحقق بعد من مسبّبات الحساسية فيها، فاسأل المطعم عنها.', null];
+            return ['لم نتحقق بعد من مسبّبات الحساسية فيها، فاسأل المطعم عنها.', null, null];
         }
         if ($criterion) {
-            return [$this->nutrientName($criterion).' فيها قريب من حصتك في الوجبة، وضمن حدودك.', $this->why($sheet, $criterion, $amount, $limit, $over)];
+            return [$this->nutrientName($criterion).' فيها قريب من حصتك في الوجبة، وضمن حدودك.', $this->why($sheet, $criterion, $amount, $limit, $over), $this->focus($criterion, $amount, $limit, false)];
         }
 
         $energy = $sheet->get('energy_kcal');
         $kcal = $meal->amount('energy_kcal');
 
-        return ['ضمن حدودك في هذه الوجبة.', $energy && $kcal !== null ? $this->why($sheet, $energy, $kcal, $sheet->perMeal($energy), 0.0) : null];
+        return $energy && $kcal !== null
+            ? ['ضمن حدودك في هذه الوجبة.', $this->why($sheet, $energy, $kcal, $sheet->perMeal($energy), 0.0), $this->focus($energy, $kcal, $sheet->perMeal($energy), false)]
+            : ['ضمن حدودك في هذه الوجبة.', null, null];
+    }
+
+    /**
+     * The headline's figures, for one plain line under it: what the meal holds against the
+     * person's share in a meal.
+     *
+     * @return array{code: string, name: string, unit: string, amount: float, limit: float, over: bool}
+     */
+    private function focus(CriterionValue $criterion, float $amount, float $limit, bool $over): array
+    {
+        return [
+            'code' => $criterion->nutrient,
+            'name' => $this->nutrientName($criterion),
+            'unit' => $criterion->unit,
+            'amount' => $amount,
+            'limit' => $limit,
+            'over' => $over,
+        ];
     }
 
     /**
@@ -291,25 +316,45 @@ class MealFitCalculator
     private function portion(MealFacts $meal, float $factor): ?array
     {
         $kcal = $meal->amount('energy_kcal');
+        $make = fn (float $fraction) => [
+            'fraction' => $fraction,
+            'grams' => (int) round($meal->portionGrams() * $fraction),
+            'kcal' => $kcal !== null ? (int) round($kcal * $fraction) : null,
+            'whole' => $fraction >= 1.0,
+            'per100g' => $meal->servingGrams === null,
+        ];
+
+        // Pieces are counted (the owner's decision 6a): as many whole ones as the limits allow,
+        // else half of one.
+        if ($meal->servingUnit->countable() && $meal->servingGrams !== null) {
+            $pieces = (int) floor($factor + 1e-9);
+
+            return match (true) {
+                $pieces >= 1 => $make((float) $pieces),
+                $factor >= 0.5 => $make(0.5),
+                default => null,
+            };
+        }
 
         foreach (self::PLATES as $fraction) {
             if ($factor >= $fraction) {
-                return [
-                    'fraction' => $fraction,
-                    'grams' => (int) round($meal->portionGrams() * $fraction),
-                    'kcal' => $kcal !== null ? (int) round($kcal * $fraction) : null,
-                    'whole' => $fraction >= 1.0,
-                    'per100g' => $meal->servingGrams === null,
-                ];
+                return $make($fraction);
             }
         }
 
         return null;
     }
 
-    /** "½ (نصف الحصة)": the serving as a sign and what it means (the owner's request). */
-    public static function plate(float $fraction): string
+    /**
+     * What to eat, in words (the owner's decision 6a): "نص الصحن", "العلبة كاملة", "قطعتين";
+     * "½ (نصف الحصة)" when the unit is not known.
+     */
+    public static function plate(float $fraction, ?ServingUnit $unit = null): string
     {
+        if ($unit !== null) {
+            return $unit->countable() && $fraction >= 2.0 ? 'لحد '.$unit->amount($fraction) : $unit->amount($fraction);
+        }
+
         return match (true) {
             $fraction >= 1.0 => 'الحصة كاملة',
             $fraction >= 0.75 => '¾ (ثلاثة أرباع الحصة)',

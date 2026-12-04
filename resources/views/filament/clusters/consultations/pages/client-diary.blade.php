@@ -62,7 +62,7 @@
                                             <span class="w-14 font-semibold">{{ $entry->meal_type->label() }}</span>
                                             <span class="text-gray-500 dark:text-gray-400">{{ $entry->eaten_at->setTimezone($tz)->format('G:i') }}</span>
                                             <span class="flex-1">{{ $entry->name }}
-                                                <span class="text-gray-500 dark:text-gray-400">· {{ $entry->counted() ? \App\Services\Daily\DailyLog::amountLabel($entry->amount, $entry->per_100g) : 'طلبها للإضافة، غير محسوبة' }}</span>
+                                                <span class="text-gray-500 dark:text-gray-400">· {{ $entry->counted() ? \App\Services\Daily\DailyLog::amountLabel($entry->amount, $entry->per_100g, $entry->serving_unit) : 'طلبها للإضافة، غير محسوبة' }}</span>
                                             </span>
                                             <span class="font-semibold">{{ $entry->counted() ? number_format(round($entry->energy_kcal)).' سعرة' : '—' }}</span>
                                         </li>
