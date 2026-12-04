@@ -20,10 +20,11 @@
     --terracotta-ink: #9e4329;
     --terracotta-soft: #f3dfd6;
     --sage-soft: #e9eee4;
-    /* Carbohydrates: wheat (the grain, the bread), apart from the fibre's sage (the owner's request). */
-    --wheat: #d39b3a;
-    --wheat-soft: #f6e8cc;
-    --wheat-ink: #85590d;
+    /* Carbohydrates: wheat (the grain, the bread), apart from the fibre's sage (the owner's request);
+       an earthy dry-wheat tone near the identity's sand, not a bright yellow (the owner's choice a). */
+    --wheat: #b8975f;
+    --wheat-soft: #efe6d3;
+    --wheat-ink: #6b5428;
     --blush: #f8ece6;
 
     --font-arabic: 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
