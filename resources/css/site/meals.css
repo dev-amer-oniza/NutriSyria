@@ -6,14 +6,42 @@
     .ns-meals__hint { margin: 0; font-size: 1rem; line-height: 1.5rem; color: var(--ink-muted); }
     .ns-meals__count { margin: 0; font-size: 1rem; color: var(--ink-muted); }
 
-    .ns-meal { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: var(--space-8); align-items: start; }
-    .ns-meal__main { display: grid; gap: var(--space-6); }
-    .ns-meal__head { display: flex; align-items: center; gap: var(--space-5); }
-    .ns-meal__head .t-title { margin: 0 0 var(--space-2); }
-    .ns-meal__cover { flex: none; display: grid; place-items: center; width: 160px; height: 160px; border-radius: var(--radius-lg); overflow: hidden; background: var(--sand); }
-    .ns-meal__cover img { width: 100%; height: 100%; object-fit: cover; }
-    .ns-meal__verify { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: var(--space-3) 0 0; font-size: 0.9375rem; line-height: 1.375rem; color: var(--ink-muted); }
-    .ns-meal__values { display: grid; gap: var(--space-4); padding: var(--space-5); background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-lg); }
+    /* One meal (the owner's redesign, decisions 1a 3a): the meal, its values and its ingredients
+       as three cards, the verdict beside them (after the values on a phone). */
+    .ns-meal { display: grid; grid-template-columns: minmax(0, 1fr) 380px; grid-template-areas: "back back" "intro fit" "values fit" "ingredients fit" ". fit"; grid-template-rows: auto auto auto auto 1fr; column-gap: var(--space-8); row-gap: var(--space-6); align-items: start; }
+    .ns-meal__back { grid-area: back; }
+    .ns-meal__intro { grid-area: intro; }
+    .ns-meal__values-area { grid-area: values; display: grid; gap: var(--space-6); }
+    .ns-meal__ingredients { grid-area: ingredients; }
+    .ns-meal__fit { grid-area: fit; }
+    /* The page's cards look like the meal and restaurant cards: equal 22px corners and a soft
+       shadow, no origin arc (the owner's request). */
+    .ns-meal__intro, .ns-meal__values, .ns-meal__ingredients, .ns-meal__fit { border: 0; border-radius: 22px; background: var(--surface-raised); box-shadow: 0 1px 2px rgb(20 30 25 / .06), 0 10px 28px -14px rgb(20 30 25 / .28); }
+
+    .ns-meal__intro { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: var(--space-6); align-items: center; padding: var(--space-4); }
+    /* The whole picture in a 4:3 frame, never cropped; a blurred copy fills the sides. */
+    .ns-meal__cover { position: relative; display: grid; place-items: center; aspect-ratio: 4 / 3; border-radius: 16px; overflow: hidden; background: var(--sand); }
+    .ns-meal__cover > img { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .ns-meal__cover-fill { object-fit: cover; filter: blur(22px) saturate(1.1); transform: scale(1.15); opacity: .55; }
+    .ns-meal__cover-img { object-fit: contain; }
+    .ns-meal__cover .ns-chain { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .ns-meal__info { display: grid; gap: var(--space-2); align-content: center; padding-inline-end: var(--space-2); }
+    .ns-meal__info .t-title { margin: 0; }
+    .ns-meal__from { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; font-size: 1rem; line-height: 1.5rem; font-weight: 600; }
+    .ns-meal__desc { margin: 0; font-size: 1.0625rem; line-height: 1.75rem; color: var(--ink-muted); }
+    .ns-meal__verify { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: var(--space-2) 0 0; padding-top: var(--space-3); border-top: 1px solid var(--line); font-size: 0.9375rem; line-height: 1.375rem; color: var(--ink-muted); }
+
+    /* Saturated fat, sugars and sodium in one line under a restaurant meal's main values. */
+    .ns-meal__line { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); margin: 0; padding-top: var(--space-4); border-top: 1px solid var(--line); }
+    .ns-meal__line dt { font-size: 0.9375rem; line-height: 1.375rem; color: var(--ink-muted); }
+    .ns-meal__line dd { margin: 2px 0 0; font-weight: 700; color: var(--ink); }
+
+    .ns-meal__ingredients { display: grid; gap: var(--space-3); padding: var(--space-5); }
+    .ns-meal__card-title { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-size: 1.25rem; line-height: 1.75rem; font-weight: 700; }
+    .ns-meal__card-title .ns-icon { flex: none; width: 20px; height: 20px; padding: 7px; box-sizing: content-box; border-radius: 50%; background: var(--sage-soft); color: var(--pine); }
+    .ns-meal__chips { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+    .ns-meal__chips li { padding: 4px 12px; border-radius: var(--radius-full); background: var(--sand); font-size: 0.9375rem; line-height: 1.5rem; color: var(--ink); }
+    .ns-meal__values { display: grid; gap: var(--space-4); padding: var(--space-5); }
     .ns-meal__values .t-heading { margin: 0; }
     .ns-bread { display: flex; gap: var(--space-3); align-items: flex-start; padding: var(--space-3) var(--space-4); background: var(--sand); border-inline-start: 4px solid var(--terracotta); border-radius: var(--radius-md); }
     .ns-bread__icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--surface-raised); color: var(--terracotta-ink); }
@@ -26,17 +54,19 @@
     .ns-meal__more { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--space-3); margin: 0; }
     .ns-meal__more dt { font-size: 0.9375rem; color: var(--ink-muted); }
     .ns-meal__more dd { margin: 2px 0 0; font-weight: 600; }
-    .ns-meal__allergens { margin: var(--space-2) 0 0; font-weight: 600; color: var(--terracotta-ink); }
-    .ns-meal__fit { position: sticky; top: 100px; display: grid; gap: var(--space-4); padding: var(--space-5); background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-lg); }
+    .ns-meal__allergens { margin: 0; font-weight: 600; color: var(--terracotta-ink); }
+    .ns-meal__fit { position: sticky; top: 100px; display: grid; gap: var(--space-4); padding: var(--space-5); }
     .ns-meal__fit .ns-advice__title { margin: 0; }
 
     @media (max-width: 1080px) {
-        .ns-meal { grid-template-columns: minmax(0, 1fr); }
+        .ns-meal { grid-template-columns: minmax(0, 1fr); grid-template-areas: "back" "intro" "values" "fit" "ingredients"; grid-template-rows: none; }
         .ns-meal__fit { position: static; }
     }
-    @media (max-width: 640px) {
-        .ns-meal__head { flex-direction: column; align-items: flex-start; }
-        .ns-meal__cover { width: 100%; height: 180px; }
+    @media (max-width: 720px) {
+        .ns-meal__intro { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); padding: var(--space-3); }
+        .ns-meal__info { padding: 0 var(--space-2) var(--space-2); }
+        .ns-meal__line { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+        .ns-meal__line div { display: flex; justify-content: space-between; align-items: baseline; }
     }
 }
 

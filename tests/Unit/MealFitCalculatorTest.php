@@ -6,6 +6,7 @@ use App\Data\Nutrition\CriteriaSheet;
 use App\Data\Nutrition\CriterionValue;
 use App\Data\Nutrition\MealFacts;
 use App\Enums\CriterionSource;
+use App\Enums\ServingUnit;
 use App\Services\Nutrition\Criteria\CriteriaCalculator;
 use App\Services\Nutrition\Fit\MealFitCalculator;
 use PHPUnit\Framework\TestCase;
@@ -94,6 +95,30 @@ class MealFitCalculatorTest extends TestCase
         $this->assertSame(0.25, $this->judge($this->meal(['sodium_mg' => 2000]))->portion['fraction']);
         $this->assertNull($this->judge($this->meal(['sodium_mg' => 3000]))->portion);
         $this->assertSame(['الحصة كاملة', '¾ (ثلاثة أرباع الحصة)', '¼ (ربع الحصة)'], [MealFitCalculator::plate(1.0), MealFitCalculator::plate(0.75), MealFitCalculator::plate(0.25)]);
+    }
+
+    /** A meal sold by the piece is counted (6a): as many whole pieces as the limits allow. */
+    public function test_pieces_are_counted_not_shared_out(): void
+    {
+        $cookie = fn (float $sat) => new MealFacts(
+            id: 2, name: 'كوكيز', brand: 'براند', description: null, servingGrams: 30,
+            nutrients: ['energy_kcal' => 140, 'carbohydrate_g' => 18, 'protein_g' => 2, 'fat_g' => 7,
+                'fat_sat_g' => $sat, 'sugars_g' => 9, 'fiber_g' => 1, 'sodium_mg' => 80],
+            verification: 'calculated', image: null, servingUnit: ServingUnit::Piece,
+        );
+
+        // Saturated fat 3.5 g a piece against about 7.7 g a meal: two whole pieces, 60 g, 280 kcal.
+        $fit = $this->judge($cookie(3.5));
+        $this->assertSame(['fraction' => 2.0, 'grams' => 60, 'kcal' => 280, 'whole' => true, 'per100g' => false], $fit->portion);
+        $this->assertSame('لحد قطعتين', MealFitCalculator::plate(2.0, ServingUnit::Piece));
+
+        // Less than one piece within: half of one; far less: none.
+        $this->assertSame(0.5, $this->judge($cookie(10))->portion['fraction']);
+        $this->assertNull($this->judge($cookie(20))->portion);
+
+        // A plate is still shared out, in its own words.
+        $this->assertSame('نص الصحن', MealFitCalculator::plate(0.5, ServingUnit::Plate));
+        $this->assertSame('العلبة كاملة', MealFitCalculator::plate(1.0, ServingUnit::Box));
     }
 
     public function test_one_short_reason_leads_and_says_where_its_limit_comes_from(): void

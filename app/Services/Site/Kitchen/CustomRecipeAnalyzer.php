@@ -136,6 +136,7 @@ class CustomRecipeAnalyzer
             // The visitor's own recipe: grams and shares, never stored (step 4, 3a).
             contributions: Contributions::rows($result->contributions(), 1 / $result->servings, ranksOnly: false),
             lines: Contributions::lines($result->contributions(), 1 / $result->servings, afterOnly: false),
+            servingUnit: $original->servingUnit,
         );
     }
 }

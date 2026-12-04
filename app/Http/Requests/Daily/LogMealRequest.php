@@ -17,7 +17,7 @@ class LogMealRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'amount' => ['required', 'numeric', 'min:0.25', 'max:4'],
+            'amount' => ['required', 'numeric', 'min:0.25', 'max:6'],
             'meal_type' => ['required', Rule::enum(MealType::class)],
         ];
     }

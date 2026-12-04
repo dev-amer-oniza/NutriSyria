@@ -24,7 +24,7 @@
                         @endif
                         <small>
                             @if ($entry->counted())
-                                {{ \App\Services\Daily\DailyLog::amountLabel($entry->amount, $entry->per_100g) }}
+                                {{ \App\Services\Daily\DailyLog::amountLabel($entry->amount, $entry->per_100g, $entry->serving_unit) }}
                             @else
                                 <span class="ns-eaten__asked">طلبنا إضافتها، ما انحسبت لسا</span>
                             @endif

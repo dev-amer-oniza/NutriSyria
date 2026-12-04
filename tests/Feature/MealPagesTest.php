@@ -48,7 +48,7 @@ class MealPagesTest extends TestCase
             ->assertSee(route('site.meals.show', $meal), false);
 
         $this->get(route('site.meals.show', $meal))->assertOk()
-            ->assertSee('القيم لحصة')
+            ->assertSee('القيم لصحن واحد')
             ->assertSee('415')
             ->assertSee('عدس')
             ->assertSee('أنشئ حسابك');
@@ -72,8 +72,10 @@ class MealPagesTest extends TestCase
             ->assertDontSee('وجبة رقم 25');
 
         $meal = Product::query()->where('name', 'وجبة رقم 3')->firstOrFail();
+        // A meal goes back to its own restaurant's page (the owner's decision 4a).
         $this->get(route('site.meals.show', $meal))->assertOk()
-            ->assertSee('class="ns-back" href="'.route('site.meals').'"', false);
+            ->assertSee('class="ns-back" href="'.route('site.brands.show', $this->brand).'"', false)
+            ->assertSee('رجوع إلى بيت المجدرة');
     }
 
     public function test_every_meal_names_its_restaurant_with_a_link_to_its_page(): void
@@ -124,11 +126,11 @@ class MealPagesTest extends TestCase
         $this->get(route('site.meals.show', $meal))->assertOk()
             ->assertSee('مدى مناسبتها لك')
             ->assertSee('مناسبة جداً')
-            ->assertSee('19% من احتياجك اليومي')            // 415 / 2204
-            ->assertSee('كُل الحصة كاملة')
-            ->assertSeeInOrder(['ضمن حدودك في هذه الوجبة.', 'من أين هذا الحد؟', 'السعرات في يومك', 'تفاصيل أكثر'])
+            ->assertSee('كُل الصحن كامل')
+            // Three layers (5a): the verdict, the plate, the reason with its two figures; then the steps.
+            ->assertSeeInOrder(['ضمن حدودك في هذه الوجبة.', 'حصتك بالوجبة نحو', 'وهذه الوجبة فيها', 'كيف حسبناها؟', 'السعرات في يومك'])
             ->assertSee('لا تتوفر قيمة الدهون المشبعة')      // no saturated fat value: named, not guessed
-            ->assertSee('حسب قالبك: إنقاص الوزن');
+            ->assertDontSee('تفاصيل أكثر')->assertDontSee('نسبة الحصة من الاحتياج اليومي');
     }
 
     public function test_cards_show_the_verdict_and_the_filter_keeps_what_suits(): void
@@ -158,7 +160,7 @@ class MealPagesTest extends TestCase
         $this->get(route('site.criteria'))->assertSee('حدده أخصائيّك');
         $this->get(route('site.meals.show', $meal))->assertOk()
             ->assertSee('مناسبة باعتدال')
-            ->assertSee('دهون الوجبة فيها 18 غ، والحد الذي حدّده لك أخصائيّك 15 غ للوجبة، أي أكثر بـ17%.')
+            ->assertSee('حصتك بالوجبة نحو <b class="ns-num">15</b> غرام، وهذه الوجبة فيها <b class="ns-num">18</b> غرام.', false)
             ->assertDontSee('قيد التوثيق')
             // The nutritionist's limit leads; its chain names them, and no reference of ours.
             ->assertSee('دهون فيها أكثر من الحد الذي حدّده لك أخصائيّك.')
@@ -209,11 +211,12 @@ class MealPagesTest extends TestCase
             ->assertDontSee('مثال توضيحي');
     }
 
-    public function test_the_meal_page_lists_every_known_value_in_its_groups(): void
+    public function test_the_kitchen_dish_lists_every_known_value_in_its_groups(): void
     {
         $meal = $this->approvedMeal('فول مدمس', per100g: self::PER_100G + [
             'fat_sat_g' => 0.9, 'fat_mono_g' => 4.2, 'fat_poly_g' => 0.8, 'potassium_mg' => 245, 'vitamin_c_mg' => 7.3,
         ]);
+        $meal->forceFill(['brand_id' => Brand::platform()->id])->saveQuietly();
 
         $this->get(route('site.meals.show', $meal))->assertOk()
             // The four main figures stay as they were.
@@ -225,12 +228,29 @@ class MealPagesTest extends TestCase
             ->assertDontSee('الكوليسترول')->assertDontSee('المغنيسيوم')
             // Vitamins are folded, and only the known ones are listed.
             ->assertSee('<details class="ns-meal__group">', false)->assertSee('عرض الفيتامينات')
-            ->assertSee('فيتامين C')->assertDontSee('فيتامين D');
+            ->assertSee('فيتامين C')->assertDontSee('فيتامين D')
+            // The kitchen's dishes go back to the kitchen.
+            ->assertSee('class="ns-back" href="'.route('site.kitchen').'"', false);
+    }
+
+    /** A restaurant's or brand's meal: the main values, then one line for saturated fat, sugars and salt (2b). */
+    public function test_a_restaurant_meal_shows_the_main_values_only(): void
+    {
+        $meal = $this->approvedMeal('فول مدمس', per100g: self::PER_100G + [
+            'fat_sat_g' => 0.9, 'fat_mono_g' => 4.2, 'potassium_mg' => 245, 'vitamin_c_mg' => 7.3,
+        ]);
+
+        $this->get(route('site.meals.show', $meal))->assertOk()
+            ->assertSee('سعرة حرارية')->assertSee('بروتين')
+            ->assertSeeInOrder(['دهون مشبعة', 'سكريات', 'صوديوم (ملح)'])
+            ->assertDontSee('الأحادية غير المشبعة')->assertDontSee('البوتاسيوم')
+            ->assertDontSee('عرض الفيتامينات')->assertDontSee('ns-meal__group', false);
     }
 
     public function test_a_meal_with_no_vitamin_has_no_vitamins_group(): void
     {
         $meal = $this->approvedMeal('مجدرة');
+        $meal->forceFill(['brand_id' => Brand::platform()->id])->saveQuietly();
 
         $this->get(route('site.meals.show', $meal))->assertOk()
             ->assertSee('الدهون')->assertDontSee('عرض الفيتامينات');

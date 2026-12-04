@@ -82,7 +82,7 @@ class MealSourcesTest extends TestCase
         $this->actingAs($this->person());
 
         $this->get(route('site.meals.show', $meal))->assertOk()
-            ->assertSeeInOrder(['مدى مناسبتها لك', 'الدهون فيها', 'من أين الدهون؟', 'طحينة']);
+            ->assertSeeInOrder(['مدى مناسبتها لك', 'الدهون فيها', 'أغلب الدهون من:', 'طحينة']);
     }
 
     public function test_what_would_help_is_tried_and_offered_with_a_way_to_cook_it(): void

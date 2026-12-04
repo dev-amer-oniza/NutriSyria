@@ -5,6 +5,7 @@ namespace App\Services\Daily;
 use App\Data\Daily\DayLog;
 use App\Data\Nutrition\MealFacts;
 use App\Enums\MealType;
+use App\Enums\ServingUnit;
 use App\Models\MealLog;
 use App\Models\User;
 use App\Services\Nutrition\Fit\MealFitService;
@@ -30,14 +31,24 @@ class DailyLog
     /** @return list<float> the amounts one may log of this meal */
     public static function amountsFor(MealFacts $meal): array
     {
-        return config($meal->servingGrams === null ? 'site.daily.per_100g' : 'site.daily.plates');
+        return config(match (true) {
+            $meal->servingGrams === null => 'site.daily.per_100g',
+            $meal->servingUnit->countable() => 'site.daily.pieces',
+            default => 'site.daily.plates',
+        });
     }
 
-    /** "نص الحصة", "200 غ": an amount in words. */
-    public static function amountLabel(float $amount, bool $per100g): string
+    /**
+     * "نص الصحن", "قطعتين", "200 غ": an amount in words. Without a unit (logs from before units
+     * existed) it says "الحصة".
+     */
+    public static function amountLabel(float $amount, bool $per100g, ?ServingUnit $unit = null): string
     {
         if ($per100g) {
             return (int) round($amount * 100).' غ';
+        }
+        if ($unit !== null) {
+            return $unit->amount($amount);
         }
 
         return match (true) {
@@ -73,6 +84,7 @@ class DailyLog
             'name' => $name ?? $meal->name,
             'amount' => $amount,
             'per_100g' => $meal->servingGrams === null,
+            'serving_unit' => $meal->servingUnit->value,
             ...$values,
         ])->save();
 

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\MealType;
+use App\Enums\ServingUnit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -38,6 +39,7 @@ class MealLog extends Model
             'meal_type' => MealType::class,
             'amount' => 'float',
             'per_100g' => 'boolean',
+            'serving_unit' => ServingUnit::class,
             'energy_kcal' => 'float',
             'protein_g' => 'float',
             'carbohydrate_g' => 'float',

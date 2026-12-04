@@ -5,6 +5,7 @@ namespace App\Services\Site;
 use App\Data\Nutrition\MealFacts;
 use App\Enums\NutrientValueMethod;
 use App\Enums\NutritionApprovalStatus;
+use App\Enums\ServingUnit;
 use App\Models\Brand;
 use App\Models\Product;
 use App\Models\ProductRecipe;
@@ -194,6 +195,7 @@ class MealCatalog
             contributions: $this->contributions($product, $serving),
             lines: $this->lines($product, $serving),
             brandKind: $this->kindOf($product),
+            servingUnit: $product->recipe instanceof ProductRecipe ? $product->recipe->serving_unit : ServingUnit::Plate,
         );
     }
 

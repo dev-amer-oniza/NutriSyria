@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Auth\Access;
+use App\Enums\ServingUnit;
 use App\Filament\Clusters\Brands\Resources\Brands\BrandResource;
 use App\Filament\Clusters\Brands\Resources\Products\Pages\ListProducts;
 use App\Filament\Clusters\Kitchen\Pages\KitchenRecipeAnalysis;
@@ -69,7 +70,15 @@ class SyrianKitchenTest extends TestCase
         $this->assertSame($this->kitchen->id, $dish->brand_id);
         $this->assertSame($section->id, $dish->category_id);
 
-        $this->get(KitchenDishResource::getUrl('edit', ['record' => $dish]))->assertOk()->assertSee('تحليل الوجبة');
+        // "شو بتبيع؟" starts as a plate (6a); a dish sold by the piece keeps it.
+        $this->assertSame(ServingUnit::Plate, $dish->recipe->serving_unit);
+        Livewire::test(CreateKitchenDish::class)
+            ->fillForm(['name' => 'معمول', 'category_id' => $section->id, 'recipe' => ['serving_unit' => 'piece', 'servings' => 20]])
+            ->call('create')
+            ->assertHasNoFormErrors();
+        $this->assertSame(ServingUnit::Piece, Product::where('name', 'معمول')->firstOrFail()->recipe->serving_unit);
+
+        $this->get(KitchenDishResource::getUrl('edit', ['record' => $dish]))->assertOk()->assertSee('تحليل الوجبة')->assertSee('شو بتبيع؟');
         $this->get(KitchenRecipeAnalysis::getUrl().'?product='.$dish->id)->assertOk()->assertDontSee('ملاحظات المراجعة');
     }
 
