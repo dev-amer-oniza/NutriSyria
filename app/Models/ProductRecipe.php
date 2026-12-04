@@ -12,6 +12,7 @@ use Illuminate\Support\Carbon;
 /**
  * @property int $product_id
  * @property float|null $servings
+ * @property ServingUnit $serving_unit what one serving is (plate, box, piece…)
  * @property string|null $weight_before_cooking_g
  * @property string|null $weight_after_cooking_g
  * @property Carbon|null $nutrition_approved_at
