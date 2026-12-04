@@ -64,6 +64,9 @@ class UsersTable
                     ->badge()
                     ->color('gray')
                     ->placeholder('—'),
+                IconColumn::make('email_verified_at')
+                    ->label('موثّق')
+                    ->boolean(),
                 IconColumn::make('is_active')
                     ->label('فعّال')
                     ->boolean(),
