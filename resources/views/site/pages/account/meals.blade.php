@@ -13,7 +13,7 @@
                 <div>
                     <p class="ns-eyebrow">حاسبة الوجبات</p>
                     <h1 class="t-title">وجباتي</h1>
-                    <p class="t-lead ns-muted">وجبات حسبتها بالحاسبة وحفظتها. افتحها لتعدّلها، أو سجّلها بيومك بكبسة.</p>
+                    <p class="t-lead ns-muted">افتح وجبة لتعدّلها، أو سجّلها بيومك بكبسة.</p>
                 </div>
                 <a class="ns-btn ns-btn--primary" href="{{ route('site.calculator') }}">@include('site.partials.icon', ['name' => 'plus', 'size' => 'sm']) وجبة جديدة</a>
             </header>
@@ -65,10 +65,10 @@
                             <div class="ns-kept-card__actions">
                                 @include('site.components.daily.eaten-sheet', ['meal' => $facts, 'action' => route('site.my-meals.eaten', $meal->id), 'sheetId' => '-'.$meal->id, 'hint' => false])
                                 <a class="ns-btn ns-btn--secondary" href="{{ route('site.calculator', ['meal' => $meal->id]) }}">افتحها بالحاسبة</a>
-                                <form method="post" action="{{ route('site.my-meals.destroy', $meal->id) }}" x-data @submit="if (! confirm(@js('تحذف «'.$meal->name.'» من وجباتي؟'))) $event.preventDefault()">
+                                <form method="post" action="{{ route('site.my-meals.destroy', $meal->id) }}" x-data="{ sending: false }" @submit="if (sending || ! confirm(@js('تحذف «'.$meal->name.'» من وجباتي؟ ما فيك ترجّعها بعدين.'))) { $event.preventDefault(); return; } sending = true">
                                     @csrf
                                     @method('DELETE')
-                                    <button class="ns-kept-card__delete" type="submit" aria-label="احذف {{ $meal->name }}">@include('site.partials.icon', ['name' => 'trash', 'size' => 'sm']) احذف</button>
+                                    <button class="ns-kept-card__delete" type="submit" :disabled="sending" aria-label="احذف {{ $meal->name }}">@include('site.partials.icon', ['name' => 'trash', 'size' => 'sm']) احذف</button>
                                 </form>
                             </div>
                         </li>

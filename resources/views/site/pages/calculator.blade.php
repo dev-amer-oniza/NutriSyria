@@ -39,7 +39,7 @@
             <header class="ns-mine-page__head">
                 <p class="ns-eyebrow">حاسبة الوجبات</p>
                 <h1 class="t-title">احسب قيم وجبتك</h1>
-                <p class="t-lead ns-muted">ركّب وجبتك من مكوّناتها، ونقلّك سعراتها وكل عنصر فيها ومن وين جاي كل رقم، وكم بتناسبك.</p>
+                <p class="t-lead ns-muted">ركّب وجبتك من مكوّناتها، ونقلّك قيمها وكم بتناسبك.</p>
             </header>
 
             {{-- A subscriber sees where they stand first, above everything else. --}}
@@ -128,7 +128,7 @@
                 <section class="ns-mine-block" aria-labelledby="calc-name">
                     <h2 class="ns-mine-block__title" id="calc-name"><span class="ns-num">1</span> وجبتك</h2>
                     <div class="ns-calc-meal">
-                        {{-- Its photo: shown on this device only, never sent to us (nothing is stored until "وجباتي"). --}}
+                        {{-- Its photo: kept on this device, and sent to us only with "احفظ بوجباتي". --}}
                         <div class="ns-calc-photo">
                             <input class="ns-sr" id="calc-photo" type="file" accept="image/*" x-ref="photoInput" @change="pickPhoto($event)">
                             <template x-if="photo || ourPhoto">
@@ -147,7 +147,7 @@
                             <label class="ns-field__label" for="calc-name-input">اسمها</label>
                             <input class="ns-input" id="calc-name-input" type="text" x-model="name" maxlength="{{ $limits::MAX_NAME }}"
                                    placeholder="مثلاً: صحن دجاج مع رز">
-                            <p class="ns-field__hint">الصورة اختيارية وللعرض بس: بتضل على جهازك وما بتنبعتلنا، والقيم منحسبها من المكوّنات.</p>
+                            <p class="ns-field__hint">الصورة اختيارية، والقيم منحسبها من المكوّنات. بتنحفظ معها إذا حفظتها بوجباتي.</p>
                             <p class="ns-field__error" role="alert" x-show="photoError" x-text="photoError"></p>
                         </div>
                     </div>

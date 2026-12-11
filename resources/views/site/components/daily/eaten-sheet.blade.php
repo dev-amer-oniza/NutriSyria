@@ -19,7 +19,7 @@
     $hint ??= true;
     $action ??= $custom ? route('site.daily.custom') : route('site.daily.store', $meal->id);
 @endphp
-<div class="ns-ate" x-data="{ sheet: {{ $errors->has('amount') ? "'ate'" : 'null' }}, amount: {{ (float) $first }}, kcal: {{ $kcal }} }">
+<div class="ns-ate" x-data="{ sheet: {{ $errors->has('amount') ? "'ate'" : 'null' }}, amount: {{ (float) $first }}, kcal: {{ $kcal }}, sending: false }">
     <button class="ns-btn ns-btn--primary ns-ate__go" type="button" @click="sheet = 'ate'">
         @include('site.partials.icon', ['name' => 'plus'])أكلتها
     </button>
@@ -35,14 +35,14 @@
                 <span class="ns-sheet__mark">@include('site.partials.icon', ['name' => 'bowl'])</span>
                 <div>
                     <h2 class="ns-sheet__title" id="ate-title{{ $sheetId }}">{{ $custom ? 'قديش أكلت من طبختك؟' : 'قديش أكلت من '.$meal->name.'؟' }}</h2>
-                    <p class="ns-sheet__lead">{{ $custom ? 'الحصة وحدة من الحصص اللي كتبتها بوصفتك.' : ($per100g ? 'قيمها لكل 100 غ، فاختار الوزن تقريباً.' : ($meal->servingUnit->countable() ? 'كم '.$meal->servingUnit->getLabel().' أكلت؟' : $meal->servingUnit->one().' = اللي بيقدّمه المطعم.')) }}</p>
+                    <p class="ns-sheet__lead">{{ $custom || $meal->ownRecipe ? 'الحصة وحدة من الحصص اللي كتبتها بوصفتك.' : ($per100g ? 'قيمها لكل 100 غ، فاختار الوزن تقريباً.' : ($meal->servingUnit->countable() ? 'كم '.$meal->servingUnit->getLabel().' أكلت؟' : $meal->servingUnit->one().' = اللي بيقدّمه المطعم.')) }}</p>
                 </div>
                 <button class="ns-sheet__close" type="button" @click="sheet = null" aria-label="إغلاق">@include('site.partials.icon', ['name' => 'close'])</button>
             </div>
 
             <form class="ns-form ns-sheet__form" method="post"
                   action="{{ $action }}"
-                  @if ($custom) @submit.prevent="logEaten($el)" @endif>
+                  @if ($custom) @submit.prevent="logEaten($el)" @else @submit="if (sending) $event.preventDefault(); sending = true" @endif>
                 @csrf
                 <fieldset class="ns-field">
                     <legend class="ns-field__label">{{ $per100g ? 'الوزن' : ($meal->servingUnit->countable() ? 'العدد' : 'من '.$meal->servingUnit->definite()) }}</legend>
@@ -81,8 +81,9 @@
                 @if ($custom)
                     <p class="ns-field__error" x-show="eatError" x-text="eatError" x-cloak></p>
                 @endif
-                <button class="ns-btn ns-btn--primary ns-sheet__submit" type="submit" @if ($custom) :disabled="eating" @endif>
-                    سجّل · <span class="ns-num" x-text="Math.round(kcal * amount)">{{ round($kcal * $first) }}</span> سعرة
+                <button class="ns-btn ns-btn--primary ns-sheet__submit" type="submit" :disabled="{{ $custom ? 'eating' : 'sending' }}">
+                    <span x-show="!{{ $custom ? 'eating' : 'sending' }}">سجّل · <span class="ns-num" x-text="Math.round(kcal * amount)">{{ round($kcal * $first) }}</span> سعرة</span>
+                    <span x-show="{{ $custom ? 'eating' : 'sending' }}" x-cloak>عم نسجّل…</span>
                 </button>
             </form>
         </div>

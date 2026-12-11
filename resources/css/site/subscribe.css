@@ -16,6 +16,12 @@
     .ns-sub-state--no { border-color: var(--terracotta); }
     .ns-sub-state--no .ns-sub-state__icon { background: var(--terracotta-soft); color: var(--terracotta-ink); }
 
+    /* A subscriber's renewal, opened on request. */
+    .ns-sub-renew { display: grid; gap: var(--space-5); }
+    .ns-sub-renew > summary { justify-self: start; list-style: none; cursor: pointer; }
+    .ns-sub-renew > summary::-webkit-details-marker { display: none; }
+    .ns-sub-renew[open] > summary { display: none; }
+
     /* The two steps side by side, one under the other on a phone. */
     .ns-sub-pay { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5); align-items: start; }
     @media (max-width: 760px) { .ns-sub-pay { grid-template-columns: minmax(0, 1fr); } }
