@@ -37,6 +37,15 @@
                 <p class="t-lead ns-muted">ركّب وجبتك من مكوّناتها، ونقلّك سعراتها وكل عنصر فيها ومن وين جاي كل رقم، وكم بتناسبك.</p>
             </header>
 
+            {{-- A subscriber sees where they stand first, above everything else. --}}
+            @if ($trials?->subscribedUntil)
+                <a class="ns-calc-member" href="{{ route('site.calculator.subscribe') }}">
+                    <span class="ns-calc-member__icon">@include('site.partials.icon', ['name' => 'check', 'size' => 'sm'])</span>
+                    <span>مشترك بالحاسبة لحد <strong>{{ \App\Support\Site\SyrianDate::date($trials->subscribedUntil->setTimezone((string) config('site.daily.timezone'))) }}</strong></span>
+                    <span class="ns-calc-member__go">اشتراكك @include('site.partials.icon', ['name' => 'arrow', 'size' => 'sm'])</span>
+                </a>
+            @endif
+
             {{-- 1. "ابدأ من…": a blank meal, or one of the kitchen's dishes opened with our recipe. --}}
             <section class="ns-calc-start" aria-labelledby="calc-start" x-show="!start" x-cloak>
                 <h2 class="ns-mine-block__title" id="calc-start">ابدأ من…</h2>
@@ -62,7 +71,8 @@
                     <input class="ns-input" id="calc-dish-search" type="search" x-model="q" placeholder="ابحث: مجدرة، فتة، شوربة عدس…" autocomplete="off">
                     <ul class="ns-calc-dishes__list">
                         @foreach ($dishes as $dish)
-                            <li x-show="matchesDish(@js($dish['name']), q)">
+                            {{-- Four to start with; the rest come up as the person searches. --}}
+                            <li x-show="q.trim() === '' ? {{ $loop->index }} < 4 : matchesDish(@js($dish['name']), q)">
                                 <a class="ns-calc-dish" href="{{ $dish['url'] }}">
                                     @if ($dish['image'])
                                         <img src="{{ $dish['image'] }}" alt="" loading="lazy">
@@ -215,9 +225,7 @@
                 <p class="ns-mine-form__error" role="alert" x-show="error" x-text="error"></p>
 
                 {{-- The free trials, counted on the server (CalculatorTrials); none for nutritionists, admins and subscribers. --}}
-                @if ($trials?->subscribedUntil)
-                    <p class="ns-calc-trials">مشترك بالحاسبة لحد <strong class="ns-num">{{ \App\Support\Site\SyrianDate::date($trials->subscribedUntil->setTimezone((string) config('site.daily.timezone'))) }}</strong> · <a class="ns-link" href="{{ route('site.calculator.subscribe') }}">اشتراكك</a></p>
-                @elseif ($trials && ! $trials->unlimited)
+                @if ($trials && ! $trials->unlimited)
                     <p class="ns-calc-trials" x-show="!usedUp()" x-cloak>
                         <span x-html="trialsText()" aria-live="polite"></span>
                         · <a class="ns-link" href="{{ route('site.calculator.subscribe') }}">اشترك وحلّل بلا حد</a>

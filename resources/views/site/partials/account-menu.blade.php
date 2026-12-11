@@ -17,7 +17,7 @@
         </div>
         <nav class="ns-acct__links" aria-label="حسابي">
             {{-- A nutritionist gives consultations, so has no "أخصائيّي" of their own. --}}
-            @foreach (array_filter([['site.daily', 'chart', 'يومي'], ['site.criteria', 'target', 'احتياجي اليومي'],
+            @foreach (array_filter([['site.daily', 'chart', 'يومي'], ['site.criteria', 'target', 'احتياجي اليومي'], ['site.calculator', 'bowl', 'حاسبتي'],
                 $user->allows(\App\Auth\Access::CONSULTATIONS_PROVIDE) ? null : ['site.my-nutritionist', 'heart', 'أخصائيّي']]) as [$route, $icon, $label])
                 <a href="{{ route($route) }}" @if (request()->routeIs($route)) aria-current="page" @endif>
                     @include('site.partials.icon', ['name' => $icon]){{ $label }}
