@@ -96,6 +96,12 @@
     .ns-calc-kept__values .ns-num { font-size: 1.375rem; }
     .ns-calc-kept__note { margin: 0; font-size: 0.9375rem; line-height: 1.5rem; color: var(--ink-muted); }
 
+    .ns-calc-started__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+    .ns-calc-started__actions .ns-btn { gap: var(--space-1); }
+    @media (max-width: 640px) { .ns-calc-started { flex-wrap: wrap; } .ns-calc-started__actions { width: 100%; } .ns-calc-started__actions .ns-btn { flex: 1 1 0; justify-content: center; } }
+    .ns-calc-leave { display: grid; gap: var(--space-2); margin-top: var(--space-4); }
+    .ns-calc-leave .ns-btn { justify-content: center; }
+
     /* "احفظ بوجباتي" above the result. */
     .ns-calc-save { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
     .ns-calc-save .ns-btn { gap: var(--space-2); }

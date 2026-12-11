@@ -70,6 +70,20 @@ class CalculatorController extends Controller
         return redirect()->route('site.calculator', ['from' => $dish] + $request->query(), 301);
     }
 
+    /** One kitchen dish's recipe, to open it on the calculator without leaving the page ("من المطبخ السوري"). */
+    public function dish(int $dish, MealCatalog $catalog, RecipeAnalysisService $analysis, KitchenIngredientCatalog $ingredients): JsonResponse
+    {
+        $meal = $catalog->find($dish);
+        abort_unless($meal?->platform, 404);
+
+        return response()->json([
+            'id' => $meal->id,
+            'name' => $meal->name,
+            'image' => $meal->image,
+            'recipe' => $this->recipeOf($meal, $analysis, $ingredients),
+        ]);
+    }
+
     /** The approved ingredients and their units, for the form's search (cached, no query). */
     public function ingredients(KitchenIngredientCatalog $ingredients): JsonResponse
     {

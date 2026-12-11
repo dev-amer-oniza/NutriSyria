@@ -62,12 +62,22 @@ class CalculatorTest extends TestCase
             ->assertSee('عدّلها بالحاسبة')
             ->assertSee(route('site.calculator', ['from' => $this->dish->id]), false);
 
-        $response = $this->get(route('site.calculator', ['from' => $this->dish->id]))->assertOk()->assertSee('بدأت من:');
+        $response = $this->get(route('site.calculator', ['from' => $this->dish->id]))->assertOk()->assertSee('وصفة جديدة')->assertSee('من المطبخ السوري');
         $recipe = $response->viewData('recipe');
         $this->assertSame('مجدرة', $recipe['name']);
         $this->assertSame([$this->lentils->id, $this->oil->id], array_column($recipe['lines'], 'record_id'));
         $this->assertSame([false, true], array_column($recipe['lines'], 'after'));
         $this->assertSame([2.0, 240.0], [$recipe['servings'], $recipe['weight_after']]);
+    }
+
+    public function test_a_kitchen_dish_loads_on_the_same_page(): void
+    {
+        $this->getJson(route('site.calculator.dish', $this->dish->id))->assertOk()
+            ->assertJsonPath('id', $this->dish->id)
+            ->assertJsonPath('recipe.servings', 2)
+            ->assertJsonCount(2, 'recipe.lines');
+
+        $this->getJson(route('site.calculator.dish', 999999))->assertNotFound();
     }
 
     public function test_the_old_address_of_a_dish_opens_the_calculator_from_it(): void

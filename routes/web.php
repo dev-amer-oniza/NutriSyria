@@ -63,6 +63,7 @@ Route::name('site.')->group(function () {
     // Anyone sees it; analysing takes an account (the owner's decision 1a).
     Route::get('/calculator', [CalculatorController::class, 'show'])->name('calculator');
     Route::get('/calculator/ingredients', [CalculatorController::class, 'ingredients'])->name('calculator.ingredients');
+    Route::get('/calculator/dishes/{dish}', [CalculatorController::class, 'dish'])->whereNumber('dish')->name('calculator.dish');
     // The old "اطبخها على طريقتك" address of a dish opens the calculator from it.
     Route::get('/syrian-kitchen/{dish}/my-recipe', [CalculatorController::class, 'legacy'])->whereNumber('dish');
 
