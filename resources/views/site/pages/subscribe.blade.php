@@ -16,7 +16,9 @@
             <header class="ns-mine-page__head">
                 <p class="ns-eyebrow">حاسبة الوجبات</p>
                 <h1 class="t-title">{{ $state->active() ? 'اشتراكك بالحاسبة' : 'اشترك بالحاسبة' }}</h1>
-                <p class="t-lead ns-muted">حلّل كل وجباتك بلا حد بـ<span class="ns-num">{{ $price }}</span> بالشهر. بتدفع بشام كاش، وبترفع الإيصال، ومنفعّلك خلال دقائق.</p>
+                @unless ($state->active())
+                    <p class="t-lead ns-muted">حلّل كل وجباتك بلا حد بـ<span class="ns-num">{{ $price }}</span> بالشهر.</p>
+                @endunless
             </header>
 
             {{-- Where the person stands: subscribed, receipt waiting, or the last one rejected. --}}
@@ -25,7 +27,7 @@
                     <span class="ns-sub-state__icon">@include('site.partials.icon', ['name' => 'check'])</span>
                     <div>
                         <p class="ns-sub-state__title">مشترك لحد {{ $until }}</p>
-                        <p>حلّل وجباتك بلا حد. بتقدر تجدّد بأي وقت، والشهر الجديد بيبلّش بعد ما يخلص الحالي.</p>
+                        <p>بتقدر تجدّد بأي وقت، والشهر الجديد بيبلّش بعد ما يخلص الحالي.</p>
                     </div>
                     <a class="ns-btn ns-btn--primary" href="{{ route('site.calculator') }}">افتح الحاسبة</a>
                 </div>
@@ -58,6 +60,11 @@
                     </div>
                 </div>
             @elseif (! $state->pending())
+                {{-- A subscriber renews when they choose: the steps fold away until asked for (progressive disclosure). --}}
+                @if ($state->active())
+                    <details class="ns-sub-renew">
+                        <summary class="ns-btn ns-btn--secondary">جدّد اشتراكك</summary>
+                @endif
                 <div class="ns-sub-pay">
                     {{-- 1. Pay: the QR to scan from another phone, the ID to copy on this one. --}}
                     <section class="ns-mine-block ns-sub-card" aria-labelledby="sub-pay">
@@ -108,6 +115,9 @@
                         <p class="ns-sub-card__after">@include('site.partials.icon', ['name' => 'bell', 'size' => 'sm'])<span>منفعّل اشتراكك خلال دقائق، وبيوصلك إشعار عالجرس. الاشتراك <span class="ns-num">{{ config('site.calculator.days') }}</span> يوم من لحظة التفعيل.</span></p>
                     </section>
                 </div>
+                @if ($state->active())
+                    </details>
+                @endif
             @endif
         </div>
     </section>

@@ -442,6 +442,10 @@ Alpine.data('customRecipe', (config) => ({
     saveFull: false,
 
     async init() {
+        // A draft comes back only when this same page is reloaded or reached with "back"; opened
+        // anew (from the menu, "حاسبتي") it starts at "ابدأ من…" (the owner's request).
+        const nav = performance.getEntriesByType?.('navigation')?.[0]?.type;
+        if (this.start === null && nav !== 'reload' && nav !== 'back_forward') this.forget();
         const kept = this.saved();
         if (this.start === 'saved') {
             this.load(kept ?? config.recipe);
