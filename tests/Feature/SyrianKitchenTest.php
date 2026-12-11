@@ -140,9 +140,12 @@ class SyrianKitchenTest extends TestCase
         $this->get(route('site.kitchen'))->assertOk()
             ->assertSee('المطبخ السوري')->assertSee('طبخات')->assertSee('مجدرة')->assertDontSee('شاورما');
 
-        // In the meals list, with the kitchen's name and a link to its page.
+        // In the meals list, first by default (the owner's request), with the kitchen's name and a
+        // link to its page; restaurants' meals under their own filter.
         $this->get(route('site.meals'))->assertOk()
-            ->assertSee('مجدرة')->assertSee('شاورما')->assertSee(route('site.kitchen'), false);
+            ->assertSee('مجدرة')->assertDontSee('شاورما')->assertSee(route('site.kitchen'), false);
+        $this->get(route('site.meals', ['from' => 'restaurant']))->assertOk()
+            ->assertSee('شاورما')->assertDontSee('>مجدرة<', false);
 
         // "محسوب" without the nutritionist's review.
         $this->get(route('site.meals.show', $dish))->assertOk()

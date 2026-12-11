@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Site;
 
 use App\Data\Nutrition\MealFacts;
+use App\Enums\BrandKind;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Meals\MealSearchRequest;
 use App\Services\Nutrition\Fit\MealFitService;
@@ -19,7 +20,11 @@ class MealController extends Controller
 
     public function index(MealSearchRequest $request, MealCatalog $catalog, MealFitService $fits): View
     {
-        $meals = $catalog->meals(search: $request->search());
+        $found = $catalog->meals(search: $request->search());
+        // How many each source has for this search, on its button, so nothing found elsewhere is missed.
+        $counts = array_map(fn (string $source) => count(array_filter($found, fn (MealFacts $m) => self::from($m) === $source)),
+            array_combine(MealSearchRequest::SOURCES, MealSearchRequest::SOURCES));
+        $meals = array_filter($found, fn (MealFacts $m) => self::from($m) === $request->source());
 
         // "Suits me" needs every verdict to filter; otherwise only the meals on this page are judged.
         if ($request->onlySuiting() && $fits->sheetFor($request->user()) !== null) {
@@ -35,8 +40,16 @@ class MealController extends Controller
             'page' => $page,
             'search' => $request->search(),
             'onlySuiting' => $request->onlySuiting(),
+            'source' => $request->source(),
+            'counts' => $counts,
             'personal' => $fits->sheetFor($request->user()) !== null,
         ]);
+    }
+
+    /** Where a meal comes from, as the page's filter names it (MealFacts keeps the kind as its label). */
+    private static function from(MealFacts $meal): string
+    {
+        return $meal->platform ? 'kitchen' : ($meal->brandKind === BrandKind::Brand->getLabel() ? 'brand' : 'restaurant');
     }
 
     public function show(Request $request, int $meal, MealCatalog $catalog, MealFitService $fits): View

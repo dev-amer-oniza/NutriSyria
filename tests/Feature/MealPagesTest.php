@@ -42,7 +42,7 @@ class MealPagesTest extends TestCase
     {
         $meal = $this->approvedMeal('مجدرة');
 
-        $this->get(route('site.meals'))->assertOk()
+        $this->get(route('site.meals', ['from' => 'restaurant']))->assertOk()
             ->assertSee('مجدرة')
             ->assertSee('سجّل الدخول لترى مدى مناسبة كل وجبة')
             ->assertSee(route('site.meals.show', $meal), false);
@@ -60,14 +60,14 @@ class MealPagesTest extends TestCase
             $this->approvedMeal('وجبة رقم '.$day, approvedAt: sprintf('2026-10-%02d', $day));
         }
 
-        $first = $this->get(route('site.meals'))->assertOk()
+        $first = $this->get(route('site.meals', ['from' => 'restaurant']))->assertOk()
             ->assertSee('وجبة رقم 25')
             ->assertDontSee('وجبة رقم 1<', false)
             ->assertSee('صفحات القائمة')
-            ->assertSee(route('site.meals', ['page' => 2]), false);
+            ->assertSee(e(route('site.meals', ['from' => 'restaurant', 'page' => 2])), false);
         $this->assertStringContainsString('<span class="ns-num">25</span> وجبة', $first->getContent());
 
-        $this->get(route('site.meals', ['page' => 2]))->assertOk()
+        $this->get(route('site.meals', ['from' => 'restaurant', 'page' => 2]))->assertOk()
             ->assertSee('وجبة رقم 1')
             ->assertDontSee('وجبة رقم 25');
 
@@ -84,7 +84,7 @@ class MealPagesTest extends TestCase
         $restaurant = route('site.brands.show', $this->brand);
         $link = 'href="'.$restaurant.'">بيت المجدرة</a>';
 
-        $this->get(route('site.meals'))->assertOk()
+        $this->get(route('site.meals', ['from' => 'restaurant']))->assertOk()
             ->assertSee($link, false)
             ->assertSee('href="'.route('site.meals.show', $meal).'">مجدرة</a>', false);   // the card still opens the meal
         $this->get('/')->assertSee($link, false);
@@ -105,7 +105,7 @@ class MealPagesTest extends TestCase
 
         $this->get(route('site.meals.show', $hidden))->assertNotFound();
         $this->get(route('site.meals.show', $draft))->assertNotFound();
-        $this->get(route('site.meals'))->assertDontSee('موقوفة')->assertDontSee('مسودة');
+        $this->get(route('site.meals', ['from' => 'restaurant']))->assertDontSee('موقوفة')->assertDontSee('مسودة');
     }
 
     public function test_search_finds_a_meal_or_its_restaurant_whatever_the_spelling(): void
@@ -113,9 +113,9 @@ class MealPagesTest extends TestCase
         $this->approvedMeal('مجدرة');
         $this->approvedMeal('فتة باذنجان')->update(['brand_id' => Brand::create(['name' => 'مطعم الشام'])->id]);
 
-        $this->get(route('site.meals', ['q' => 'مجدره']))->assertSee('مجدرة')->assertDontSee('فتة باذنجان');
-        $this->get(route('site.meals', ['q' => 'الشآم']))->assertSee('فتة باذنجان')->assertDontSee('>مجدرة<', false);
-        $this->get(route('site.meals', ['q' => 'شاورما']))->assertSee('لا وجبات تطابق');
+        $this->get(route('site.meals', ['from' => 'restaurant', 'q' => 'مجدره']))->assertSee('مجدرة')->assertDontSee('فتة باذنجان');
+        $this->get(route('site.meals', ['from' => 'restaurant', 'q' => 'الشآم']))->assertSee('فتة باذنجان')->assertDontSee('>مجدرة<', false);
+        $this->get(route('site.meals', ['from' => 'restaurant', 'q' => 'شاورما']))->assertSee('ما في وجبات تطابق بحثك');
     }
 
     public function test_a_signed_in_person_gets_a_verdict_reasons_and_a_portion(): void
@@ -139,12 +139,12 @@ class MealPagesTest extends TestCase
         $this->approvedMeal('منسف كبير', per100g: ['energy_kcal' => 500, 'protein_g' => 12, 'carbohydrate_g' => 30, 'fat_g' => 25]);
         $this->actingAs($this->person());
 
-        $this->get(route('site.meals'))->assertOk()
+        $this->get(route('site.meals', ['from' => 'restaurant']))->assertOk()
             ->assertSee('ns-dish__fit', false)
             ->assertSee('تحتاج انتباهاً')                   // 1250 kcal: 89% over 661, a target (step 2)
             ->assertSee('المناسبة لي');
 
-        $this->get(route('site.meals', ['suits' => 1]))->assertSee('مجدرة')->assertDontSee('منسف كبير');
+        $this->get(route('site.meals', ['from' => 'restaurant', 'suits' => 1]))->assertSee('مجدرة')->assertDontSee('منسف كبير');
     }
 
     public function test_a_nutritionists_meal_limit_judges_as_a_strict_one(): void
@@ -196,7 +196,7 @@ class MealPagesTest extends TestCase
         $user = User::forceCreate(['name' => 'جديد', 'email' => 'new@example.com', 'password' => 'x-secret-1', 'is_active' => true, 'email_verified_at' => now()]);
 
         $this->actingAs($user)->get(route('site.meals.show', $meal))->assertOk()->assertSee('أكمل ملفك');
-        $this->get(route('site.meals'))->assertSee('أكمل ملفك لترى مدى مناسبة كل وجبة لك');
+        $this->get(route('site.meals', ['from' => 'restaurant']))->assertSee('أكمل ملفك لترى مدى مناسبة كل وجبة لك');
     }
 
     public function test_the_home_cards_judge_the_meals_for_a_signed_in_person(): void
