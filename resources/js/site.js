@@ -440,6 +440,18 @@ Alpine.data('customRecipe', (config) => ({
     saveMsg: '',
     saveError: '',
     saveFull: false,
+    // The kitchen dish being edited (changes on this page with "من المطبخ السوري"), and our
+    // recipe of it for "ارجع لوصفتنا".
+    from: config.from ?? null,
+    fromName: config.fromName ?? '',
+    original: config.original ?? null,
+    // Something else was opened on this page: what the server drew for the first meal no longer applies.
+    switched: false,
+    dishError: '',
+    // "وصفة جديدة" or another dish while this one is not kept: the step waiting for the answer.
+    leaving: null,
+    // The recipe as last kept in "وجباتي", to know whether it changed since.
+    keptAs: config.savedId ? 'opened' : null,
 
     async init() {
         // A draft comes back only when this same page is reloaded or reached with "back"; opened
@@ -447,7 +459,14 @@ Alpine.data('customRecipe', (config) => ({
         const nav = performance.getEntriesByType?.('navigation')?.[0]?.type;
         if (this.start === null && nav !== 'reload' && nav !== 'back_forward') this.forget();
         const kept = this.saved();
-        if (this.start === 'saved') {
+        if (kept?.from && !config.from && !config.savedId) {
+            // A kitchen dish opened on this page, then the page reloaded: the same dish again.
+            this.from = kept.from;
+            this.fromName = kept.from_name ?? '';
+            this.start = 'dish';
+            this.switched = true;
+            this.load(kept);
+        } else if (this.start === 'saved') {
             this.load(kept ?? config.recipe);
         } else if (this.start === 'dish') {
             // A suggestion opened from the meal page ("اطبخها هكذا") starts from it, not the kept draft.
@@ -488,21 +507,94 @@ Alpine.data('customRecipe', (config) => ({
         this.load(this.blank());
     },
 
-    /** "غيّر": back to "ابدأ من…", the draft forgotten (a dish's start lives in the address). */
-    restart() {
-        this.forget();
-        if (config.from || config.savedId) {
-            window.location.href = window.location.pathname;
+    /** The bar's "بدأت من: …". */
+    startedText() {
+        if (this.savedId) return this.name.trim() || config.savedName || 'وجبتي';
+        if (this.from) return this.fromName + ' (وصفتنا)';
+        return 'وجبة جديدة';
+    },
+
+    /** Something written: a name or at least one ingredient chosen. */
+    hasContent() {
+        return this.name.trim() !== '' || this.lines.some((line) => line.record_id);
+    },
+
+    /** Written and not kept as it is now (a meal opened from "وجباتي" counts as kept until changed). */
+    unsaved() {
+        if (!this.hasContent()) return false;
+        const now = this.recipeKey();
+        if (this.keptAs === 'opened') this.keptAs = now;
+        return this.keptAs !== now;
+    },
+
+    recipeKey() {
+        const { lines, servings, weight_after, name } = this.payload();
+        return JSON.stringify({ lines, servings, weight_after, name });
+    },
+
+    /** "وصفة جديدة": a blank meal on this same page, after asking about one not kept. */
+    newRecipe() {
+        this.ask(() => this.begin(this.blank(), { from: null, fromName: '', original: null, photo: null }));
+    },
+
+    /** One of the kitchen's dishes, loaded here (no new page), after asking about one not kept. */
+    chooseDish(id) {
+        this.dishError = '';
+        this.ask(async () => {
+            try {
+                const response = await fetch(config.dishUrl.replace('__id__', id), { headers: { Accept: 'application/json' } });
+                if (!response.ok) throw new Error('not found');
+                const dish = await response.json();
+                this.begin(dish.recipe, { from: dish.id, fromName: dish.name, original: dish.recipe, photo: dish.image });
+                window.history.replaceState(null, '', config.calculatorUrl + '?from=' + dish.id);
+            } catch {
+                this.dishError = 'ما قدرنا نفتح هالأكلة. جرّب مرة تانية.';
+            }
+        });
+    },
+
+    ask(step) {
+        if (this.start && this.unsaved()) {
+            this.saveError = '';
+            this.leaving = step;
             return;
         }
+        step();
+    },
+
+    leave() {
+        const step = this.leaving;
+        this.leaving = null;
+        step?.();
+    },
+
+    async saveThenLeave() {
+        await this.saveMeal();
+        if (this.saveMsg) this.leave();
+    },
+
+    /** Starts the page over on $recipe: nothing of the meal before stays (its trial, result, kept meal, photo). */
+    begin(recipe, { from, fromName, original, photo }) {
+        this.forget();
+        this.switched = true;
+        this.start = from ? 'dish' : 'blank';
+        this.from = from;
+        this.fromName = fromName;
+        this.original = original;
+        this.applied = null;
         this.savedId = null;
-        this.saveMsg = '';
-        this.start = null;
-        this.picking = false;
+        this.savedPhoto = false;
+        this.keptAs = null;
+        this.ourPhoto = photo;
+        this.load(recipe);
         this.photo = null;
+        this.picking = false;
         if (this.trials) this.trials.trial = null; // a new meal: its first analysis starts a new trial
         this.resultHtml = '';
         this.error = '';
+        this.saveMsg = '';
+        if (!from) window.history.replaceState(null, '', config.calculatorUrl);
+        this.$nextTick(() => this.$root.querySelector('.ns-calc-started')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
     },
 
     /** A photo picked from the phone or computer: an image, made at most 900px and WebP, kept on this device. */
@@ -542,6 +634,14 @@ Alpine.data('customRecipe', (config) => ({
         this.saveError = '';
         this.saveMsg = '';
         this.saveFull = false;
+        // Kept only once analysed (an analysis, as the button below counts it), so its values are real.
+        if (!this.resultHtml) {
+            await this.analyze();
+            if (!this.resultHtml) {
+                this.saveError ||= this.error || (this.usedUp() ? 'خلصت تجاربك المجانية. اشترك لتحسب وتحفظ وجباتك.' : '');
+                return;
+            }
+        }
         this.saving = true;
         const photo = this.photo && this.photo.startsWith('data:') ? this.photo : null;
         try {
@@ -568,6 +668,7 @@ Alpine.data('customRecipe', (config) => ({
                 this.photo = null;
             }
             this.savedPhoto = Boolean(this.ourPhoto);
+            this.keptAs = this.recipeKey();
             this.saveMsg = data.message;
         } catch {
             this.saveError = 'لا اتصال الآن. حاول بعد قليل.';
@@ -612,6 +713,8 @@ Alpine.data('customRecipe', (config) => ({
                 weight_after: this.weightAfter,
                 trial: this.trials?.trial ?? null,
                 photo: this.photo,
+                from: this.from,
+                from_name: this.fromName,
             }));
         } catch {
             // Private mode or full storage (a big photo): the draft simply is not kept.
@@ -625,7 +728,7 @@ Alpine.data('customRecipe', (config) => ({
     reset() {
         const photo = this.photo; // "ارجع لوصفتنا" brings our recipe back, not away their photo
         this.forget();
-        this.load(config.original ?? config.recipe ?? this.blank());
+        this.load(this.original ?? config.recipe ?? this.blank());
         this.photo = photo;
         this.applied = null;
         this.resultHtml = '';
@@ -754,7 +857,7 @@ Alpine.data('customRecipe', (config) => ({
             lines: this.lines.map(({ record_id, unit_id, amount, portion_id, after }) => ({ record_id, unit_id, amount, portion_id, after })),
             servings: this.servings,
             weight_after: this.weightAfter || null,
-            from: config.from ?? null,
+            from: this.from,
             name: this.name.trim() || null,
             trial: this.trials?.trial ?? null,
         };

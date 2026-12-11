@@ -22,6 +22,10 @@
                  // A kept meal shows its own photo (from our server), or none; a kitchen dish shows ours.
                  'ourPhoto' => $saved ? ($saved->photo_path ? route('site.my-meals.photo', $saved->id) : null) : $from?->image,
                  'savedId' => $saved?->id,
+                 'fromName' => $from?->name,
+                 'savedName' => $saved?->name,
+                 'dishUrl' => route('site.calculator.dish', ['dish' => '__id__']),
+                 'calculatorUrl' => route('site.calculator'),
                  'saveUrl' => $signedIn ? route('site.my-meals.store') : null,
                  'maxLines' => $limits::MAX_LINES,
                  'signedIn' => $signedIn,
@@ -30,10 +34,15 @@
                  'freeTrials' => (int) config('site.calculator.free_trials'),
                  'editsPerTrial' => (int) config('site.calculator.edits_per_trial'),
              ]))">
-            @if ($saved)
-                @include('site.partials.back', ['href' => route('site.my-meals'), 'label' => 'وجباتي'])
-            @elseif ($from)
-                @include('site.partials.back', ['href' => route('site.meals.show', $from->id), 'label' => $from->name])
+            {{-- The way back to where the page was opened from, while it still holds that meal. --}}
+            @if ($saved || $from)
+                <div x-show="!switched">
+                    @if ($saved)
+                        @include('site.partials.back', ['href' => route('site.my-meals'), 'label' => 'وجباتي'])
+                    @else
+                        @include('site.partials.back', ['href' => route('site.meals.show', $from->id), 'label' => $from->name])
+                    @endif
+                </div>
             @endif
 
             <header class="ns-mine-page__head">
@@ -70,43 +79,52 @@
                         </span>
                     </button>
                 </div>
-
-                <div class="ns-calc-dishes" x-show="picking === 'dish'" x-cloak x-data="{ q: '' }">
-                    <label class="ns-field__label" for="calc-dish-search">أي أكلة؟</label>
-                    <input class="ns-input" id="calc-dish-search" type="search" x-model="q" placeholder="ابحث: مجدرة، فتة، شوربة عدس…" autocomplete="off">
-                    <ul class="ns-calc-dishes__list">
-                        @foreach ($dishes as $dish)
-                            {{-- Four to start with; the rest come up as the person searches. --}}
-                            <li x-show="q.trim() === '' ? {{ $loop->index }} < 4 : matchesDish(@js($dish['name']), q)">
-                                <a class="ns-calc-dish" href="{{ $dish['url'] }}">
-                                    @if ($dish['image'])
-                                        <img src="{{ $dish['image'] }}" alt="" loading="lazy">
-                                    @else
-                                        <span class="ns-calc-dish__mark">@include('site.partials.icon', ['name' => 'pot'])</span>
-                                    @endif
-                                    <span>{{ $dish['name'] }}</span>
-                                </a>
-                            </li>
-                        @endforeach
-                    </ul>
-                    @if ($dishes === [])
-                        <p class="ns-field__hint">ما في أكلات معتمدة بالمطبخ السوري بعد.</p>
-                    @endif
-                </div>
             </section>
+
+            {{-- What is being built, and the two ways to something else on this same page:
+                 a new recipe (offered to be kept first) or one of the kitchen's dishes. --}}
+            <div class="ns-calc-started" x-show="start" x-cloak>
+                <span class="ns-calc-started__icon" aria-hidden="true">
+                    <span x-show="savedId">@include('site.partials.icon', ['name' => 'bookmark'])</span>
+                    <span x-show="!savedId && from">@include('site.partials.icon', ['name' => 'pot'])</span>
+                    <span x-show="!savedId && !from">@include('site.partials.icon', ['name' => 'plus'])</span>
+                </span>
+                <p><span class="ns-muted" x-text="savedId ? 'من وجباتي:' : 'بدأت من:'"></span> <strong x-text="startedText()"></strong></p>
+                <div class="ns-calc-started__actions">
+                    <button type="button" class="ns-btn ns-btn--secondary ns-btn--sm" @click="newRecipe()">@include('site.partials.icon', ['name' => 'plus', 'size' => 'sm']) وصفة جديدة</button>
+                    <button type="button" class="ns-btn ns-btn--secondary ns-btn--sm" @click="picking = picking === 'dish' ? false : 'dish'" :aria-expanded="picking === 'dish'">@include('site.partials.icon', ['name' => 'pot', 'size' => 'sm']) من المطبخ السوري</button>
+                </div>
+            </div>
+
+            <div class="ns-calc-dishes" x-show="picking === 'dish'" x-cloak x-data="{ q: '' }">
+                <label class="ns-field__label" for="calc-dish-search">أي أكلة؟</label>
+                <input class="ns-input" id="calc-dish-search" type="search" x-model="q" @keydown.enter.prevent placeholder="ابحث: مجدرة، فتة، شوربة عدس…" autocomplete="off">
+                <ul class="ns-calc-dishes__list">
+                    @foreach ($dishes as $dish)
+                        {{-- Four to start with; the rest come up as the person searches. --}}
+                        <li x-show="q.trim() === '' ? {{ $loop->index }} < 4 : matchesDish(@js($dish['name']), q)">
+                            <a class="ns-calc-dish" href="{{ $dish['url'] }}" @click.prevent="chooseDish({{ $dish['id'] }})">
+                                @if ($dish['image'])
+                                    <img src="{{ $dish['image'] }}" alt="" loading="lazy">
+                                @else
+                                    <span class="ns-calc-dish__mark">@include('site.partials.icon', ['name' => 'pot'])</span>
+                                @endif
+                                <span>{{ $dish['name'] }}</span>
+                            </a>
+                        </li>
+                    @endforeach
+                </ul>
+                <p class="ns-mine-form__error" role="alert" x-show="dishError" x-text="dishError" x-cloak></p>
+                @if ($dishes === [])
+                    <p class="ns-field__hint">ما في أكلات معتمدة بالمطبخ السوري بعد.</p>
+                @endif
+            </div>
 
             <form class="ns-mine-form" @submit.prevent="analyze" novalidate x-show="start" x-cloak>
                 @csrf
-                {{-- Where it started, and the way back to the choice. --}}
-                <div class="ns-calc-started">
-                    <span class="ns-calc-started__icon">@include('site.partials.icon', ['name' => $saved ? 'bookmark' : ($from ? 'pot' : 'plus')])</span>
-                    <p><span class="ns-muted">{{ $saved ? 'من وجباتي:' : 'بدأت من:' }}</span> <strong>{{ $saved ? $saved->name : ($from ? $from->name.' (وصفتنا)' : 'وجبة فاضية') }}</strong></p>
-                    <button type="button" class="ns-btn ns-btn--secondary ns-btn--sm" @click="restart()">غيّر</button>
-                </div>
-
                 {{-- A kept meal opens with its last values, free (the owner's decision 2a); analysing it again is an analysis. --}}
                 @if ($saved)
-                    <div class="ns-calc-kept" x-show="!resultHtml">
+                    <div class="ns-calc-kept" x-show="!resultHtml && !switched">
                         <p class="ns-calc-kept__title">قيم {{ $saved->serving_grams !== null ? 'الحصة الواحدة ('.\App\Support\Amount::short((float) $saved->serving_grams).' غ)' : 'كل 100 غ' }} آخر مرة حسبتها</p>
                         <dl class="ns-calc-kept__values">
                             @foreach ([['energy_kcal', 'سعرة', 'var(--charcoal)', 'سعرات'], ['protein_g', 'غ', 'var(--pine)', 'بروتين'], ['carbohydrate_g', 'غ', 'var(--wheat)', 'كربوهيدرات'], ['fat_g', 'غ', 'var(--terracotta)', 'دهون']] as [$code, $unit, $key, $label])
@@ -289,7 +307,7 @@
             </figure>
             {{-- "احفظ بوجباتي": after an analysis, the meal kept with its photo (SavedMeals). --}}
             @if ($signedIn)
-                <div class="ns-calc-save" x-show="resultHtml" x-cloak>
+                <div class="ns-calc-save" x-show="start && hasContent()" x-cloak>
                     <button type="button" class="ns-btn ns-btn--secondary" @click="saveMeal()" :disabled="saving">
                         @include('site.partials.icon', ['name' => 'bookmark', 'size' => 'sm'])
                         <span x-text="saving ? 'عم نحفظ…' : (savedId ? 'احفظ التعديل بوجباتي' : 'احفظ بوجباتي')">احفظ بوجباتي</span>
@@ -310,6 +328,32 @@
             @if ($signedIn)
                 @include('site.components.calculator.request-sheet')
             @endif
+
+            {{-- "وصفة جديدة" or another dish while this one is not kept: keep it first, or let it go. --}}
+            <div class="ns-sheet-wrap" x-show="leaving !== null" x-cloak @keydown.escape.window="leaving = null">
+                <div class="ns-sheet-dim" @click="leaving = null"></div>
+                <div class="ns-sheet" role="dialog" aria-modal="true" aria-labelledby="leave-title">
+                    <span class="ns-sheet__grab" aria-hidden="true"></span>
+                    <div class="ns-sheet__head">
+                        <span class="ns-sheet__mark">@include('site.partials.icon', ['name' => 'bookmark'])</span>
+                        <div>
+                            <h2 class="ns-sheet__title" id="leave-title">بدك تحفظ «<span x-text="name.trim() || 'وجبتي'"></span>» قبل؟</h2>
+                            <p class="ns-sheet__lead">إذا ما حفظتها، بتروح المكوّنات اللي كتبتها.</p>
+                        </div>
+                        <button class="ns-sheet__close" type="button" @click="leaving = null" aria-label="رجوع للوصفة">@include('site.partials.icon', ['name' => 'close'])</button>
+                    </div>
+                    <p class="ns-field__error" role="alert" x-show="saveError" x-text="saveError"></p>
+                    <div class="ns-calc-leave">
+                        @if ($signedIn)
+                            <button type="button" class="ns-btn ns-btn--primary" @click="saveThenLeave()" :disabled="saving || busy">
+                                <span x-show="!saving && !busy">احفظها بوجباتي وكمّل</span><span x-show="saving || busy" x-cloak>عم نحفظ…</span>
+                            </button>
+                        @endif
+                        <button type="button" class="ns-btn ns-btn--secondary" @click="leave()" :disabled="saving || busy">كمّل بلا حفظ</button>
+                        <button type="button" class="ns-btn ns-btn--ghost" @click="leaving = null">رجوع للوصفة</button>
+                    </div>
+                </div>
+            </div>
         </div>
     </section>
 @endsection
