@@ -14,6 +14,7 @@ use App\Models\Product;
 use App\Services\Calculator\CalculatorSubscriptions;
 use App\Services\Calculator\CalculatorTrials;
 use App\Services\Calculator\IngredientRequests;
+use App\Services\Calculator\SavedMeals;
 use App\Services\Nutrition\Fit\MealSuggestions;
 use App\Services\Nutrition\RecipeAnalysisService;
 use App\Services\Site\Kitchen\CustomRecipeAnalyzer;
@@ -31,13 +32,19 @@ use Illuminate\Http\Request;
  */
 class CalculatorController extends Controller
 {
-    public function show(Request $request, MealCatalog $catalog, RecipeAnalysisService $analysis, KitchenIngredientCatalog $ingredients, CalculatorTrials $trials, CalculatorSubscriptions $subscriptions): View
+    public function show(Request $request, MealCatalog $catalog, RecipeAnalysisService $analysis, KitchenIngredientCatalog $ingredients, CalculatorTrials $trials, CalculatorSubscriptions $subscriptions, SavedMeals $savedMeals): View
     {
-        $dish = $request->integer('from') ?: null;
+        $user = $request->user();
+        // "وجباتي": one of the person's own meals opened again, its recipe and its last values (2a).
+        $saved = $user && $request->integer('meal') ? $savedMeals->find($user, $request->integer('meal')) : null;
+        $dish = $saved ? ($saved->recipe['from'] ?? null) : ($request->integer('from') ?: null);
         $meal = $dish ? $catalog->find($dish) : null;
         $ours = $meal?->platform ? $this->recipeOf($meal, $analysis, $ingredients) : null;
-        [$start, $applied] = $ours ? $this->applied($request, $ours, $ingredients) : [null, null];
-        $status = $request->user() ? $trials->status($request->user()) : null;
+        [$start, $applied] = $ours && ! $saved ? $this->applied($request, $ours, $ingredients) : [null, null];
+        if ($saved) {
+            $start = ['name' => $saved->name, ...$saved->recipe];
+        }
+        $status = $user ? $trials->status($user) : null;
 
         return view('site.pages.calculator', [
             'dishes' => array_map(fn (MealFacts $m) => [
@@ -51,6 +58,7 @@ class CalculatorController extends Controller
             'original' => $ours,
             'applied' => $applied,
             'trials' => $status,
+            'saved' => $saved,
             // The paywall says "عم نراجعه" instead of asking again while a receipt waits.
             'receiptWaiting' => $status !== null && ! $status->unlimited && $subscriptions->state($request->user())->pending(),
         ]);

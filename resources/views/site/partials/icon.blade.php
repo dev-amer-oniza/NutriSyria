@@ -82,6 +82,12 @@
         @case('check')
             <path d="M5 12.5l4.5 4.5L19 7.5"/>
             @break
+        @case('bookmark')
+            <path d="M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1Z"/>
+            @break
+        @case('trash')
+            <path d="M5 7h14M10 11v6M14 11v6M6 7l1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12M9 7V4.5h6V7"/>
+            @break
         @case('clock')
             <circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 2.5"/>
             @break

@@ -10,7 +10,7 @@
     <section class="ns-section">
         <div class="ns-wrap ns-mine-page ns-calc"
              x-data="customRecipe(@js([
-                 'start' => $from ? 'dish' : null,
+                 'start' => $saved ? 'saved' : ($from ? 'dish' : null),
                  'recipe' => $recipe,
                  'original' => $original,
                  'applied' => $applied,
@@ -18,8 +18,11 @@
                  'ingredientsUrl' => route('site.calculator.ingredients'),
                  'analyzeUrl' => route('site.calculator.analyze'),
                  'requestUrl' => route('site.calculator.request'),
-                 'storageKey' => 'ns.calculator.'.($from?->id ?? 'blank'),
-                 'ourPhoto' => $from?->image,
+                 'storageKey' => 'ns.calculator.'.($saved ? 'saved.'.$saved->id : ($from?->id ?? 'blank')),
+                 // A kept meal shows its own photo (from our server), or none; a kitchen dish shows ours.
+                 'ourPhoto' => $saved ? ($saved->photo_path ? route('site.my-meals.photo', $saved->id) : null) : $from?->image,
+                 'savedId' => $saved?->id,
+                 'saveUrl' => $signedIn ? route('site.my-meals.store') : null,
                  'maxLines' => $limits::MAX_LINES,
                  'signedIn' => $signedIn,
                  'loginUrl' => route('site.login'),
@@ -27,7 +30,9 @@
                  'freeTrials' => (int) config('site.calculator.free_trials'),
                  'editsPerTrial' => (int) config('site.calculator.edits_per_trial'),
              ]))">
-            @if ($from)
+            @if ($saved)
+                @include('site.partials.back', ['href' => route('site.my-meals'), 'label' => 'وجباتي'])
+            @elseif ($from)
                 @include('site.partials.back', ['href' => route('site.meals.show', $from->id), 'label' => $from->name])
             @endif
 
@@ -57,7 +62,7 @@
                             <span>ركّبها من الصفر، مكوّن مكوّن.</span>
                         </span>
                     </button>
-                    <button type="button" class="ns-calc-choice" @click="picking = true" :aria-expanded="picking">
+                    <button type="button" class="ns-calc-choice" @click="picking = 'dish'" :aria-expanded="picking === 'dish'">
                         <span class="ns-calc-choice__icon">@include('site.partials.icon', ['name' => 'pot'])</span>
                         <span class="ns-calc-choice__body">
                             <strong>أكلة من المطبخ السوري</strong>
@@ -66,7 +71,7 @@
                     </button>
                 </div>
 
-                <div class="ns-calc-dishes" x-show="picking" x-cloak x-data="{ q: '' }">
+                <div class="ns-calc-dishes" x-show="picking === 'dish'" x-cloak x-data="{ q: '' }">
                     <label class="ns-field__label" for="calc-dish-search">أي أكلة؟</label>
                     <input class="ns-input" id="calc-dish-search" type="search" x-model="q" placeholder="ابحث: مجدرة، فتة، شوربة عدس…" autocomplete="off">
                     <ul class="ns-calc-dishes__list">
@@ -94,10 +99,26 @@
                 @csrf
                 {{-- Where it started, and the way back to the choice. --}}
                 <div class="ns-calc-started">
-                    <span class="ns-calc-started__icon">@include('site.partials.icon', ['name' => $from ? 'pot' : 'plus'])</span>
-                    <p><span class="ns-muted">بدأت من:</span> <strong>{{ $from ? $from->name.' (وصفتنا)' : 'وجبة فاضية' }}</strong></p>
+                    <span class="ns-calc-started__icon">@include('site.partials.icon', ['name' => $saved ? 'bookmark' : ($from ? 'pot' : 'plus')])</span>
+                    <p><span class="ns-muted">{{ $saved ? 'من وجباتي:' : 'بدأت من:' }}</span> <strong>{{ $saved ? $saved->name : ($from ? $from->name.' (وصفتنا)' : 'وجبة فاضية') }}</strong></p>
                     <button type="button" class="ns-btn ns-btn--secondary ns-btn--sm" @click="restart()">غيّر</button>
                 </div>
+
+                {{-- A kept meal opens with its last values, free (the owner's decision 2a); analysing it again is an analysis. --}}
+                @if ($saved)
+                    <div class="ns-calc-kept" x-show="!resultHtml">
+                        <p class="ns-calc-kept__title">قيم {{ $saved->serving_grams !== null ? 'الحصة الواحدة ('.\App\Support\Amount::short((float) $saved->serving_grams).' غ)' : 'كل 100 غ' }} آخر مرة حسبتها</p>
+                        <dl class="ns-calc-kept__values">
+                            @foreach ([['energy_kcal', 'سعرة', 'var(--charcoal)', 'سعرات'], ['protein_g', 'غ', 'var(--pine)', 'بروتين'], ['carbohydrate_g', 'غ', 'var(--wheat)', 'كربوهيدرات'], ['fat_g', 'غ', 'var(--terracotta)', 'دهون']] as [$code, $unit, $key, $label])
+                                <div style="--key: {{ $key }}">
+                                    <dt>{{ $label }}</dt>
+                                    <dd><span class="ns-num">{{ $saved->amount($code) !== null ? \App\Support\Amount::short(round($saved->amount($code), $code === 'energy_kcal' ? 0 : 1)) : '—' }}</span> {{ $unit }}</dd>
+                                </div>
+                            @endforeach
+                        </dl>
+                        <p class="ns-calc-kept__note">لتشوف كل قيمها ومدى مناسبتها إلك، احسبها من جديد{{ $trials && ! $trials->unlimited ? '، وهالشي بينحسب من تجاربك' : '' }}.</p>
+                    </div>
+                @endif
 
                 <div class="ns-applied" role="status" x-show="applied" x-cloak>
                     <span>✓ طبّقنا الاقتراح: <strong x-text="applied"></strong>. عدّل ما بدك واحسب.</span>
@@ -119,7 +140,7 @@
                             </label>
                             <div class="ns-calc-photo__actions" x-show="photo || ourPhoto">
                                 <label class="ns-btn ns-btn--secondary ns-btn--sm" for="calc-photo">غيّر الصورة</label>
-                                <button type="button" class="ns-calc-photo__remove" x-show="photo" @click="removePhoto()">احذفها</button>
+                                <button type="button" class="ns-calc-photo__remove" x-show="photo || (savedPhoto && ourPhoto)" @click="removePhoto()">احذفها</button>
                             </div>
                         </div>
                         <div class="ns-field ns-calc-meal__name">
@@ -266,6 +287,24 @@
             <figure class="ns-calc-photo-result" x-show="resultHtml && (photo || ourPhoto)" x-cloak>
                 <img :src="photo || ourPhoto" :alt="name || 'صورة الوجبة'">
             </figure>
+            {{-- "احفظ بوجباتي": after an analysis, the meal kept with its photo (SavedMeals). --}}
+            @if ($signedIn)
+                <div class="ns-calc-save" x-show="resultHtml" x-cloak>
+                    <button type="button" class="ns-btn ns-btn--secondary" @click="saveMeal()" :disabled="saving">
+                        @include('site.partials.icon', ['name' => 'bookmark', 'size' => 'sm'])
+                        <span x-text="saving ? 'عم نحفظ…' : (savedId ? 'احفظ التعديل بوجباتي' : 'احفظ بوجباتي')">احفظ بوجباتي</span>
+                    </button>
+                    <p class="ns-calc-save__done" x-show="saveMsg" role="status">
+                        @include('site.partials.icon', ['name' => 'check', 'size' => 'sm'])
+                        <span x-text="saveMsg"></span>
+                        <a class="ns-link" href="{{ route('site.my-meals') }}">شوف وجباتي</a>
+                    </p>
+                    <p class="ns-calc-save__error" x-show="saveError" role="alert">
+                        <span x-text="saveError"></span>
+                        <a class="ns-link" x-show="saveFull" href="{{ route('site.my-meals') }}">وجباتي</a>
+                    </p>
+                </div>
+            @endif
             <div class="ns-mine-page__result" x-ref="result" x-html="resultHtml" aria-live="polite"></div>
 
             @if ($signedIn)

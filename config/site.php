@@ -27,6 +27,10 @@ return [
         'remind_before_days' => 3,
         'receipt_keep_days' => 365,
         'receipt_max_kb' => 10240,
+        // "وجباتي" (stage 4, the owner's decisions 1a 5a): 3 kept meals free, 50 with the subscription.
+        'saved_free' => 3,
+        'saved_max' => 50,
+        'saved_photo_max_kb' => 1024,
     ],
 
     'daily' => [
