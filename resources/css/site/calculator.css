@@ -76,13 +76,12 @@
     .ns-calc-weight { margin: 0; padding: var(--space-3) var(--space-4); font-size: 1rem; line-height: 1.625rem; color: var(--wheat-ink); background: var(--wheat-soft); border-radius: var(--radius-md); }
 
     /* The free trials: a quiet counter, and the card when they are used up. */
-    /* A subscriber's standing, first on the page: one calm line, the whole of it a link. */
-    .ns-calc-member { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); text-decoration: none; color: var(--pine); font-size: 1.0625rem; line-height: 1.625rem; background: var(--pine-soft); border-radius: var(--radius-md); }
-    .ns-calc-member strong { font-weight: 700; }
-    .ns-calc-member__icon { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--pine); color: var(--on-pine); }
-    .ns-calc-member__go { margin-inline-start: auto; display: inline-flex; align-items: center; gap: var(--space-1); font-size: 1rem; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
-    .ns-calc-member:hover .ns-calc-member__go { text-decoration-thickness: 2px; }
-    @media (max-width: 480px) { .ns-calc-member { flex-wrap: wrap; } .ns-calc-member__go { margin-inline-start: 40px; } }
+    /* The page's head: the title, and on its side "وجباتي" and a subscriber's small badge. */
+    .ns-calc-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-4); }
+    .ns-calc-head__side { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+    .ns-calc-head__side .ns-btn { gap: var(--space-2); }
+    .ns-calc-member { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 36px; padding: 0 var(--space-3); font-size: 0.9375rem; font-weight: 600; color: var(--pine); text-decoration: none; background: var(--pine-soft); border-radius: var(--radius-full); }
+    .ns-calc-member:hover { text-decoration: underline; text-underline-offset: 4px; }
     .ns-calc-photo__remove:focus-visible, .ns-mine-line__remove:focus-visible, .ns-calc-member:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--radius-sm); }
 
     /* A kept meal's last values, before it is analysed again. */

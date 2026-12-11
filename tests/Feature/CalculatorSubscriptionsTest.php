@@ -132,7 +132,7 @@ class CalculatorSubscriptionsTest extends TestCase
             'lines' => [['record_id' => $this->lentils->id, 'unit_id' => $this->g->id, 'amount' => 100]],
             'servings' => 1,
         ])->assertOk()->assertJsonPath('trials.unlimited', true);
-        $this->get(route('site.calculator'))->assertSee('مشترك بالحاسبة لحد');
+        $this->get(route('site.calculator'))->assertSee('الاشتراك مفعّل')->assertSee('وجباتي');
         $this->get(route('site.calculator.subscribe'))->assertSee('مشترك لحد');
 
         // The period ends: back to the used-up trials.
