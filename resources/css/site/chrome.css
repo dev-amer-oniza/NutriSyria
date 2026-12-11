@@ -111,8 +111,9 @@
     .ns-acct__out button { color: var(--terracotta-ink); font-weight: 600; }
     .ns-acct__out button .ns-icon { color: var(--terracotta-ink); }
     @media (max-width: 480px) { .ns-acct__button { width: 40px; height: 40px; } }
-    /* The smallest phones (320–360px): logo and four round buttons still fit on one line. */
-    @media (max-width: 360px) {
+    /* Small phones (up to 400px, the common 375 and 390 included): logo and the round buttons,
+       or a guest's two buttons, still fit on one line. */
+    @media (max-width: 400px) {
         .ns-header__actions { gap: 0; }
         .ns-header__actions .ns-btn--icon { width: 36px; }
         .ns-acct__button { width: 36px; height: 36px; margin-inline: 2px; }

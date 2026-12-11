@@ -141,7 +141,7 @@ class RestaurantPagesTest extends TestCase
         $this->get(route('site.brands'))->assertSee('بيت المجدرة الجديد');
 
         $meal->update(['name' => 'مجدرة بالبرغل']);
-        $this->get(route('site.meals'))->assertSee('مجدرة بالبرغل');
+        $this->get(route('site.meals', ['from' => 'restaurant']))->assertSee('مجدرة بالبرغل');
     }
 
     public function test_building_the_lists_takes_the_same_queries_for_many_restaurants(): void
@@ -228,7 +228,8 @@ class RestaurantPagesTest extends TestCase
 
         $this->get(route('site.brands.show', $brand))->assertOk()->assertSee('<h1 class="ns-place__name">بوكس صحي</h1>', false)->assertSee('ns-kind--brand">براند', false);
         // A meal names its place and its kind.
-        $this->get(route('site.meals'))->assertSee('· براند')->assertSee('· مطعم');
+        $this->get(route('site.meals', ['from' => 'brand']))->assertSee('· براند')->assertDontSee('· مطعم');
+        $this->get(route('site.meals', ['from' => 'restaurant']))->assertSee('· مطعم')->assertDontSee('· براند');
         $this->get(route('home'))->assertSee('مطاعم وبراندات معنا');
     }
 
