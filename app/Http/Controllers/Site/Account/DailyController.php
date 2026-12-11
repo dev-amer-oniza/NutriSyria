@@ -9,6 +9,7 @@ use App\Http\Requests\Daily\CustomEatenRequest;
 use App\Http\Requests\Daily\FoodRequestForm;
 use App\Http\Requests\Daily\LogMealRequest;
 use App\Http\Requests\Daily\WeightRequest;
+use App\Services\Calculator\CalculatorTrials;
 use App\Services\Consultations\ConsultationService;
 use App\Services\Daily\DailyLog;
 use App\Services\Daily\DailyView;
@@ -60,10 +61,15 @@ class DailyController extends Controller
      * "أكلتها" under "نتيجة طبختك": the recipe is analysed again here, from approved ingredients,
      * and the person's own plate is logged with those values (the owner's decision a).
      */
-    public function storeCustom(int $dish, CustomEatenRequest $request, CustomRecipeAnalyzer $analyzer, DailyLog $log): JsonResponse
+    public function storeCustom(CustomEatenRequest $request, CustomRecipeAnalyzer $analyzer, DailyLog $log, CalculatorTrials $trials): JsonResponse
     {
+        // Only a meal analysed in one of the person's trials: logging is no way around them.
+        if (! $trials->owns($request->user(), $request->trial())) {
+            return response()->json(['message' => 'احسب وجبتك أولاً، وبعدين سجّلها.'], 422);
+        }
+
         try {
-            $result = $analyzer->analyze($dish, $request->draft(), $request->user());
+            $result = $analyzer->analyze($request->draft(), $request->user(), $request->startDish(), $request->mealName());
             $entry = $log->log($request->user(), $result->meal, $request->eaten(), $request->mealType(), $result->meal->name.' (طبختك)');
         } catch (RecipeRejected $e) {
             return response()->json(['message' => $e->getMessage()], 422);

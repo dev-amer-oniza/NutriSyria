@@ -42,7 +42,7 @@ final class MealSuggestions
                 $options[] = [[$line, 0.0]];
             }
         }
-        if ($meal->platform) {
+        if ($meal->recipeOpen()) {
             foreach ($targets as $nutrient) {
                 foreach ($this->largest($meal, $nutrient) as $line) {
                     $options[$line['label']] ??= array_map(fn (float $keep) => [$line, $keep], self::KEEP);
@@ -126,8 +126,8 @@ final class MealSuggestions
         return new MealSuggestion(
             changes: array_map(fn (array $c) => ['ingredient' => $c[0]['label'], 'after' => $c[0]['after'], 'keep' => $c[1]], $cuts),
             level: $after->level,
-            nutrient: $meal->platform ? $nutrient : null,
-            amount: $meal->platform && $nutrient ? $changed->amount($nutrient) : null,
+            nutrient: $meal->recipeOpen() ? $nutrient : null,
+            amount: $meal->recipeOpen() && $nutrient ? $changed->amount($nutrient) : null,
             cutGrams: array_sum(array_map(fn (array $c) => ($c[0]['grams'] ?? 0) * (1 - $c[1]), $cuts)),
         );
     }

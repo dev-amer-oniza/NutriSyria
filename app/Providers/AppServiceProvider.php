@@ -115,7 +115,7 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('auth-codes', fn (Request $request) => Limit::perMinute(3)->by($request->ip())->response($tooMany));
         // "يومي": logging a meal is a small write; 30 a minute is far more than anyone eats.
         RateLimiter::for('daily', fn (Request $request) => Limit::perMinute(30)->by($request->user()?->id ?: $request->ip())->response($tooMany));
-        // "اطبخها على طريقتك": each analysis runs the full calculation, so a visitor gets 20 a minute.
+        // "حاسبة الوجبات": each analysis runs the full calculation, so a person gets 20 a minute.
         RateLimiter::for('recipe-analyze', fn (Request $request) => Limit::perMinute(20)->by($request->user()?->id ?: $request->ip())
             ->response(fn () => response()->json(['message' => 'حلّلت كثيراً خلال دقيقة. انتظر قليلاً ثم حاول.'], 429)));
     }

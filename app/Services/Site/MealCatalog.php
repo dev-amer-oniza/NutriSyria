@@ -104,6 +104,15 @@ class MealCatalog
         return null;
     }
 
+    /** @return list<MealFacts> the Syrian kitchen's approved dishes, by name: the calculator's starts */
+    public function kitchen(): array
+    {
+        $dishes = array_values(array_filter($this->all(), fn (MealFacts $m) => $m->platform));
+        usort($dishes, fn (MealFacts $a, MealFacts $b) => strcmp($a->name, $b->name));
+
+        return $dishes;
+    }
+
     /** @return list<MealFacts> a restaurant's approved meals, newest approval first */
     public function ofBrand(int $brandId): array
     {

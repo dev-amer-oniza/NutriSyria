@@ -12,6 +12,17 @@ return [
     | "يومي": the person's day. Hours and dates are in this zone (the server keeps UTC), and
     | the amounts one may log of a meal: plates, or 100 g steps for a meal with no plate weight.
     */
+    /*
+     * "حاسبة الوجبات" (the owner's decisions): 5 free trials, each one analysis and up to 3 edits
+     * of it (changing everything is still an edit, so a trial can never become endless); then the
+     * subscription. Nutritionists and the admins use it without a limit.
+     */
+    'calculator' => [
+        'free_trials' => 5,
+        'edits_per_trial' => 3,
+        'price' => '3$',
+    ],
+
     'daily' => [
         'timezone' => 'Asia/Damascus',
         'plates' => [0.25, 0.5, 0.75, 1.0, 1.5, 2.0],
@@ -30,6 +41,7 @@ return [
         ['label' => 'الرئيسية', 'route' => 'home'],
         ['label' => 'الوجبات', 'route' => 'site.meals'],
         ['label' => 'المطبخ السوري', 'route' => 'site.kitchen'],
+        ['label' => 'حاسبة الوجبات', 'route' => 'site.calculator'],
         ['label' => 'المطاعم والبراندات', 'route' => 'site.brands'],
         ['label' => 'أخصائيو التغذية', 'route' => 'site.nutritionists'],
     ],
@@ -38,6 +50,7 @@ return [
         'المنصة' => [
             ['label' => 'الوجبات', 'route' => 'site.meals'],
             ['label' => 'المطبخ السوري', 'route' => 'site.kitchen'],
+            ['label' => 'حاسبة الوجبات', 'route' => 'site.calculator'],
             ['label' => 'المطاعم والبراندات', 'route' => 'site.brands'],
             ['label' => 'أخصائيو التغذية', 'route' => 'site.nutritionists'],
             ['label' => 'الأهداف الصحية', 'route' => 'site.goals'],

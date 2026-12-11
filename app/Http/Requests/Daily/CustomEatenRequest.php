@@ -3,21 +3,16 @@
 namespace App\Http\Requests\Daily;
 
 use App\Enums\MealType;
-use App\Http\Requests\Kitchen\CustomRecipeRequest;
+use App\Http\Requests\Calculator\CalculatorRequest;
 use Illuminate\Validation\Rule;
 
 /**
- * "أكلتها" under "نتيجة طبختك": the recipe itself (never the numbers shown: they are worked
+ * "أكلتها" under the calculator's result: the meal itself (never the numbers shown: they are worked
  * out again from approved ingredients, the owner's decision a), how much of the person's own
  * plate, and which meal of the day.
  */
-class CustomEatenRequest extends CustomRecipeRequest
+class CustomEatenRequest extends CalculatorRequest
 {
-    public function authorize(): bool
-    {
-        return $this->user() !== null;
-    }
-
     public function rules(): array
     {
         return parent::rules() + [

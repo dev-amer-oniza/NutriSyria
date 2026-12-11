@@ -67,5 +67,8 @@
         @case('scale')
             <path d="M5 20h14"/><path d="M12 4v16"/><path d="M5 8h14"/><path d="M5 8l-2.5 6a2.5 2.5 0 0 0 5 0Z"/><path d="M19 8l-2.5 6a2.5 2.5 0 0 0 5 0Z"/>
             @break
+        @case('camera')
+            <path d="M5 7h1.5a2 2 0 0 0 1.7-1l.6-1a2 2 0 0 1 1.7-1h3a2 2 0 0 1 1.7 1l.6 1a2 2 0 0 0 1.7 1H19a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="3.5"/>
+            @break
     @endswitch
 </svg>
