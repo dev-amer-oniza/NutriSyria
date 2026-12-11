@@ -1,0 +1,55 @@
+/* "اشتراك الحاسبة": pay on Sham Cash, then send the receipt (pages/subscribe). */
+@layer components {
+    .ns-sub { display: grid; gap: var(--space-6); max-width: 1040px; }
+
+    /* Subscribed, waiting, or rejected: one card, said first. */
+    .ns-sub-state { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); padding: var(--space-4) var(--space-5); border-radius: 22px; background: var(--surface-raised); border: 2px solid var(--line); }
+    .ns-sub-state > div { flex: 1 1 260px; display: grid; gap: var(--space-1); }
+    .ns-sub-state p { margin: 0; font-size: 1.0625rem; line-height: 1.75rem; }
+    .ns-sub-state__title { font-weight: 700; font-size: 1.1875rem !important; }
+    .ns-sub-state__icon { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; font-size: 1.375rem; font-weight: 700; }
+    .ns-sub-state--ok { border-color: var(--pine); }
+    .ns-sub-state--ok .ns-sub-state__icon { background: var(--pine); color: var(--on-pine); }
+    .ns-sub-state--ok .ns-sub-state__title { color: var(--pine); }
+    .ns-sub-state--wait { border-color: var(--wheat); }
+    .ns-sub-state--wait .ns-sub-state__icon { background: var(--wheat-soft); color: var(--wheat-ink); }
+    .ns-sub-state--no { border-color: var(--terracotta); }
+    .ns-sub-state--no .ns-sub-state__icon { background: var(--terracotta-soft); color: var(--terracotta-ink); }
+
+    /* The two steps side by side, one under the other on a phone. */
+    .ns-sub-pay { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5); align-items: start; }
+    @media (max-width: 760px) { .ns-sub-pay { grid-template-columns: minmax(0, 1fr); } }
+    .ns-sub-card { gap: var(--space-4); }
+    .ns-sub-card__lead { margin: 0; font-size: 1.0625rem; line-height: 1.75rem; }
+    .ns-sub-card__after { display: flex; align-items: flex-start; gap: var(--space-2); margin: 0; font-size: 1rem; line-height: 1.625rem; color: var(--ink-muted); }
+    .ns-sub-card__after .ns-icon { flex: none; margin-top: 4px; color: var(--pine); }
+    .ns-sub-card__save { justify-self: center; display: inline-flex; align-items: center; gap: var(--space-2); font-weight: 600; }
+
+    .ns-sub-qr { display: grid; justify-items: center; gap: var(--space-2); margin: 0; padding: var(--space-4); background: var(--surface-raised); border-radius: var(--radius-lg); }
+    .ns-sub-qr img { width: min(260px, 100%); height: auto; }
+    .ns-sub-qr figcaption { font-size: 0.9375rem; color: var(--ink-muted); }
+
+    .ns-sub-id { display: grid; gap: var(--space-2); }
+    .ns-sub-id__label { font-size: 1rem; font-weight: 600; }
+    .ns-sub-id__row { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2); padding-inline-start: var(--space-3); background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-md); }
+    .ns-sub-id__value { flex: 1; min-width: 0; overflow-wrap: anywhere; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.9375rem; line-height: 1.5rem; text-align: left; }
+    .ns-sub-id__row .ns-btn { flex: none; gap: var(--space-1); }
+    .ns-sub-id__row .ns-btn span { display: inline-flex; align-items: center; gap: var(--space-1); }
+
+    /* The receipt: one big target, with the picture or file name once chosen. */
+    .ns-sub-form { display: grid; gap: var(--space-3); }
+    .ns-sub-drop {
+        position: relative; display: flex; align-items: center; gap: var(--space-4); padding: var(--space-5); cursor: pointer;
+        background: var(--surface-raised); border: 2px dashed var(--pine); border-radius: var(--radius-lg); transition: background .15s, border-color .15s;
+    }
+    .ns-sub-drop:hover { background: var(--pine-soft); }
+    .ns-sub-drop:focus-within { box-shadow: var(--focus-ring); }
+    .ns-sub-drop.is-filled { border-style: solid; }
+    .ns-sub-drop__input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+    .ns-sub-drop__icon { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--pine); color: var(--on-pine); }
+    .ns-sub-drop__preview { flex: none; width: 72px; height: 72px; object-fit: cover; border-radius: var(--radius-sm); border: 1px solid var(--line); }
+    .ns-sub-drop__text { display: grid; gap: var(--space-1); min-width: 0; }
+    .ns-sub-drop__text strong { font-size: 1.125rem; color: var(--pine); overflow-wrap: anywhere; }
+    .ns-sub-drop__text span { font-size: 0.9375rem; color: var(--ink-muted); }
+    .ns-sub-form__send { justify-self: stretch; justify-content: center; }
+}

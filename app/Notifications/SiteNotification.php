@@ -4,6 +4,8 @@ namespace App\Notifications;
 
 use App\Auth\Access;
 use App\Models\ConsultationRequest;
+use App\Support\Site\SyrianDate;
+use Carbon\CarbonInterface;
 use Illuminate\Notifications\Notification;
 
 /**
@@ -75,6 +77,36 @@ class SiteNotification extends Notification
     {
         return new self('info', "ما قدرنا نضيف «{$asked}» هلّق",
             $note ?: 'شكراً إنك بعتلنا ياه. منضل نشتغل على مكوّنات أكتر.', route('site.calculator', absolute: false));
+    }
+
+    /** The admin activated the calculator subscription from the receipt (CalculatorSubscriptions). */
+    public static function subscriptionActivated(CarbonInterface $until): self
+    {
+        return new self('success', 'تفعّل اشتراكك بحاسبة الوجبات',
+            'حلّل وجباتك بلا حد لحد '.SyrianDate::date(self::local($until)).'.', route('site.calculator', absolute: false), 'subscription');
+    }
+
+    public static function subscriptionRejected(string $reason): self
+    {
+        return new self('warning', 'ما قدرنا نفعّل اشتراكك', $reason, route('site.calculator.subscribe', absolute: false), 'subscription');
+    }
+
+    /** config('site.calculator.remind_before_days') before the end (once a subscription). */
+    public static function subscriptionEndingSoon(CarbonInterface $until): self
+    {
+        return new self('info', 'اشتراكك بالحاسبة قرّب يخلص',
+            'بيخلص '.SyrianDate::date(self::local($until)).'. جدّده لتضل تحلّل وجباتك بلا حد.', route('site.calculator.subscribe', absolute: false), 'subscription');
+    }
+
+    public static function subscriptionEnded(): self
+    {
+        return new self('info', 'خلص اشتراكك بحاسبة الوجبات',
+            'جدّده بأي وقت، ووجبات المطاعم والمطبخ السوري المعتمدة بتضل مفتوحة إلك.', route('site.calculator.subscribe', absolute: false), 'subscription');
+    }
+
+    private static function local(CarbonInterface $date): CarbonInterface
+    {
+        return $date->copy()->setTimezone((string) config('site.daily.timezone'));
     }
 
     /** A week since the last weighing (Weighing::remindIfDue, once a week at most). */

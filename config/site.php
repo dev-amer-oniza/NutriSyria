@@ -21,6 +21,12 @@ return [
         'free_trials' => 5,
         'edits_per_trial' => 3,
         'price' => '3$',
+        // The subscription (CalculatorSubscriptions, the owner's decisions 2a 3a 5a): 30 days from
+        // the admin's activation, a reminder 3 days before the end, receipts kept a year.
+        'days' => 30,
+        'remind_before_days' => 3,
+        'receipt_keep_days' => 365,
+        'receipt_max_kb' => 10240,
     ],
 
     'daily' => [

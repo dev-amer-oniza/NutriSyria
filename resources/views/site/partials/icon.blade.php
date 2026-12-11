@@ -70,5 +70,20 @@
         @case('camera')
             <path d="M5 7h1.5a2 2 0 0 0 1.7-1l.6-1a2 2 0 0 1 1.7-1h3a2 2 0 0 1 1.7 1l.6 1a2 2 0 0 0 1.7 1H19a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="3.5"/>
             @break
+        @case('copy')
+            <rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>
+            @break
+        @case('upload')
+            <path d="M4 17v1a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-1"/><path d="M7 9l5-5 5 5M12 4v12"/>
+            @break
+        @case('download')
+            <path d="M4 17v1a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-1"/><path d="M7 11l5 5 5-5M12 4v12"/>
+            @break
+        @case('check')
+            <path d="M5 12.5l4.5 4.5L19 7.5"/>
+            @break
+        @case('clock')
+            <circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 2.5"/>
+            @break
     @endswitch
 </svg>

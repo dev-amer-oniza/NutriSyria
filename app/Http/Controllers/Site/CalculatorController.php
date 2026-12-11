@@ -11,6 +11,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Calculator\CalculatorRequest;
 use App\Http\Requests\Calculator\IngredientRequestForm;
 use App\Models\Product;
+use App\Services\Calculator\CalculatorSubscriptions;
 use App\Services\Calculator\CalculatorTrials;
 use App\Services\Calculator\IngredientRequests;
 use App\Services\Nutrition\Fit\MealSuggestions;
@@ -30,12 +31,13 @@ use Illuminate\Http\Request;
  */
 class CalculatorController extends Controller
 {
-    public function show(Request $request, MealCatalog $catalog, RecipeAnalysisService $analysis, KitchenIngredientCatalog $ingredients, CalculatorTrials $trials): View
+    public function show(Request $request, MealCatalog $catalog, RecipeAnalysisService $analysis, KitchenIngredientCatalog $ingredients, CalculatorTrials $trials, CalculatorSubscriptions $subscriptions): View
     {
         $dish = $request->integer('from') ?: null;
         $meal = $dish ? $catalog->find($dish) : null;
         $ours = $meal?->platform ? $this->recipeOf($meal, $analysis, $ingredients) : null;
         [$start, $applied] = $ours ? $this->applied($request, $ours, $ingredients) : [null, null];
+        $status = $request->user() ? $trials->status($request->user()) : null;
 
         return view('site.pages.calculator', [
             'dishes' => array_map(fn (MealFacts $m) => [
@@ -48,7 +50,9 @@ class CalculatorController extends Controller
             'recipe' => $start,
             'original' => $ours,
             'applied' => $applied,
-            'trials' => $request->user() ? $trials->status($request->user()) : null,
+            'trials' => $status,
+            // The paywall says "عم نراجعه" instead of asking again while a receipt waits.
+            'receiptWaiting' => $status !== null && ! $status->unlimited && $subscriptions->state($request->user())->pending(),
         ]);
     }
 

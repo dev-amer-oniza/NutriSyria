@@ -2,6 +2,7 @@
 
 namespace App\View\Composers;
 
+use App\Services\Calculator\CalculatorSubscriptions;
 use App\Services\Daily\Weighing;
 use App\Services\Site\SiteNotifications;
 use Illuminate\Http\Request;
@@ -14,14 +15,17 @@ class NotificationBellComposer
         private readonly Request $request,
         private readonly SiteNotifications $notifications,
         private readonly Weighing $weighing,
+        private readonly CalculatorSubscriptions $subscriptions,
     ) {}
 
     public function compose(View $view): void
     {
         $user = $this->request->user();
-        // The weekly "صار وقت توزن", added before the bell is read (checked once a day).
+        // The weekly "صار وقت توزن" and the calculator subscription's end, added before the bell
+        // is read (each checked once a day).
         if ($user) {
             $this->weighing->remindIfDue($user);
+            $this->subscriptions->remindIfDue($user);
         }
         $view->with('bell', $user ? $this->notifications->bell($user) : null);
     }
