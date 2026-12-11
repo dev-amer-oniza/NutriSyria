@@ -2,6 +2,8 @@
 
 namespace App\Data\Calculator;
 
+use Carbon\CarbonImmutable;
+
 /**
  * Where a person stands with the meal calculator's free trials, for the counter on the page and
  * in each analysis's answer.
@@ -9,7 +11,7 @@ namespace App\Data\Calculator;
 final readonly class TrialStatus
 {
     public function __construct(
-        /** Nutritionists and admins: no counter at all. */
+        /** Nutritionists, admins and subscribers: no counter at all. */
         public bool $unlimited,
         /** Trials not started yet. */
         public int $trialsLeft = 0,
@@ -17,6 +19,8 @@ final readonly class TrialStatus
         public ?int $trialId = null,
         /** Edits left in that trial. */
         public int $editsLeft = 0,
+        /** A subscriber's paid period ends then (unlimited until it does). */
+        public ?CarbonImmutable $subscribedUntil = null,
     ) {}
 
     /** Nothing more may be analysed: no trial left, and none open with an edit in it. */

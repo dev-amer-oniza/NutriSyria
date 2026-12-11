@@ -214,17 +214,31 @@
 
                 <p class="ns-mine-form__error" role="alert" x-show="error" x-text="error"></p>
 
-                {{-- The free trials, counted on the server (CalculatorTrials); none for nutritionists and admins. --}}
-                @if ($trials && ! $trials->unlimited)
-                    <p class="ns-calc-trials" x-show="!usedUp()" x-html="trialsText()" aria-live="polite"></p>
+                {{-- The free trials, counted on the server (CalculatorTrials); none for nutritionists, admins and subscribers. --}}
+                @if ($trials?->subscribedUntil)
+                    <p class="ns-calc-trials">مشترك بالحاسبة لحد <strong class="ns-num">{{ \App\Support\Site\SyrianDate::date($trials->subscribedUntil->setTimezone((string) config('site.daily.timezone'))) }}</strong> · <a class="ns-link" href="{{ route('site.calculator.subscribe') }}">اشتراكك</a></p>
+                @elseif ($trials && ! $trials->unlimited)
+                    <p class="ns-calc-trials" x-show="!usedUp()" x-cloak>
+                        <span x-html="trialsText()" aria-live="polite"></span>
+                        · <a class="ns-link" href="{{ route('site.calculator.subscribe') }}">اشترك وحلّل بلا حد</a>
+                    </p>
                     <div class="ns-calc-paywall" x-show="usedUp()" x-cloak role="status">
-                        <span class="ns-calc-paywall__icon">@include('site.partials.icon', ['name' => 'chart'])</span>
+                        <span class="ns-calc-paywall__icon">@include('site.partials.icon', ['name' => $receiptWaiting ? 'clock' : 'chart'])</span>
                         <div>
-                            <h2 class="ns-calc-paywall__title">خلصت تجاربك المجانية</h2>
-                            <p>استعملت تجاربك المجانية الـ<span class="ns-num">{{ config('site.calculator.free_trials') }}</span>. لتكمّل وتحسب كل وجباتك بلا حد، اشترك بـ<span class="ns-num">{{ config('site.calculator.price') }}</span> بالشهر.</p>
-                            <p class="ns-muted">الاشتراك جاية قريباً. لحد هداك، كل وجبات المطاعم والمطبخ السوري المعتمدة بتضل مفتوحة إلك ببلاش.</p>
+                            @if ($receiptWaiting)
+                                <h2 class="ns-calc-paywall__title">وصلنا إيصالك، وعم نراجعه</h2>
+                                <p>منفعّل اشتراكك خلال دقائق، وبيوصلك إشعار عالجرس. بعدها بتحلّل وجباتك بلا حد.</p>
+                            @else
+                                <h2 class="ns-calc-paywall__title">خلصت تجاربك المجانية</h2>
+                                <p>استعملت تجاربك المجانية الـ<span class="ns-num">{{ config('site.calculator.free_trials') }}</span>. لتكمّل وتحسب كل وجباتك بلا حد، اشترك بـ<span class="ns-num">{{ config('site.calculator.price') }}</span> بالشهر.</p>
+                                <p class="ns-muted">بتدفع بشام كاش وبترفع الإيصال، ومنفعّلك خلال دقائق.</p>
+                            @endif
                         </div>
-                        <a class="ns-btn ns-btn--secondary" href="{{ route('site.meals') }}">تصفّح الوجبات</a>
+                        @if ($receiptWaiting)
+                            <a class="ns-btn ns-btn--secondary" href="{{ route('site.meals') }}">تصفّح الوجبات</a>
+                        @else
+                            <a class="ns-btn ns-btn--primary" href="{{ route('site.calculator.subscribe') }}">اشترك بـ{{ config('site.calculator.price') }} بالشهر</a>
+                        @endif
                     </div>
                 @endif
 

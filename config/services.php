@@ -47,6 +47,14 @@ return [
         'url' => env('FDC_API_URL', 'https://api.nal.usda.gov/fdc/v1'),
     ],
 
+    /* Pushes to the admin's phone (App\Services\Notifications\Ntfy): a long random topic, and a
+       token for a protected server. In .env only; no topic, no push. */
+    'ntfy' => [
+        'url' => env('NTFY_URL', 'https://ntfy.sh'),
+        'topic' => env('NTFY_TOPIC'),
+        'token' => env('NTFY_TOKEN'),
+    ],
+
     /* "Continue with Google" on the public site (Laravel Socialite). Values live in .env only. */
     'google' => [
         'client_id' => env('GOOGLE_CLIENT_ID'),

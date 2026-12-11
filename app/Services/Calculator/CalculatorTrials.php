@@ -16,20 +16,23 @@ use Illuminate\Support\Facades\DB;
  * endless: at most free_trials × (1 + edits_per_trial) analyses in all.
  *
  * The page names the trial its last analysis went to; an analysis naming an open trial is an
- * edit of it, anything else starts a new trial. Nutritionists and admins have no limit.
+ * edit of it, anything else starts a new trial. Nutritionists, admins and subscribers
+ * (CalculatorSubscriptions) have no limit.
  */
 class CalculatorTrials
 {
+    public function __construct(private readonly CalculatorSubscriptions $subscriptions) {}
+
     public function unlimited(User $user): bool
     {
-        return $user->isSuperAdmin() || $user->allows(Access::CONSULTATIONS_PROVIDE);
+        return $this->staff($user) || $this->subscriptions->activeUntil($user) !== null;
     }
 
-    /** Before any analysis on the page: how many trials are left (one query). */
+    /** Before any analysis on the page: how many trials are left, or until when they are subscribed. */
     public function status(User $user): TrialStatus
     {
-        if ($this->unlimited($user)) {
-            return new TrialStatus(unlimited: true);
+        if (($free = $this->free($user)) !== null) {
+            return $free;
         }
 
         return new TrialStatus(unlimited: false, trialsLeft: $this->left($this->started($user)));
@@ -42,8 +45,8 @@ class CalculatorTrials
      */
     public function spend(User $user, ?int $trialId): TrialStatus
     {
-        if ($this->unlimited($user)) {
-            return new TrialStatus(unlimited: true);
+        if (($free = $this->free($user)) !== null) {
+            return $free;
         }
 
         $max = 1 + $this->edits();
@@ -78,6 +81,23 @@ class CalculatorTrials
     {
         return $this->unlimited($user) || ($trialId !== null
             && CalculatorTrial::query()->whereKey($trialId)->where('user_id', $user->getKey())->exists());
+    }
+
+    /** No counting at all: staff, or a subscriber with the end of their period. */
+    private function free(User $user): ?TrialStatus
+    {
+        if ($this->staff($user)) {
+            return new TrialStatus(unlimited: true);
+        }
+        $until = $this->subscriptions->activeUntil($user);
+
+        return $until !== null ? new TrialStatus(unlimited: true, subscribedUntil: $until) : null;
+    }
+
+    /** Nutritionists (free, the owner's decision 2a) and admins. */
+    private function staff(User $user): bool
+    {
+        return $user->isSuperAdmin() || $user->allows(Access::CONSULTATIONS_PROVIDE);
     }
 
     private function started(User $user): int

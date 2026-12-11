@@ -336,6 +336,70 @@ function shrinkImage(file, max, quality) {
     });
 }
 
+/** "انسخ": a value copied in one tap (the payment account ID), with a short "انتسخ". */
+Alpine.data('copyText', (value) => ({
+    copied: false,
+    async copy() {
+        try {
+            await navigator.clipboard.writeText(value);
+        } catch {
+            // Older browsers: select the shown text so a long-press copies it.
+            const range = document.createRange();
+            range.selectNodeContents(this.$root.querySelector('code'));
+            window.getSelection().removeAllRanges();
+            window.getSelection().addRange(range);
+            document.execCommand('copy');
+        }
+        this.copied = true;
+        setTimeout(() => { this.copied = false; }, 2500);
+    },
+}));
+
+/**
+ * The subscription receipt: a photo is shrunk in the browser (1600px WebP, still readable) before
+ * it is sent, so a phone photo fits any server's upload limit; a PDF goes as it is. The form then
+ * posts normally, and works the same without this script.
+ */
+Alpine.data('receiptForm', () => ({
+    name: '',
+    preview: null,
+    busy: false,
+    error: '',
+
+    async pick(event) {
+        const file = event.target.files[0];
+        this.error = '';
+        this.preview = null;
+        this.name = file ? file.name : '';
+        if (!file || !file.type.startsWith('image/')) return;
+
+        this.busy = true;
+        try {
+            const url = await shrinkImage(file, 1600, 0.85);
+            const blob = await (await fetch(url)).blob();
+            const smaller = new File([blob], file.name.replace(/\.[^.]+$/, '') + '.webp', { type: 'image/webp' });
+            if (smaller.size < file.size) {
+                const files = new DataTransfer();
+                files.items.add(smaller);
+                this.$refs.file.files = files.files;
+            }
+            this.preview = url;
+        } catch {
+            // An image the browser cannot open is sent as it is; the server checks it.
+        } finally {
+            this.busy = false;
+        }
+    },
+
+    submit(event) {
+        if (this.busy) {
+            event.preventDefault();
+            return;
+        }
+        this.busy = true;
+    },
+}));
+
 Alpine.data('customRecipe', (config) => ({
     ingredients: [],
     byId: {},

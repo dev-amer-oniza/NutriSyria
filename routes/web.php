@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ReceiptController;
 use App\Http\Controllers\Site\Account\ConsultationController;
 use App\Http\Controllers\Site\Account\CriteriaController;
 use App\Http\Controllers\Site\Account\DailyController;
@@ -20,6 +21,7 @@ use App\Http\Controllers\Site\NutritionistController;
 use App\Http\Controllers\Site\PartnersController;
 use App\Http\Controllers\Site\RestaurantController;
 use App\Http\Controllers\Site\SourcesController;
+use App\Http\Controllers\Site\SubscriptionController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -131,6 +133,10 @@ Route::name('site.')->group(function () {
             ->middleware('throttle:recipe-analyze')->name('calculator.analyze');
         Route::post('/calculator/ingredient-request', [CalculatorController::class, 'requestIngredient'])
             ->middleware('throttle:auth-forms')->name('calculator.request');
+        // "اشتراك الحاسبة": how to pay on Sham Cash, and the receipt (CalculatorSubscriptions).
+        Route::get('/calculator/subscribe', [SubscriptionController::class, 'show'])->name('calculator.subscribe');
+        Route::post('/calculator/subscribe', [SubscriptionController::class, 'store'])
+            ->middleware('throttle:auth-forms')->name('calculator.subscribe.store');
 
         // Everything that changes the profile or criteria is locked while a nutritionist is linked.
         Route::middleware('profile.unlocked')->group(function () {
@@ -163,6 +169,10 @@ Route::name('site.')->group(function () {
             ->whereNumber('consultation')->name('consultations.end');
     });
 });
+
+// A calculator receipt, for the admin only (private file; 404 for anyone else).
+Route::get('/admin-files/receipts/{subscription}', [ReceiptController::class, 'show'])
+    ->middleware(['web', 'auth'])->whereNumber('subscription')->name('receipts.show');
 
 Route::get('/admin/import-templates/{type}', function (string $type) {
     $templates = [
