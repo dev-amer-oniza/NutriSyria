@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Data\Nutrition\CustomRecipeResult;
 use App\Data\Nutrition\RecipeDraft;
 use App\Data\Nutrition\RecipeLine;
 use App\Exceptions\RecipeRejected;
@@ -38,18 +39,18 @@ class CustomRecipeAnalyzerTest extends TestCase
 
     public function test_our_own_recipe_gives_our_own_numbers(): void
     {
-        $result = $this->analyzer()->analyze($this->dish->id, $this->draft([[$this->lentils, 280, false], [$this->oil, 20, true]], after: 240), null);
+        $result = $this->analyzer()->analyze($this->draft([[$this->lentils, 280, false], [$this->oil, 20, true]], after: 240), null, $this->dish->id);
 
         $this->assertEqualsWithDelta($result->original->amount('energy_kcal'), $result->meal->amount('energy_kcal'), 0.01);
         $this->assertEqualsWithDelta(120, $result->meal->servingGrams, 0.01);
-        $this->assertFalse($result->weightEstimated);
+        $this->assertTrue($result->weighed());
         $this->assertSame(['عدس', 'زيت زيتون'], $result->meal->ingredients);
     }
 
     public function test_their_changes_change_the_numbers(): void
     {
         // Half the oil, three servings.
-        $result = $this->analyzer()->analyze($this->dish->id, $this->draft([[$this->lentils, 280, false], [$this->oil, 10, true]], servings: 3, after: 230), null);
+        $result = $this->analyzer()->analyze($this->draft([[$this->lentils, 280, false], [$this->oil, 10, true]], servings: 3, after: 230), null, $this->dish->id);
 
         // (280 × 1.16 + 10 × 8.84) / 3 servings
         $this->assertEqualsWithDelta((280 * 1.16 + 10 * 8.84) / 3, $result->meal->amount('energy_kcal'), 0.01);
@@ -59,17 +60,39 @@ class CustomRecipeAnalyzerTest extends TestCase
     public function test_an_unweighed_dish_loses_what_ours_loses_in_cooking(): void
     {
         // Ours: (240 - 20) / 280 of the cooked part stays. Theirs: 560 g cooked, 20 g on top.
-        $result = $this->analyzer()->analyze($this->dish->id, $this->draft([[$this->lentils, 560, false], [$this->oil, 20, true]]), null);
+        $result = $this->analyzer()->analyze($this->draft([[$this->lentils, 560, false], [$this->oil, 20, true]]), null, $this->dish->id);
 
-        $this->assertTrue($result->weightEstimated);
+        $this->assertSame(CustomRecipeResult::FROM_OURS, $result->weightBasis);
         $this->assertEqualsWithDelta(560 * 220 / 280 + 20, $result->weightAfterCookingG, 0.1);
+    }
+
+    public function test_a_blank_meal_shares_out_its_ingredients_own_weight(): void
+    {
+        // Not weighed and from no dish of ours (the owner's decision 3a): 300 g of ingredients, 2 servings of 150 g.
+        $result = $this->analyzer()->analyze($this->draft([[$this->lentils, 280, false], [$this->oil, 20, true]]), null, name: 'صحن عدس');
+
+        $this->assertNull($result->original);
+        $this->assertSame(CustomRecipeResult::FROM_INGREDIENTS, $result->weightBasis);
+        $this->assertEqualsWithDelta(300, $result->weightAfterCookingG, 0.01);
+        $this->assertEqualsWithDelta(150, $result->meal->servingGrams, 0.01);
+        $this->assertEqualsWithDelta((280 * 1.16 + 20 * 8.84) / 2, $result->meal->amount('energy_kcal'), 0.01);
+        $this->assertSame('صحن عدس', $result->meal->name);
+        $this->assertSame(0, $result->meal->id, 'no product: nothing links to it or logs it as one');
+        $this->assertTrue($result->meal->recipeOpen(), 'their own recipe: every change may be suggested');
+    }
+
+    public function test_a_blank_meal_without_a_name_is_called_mine(): void
+    {
+        $result = $this->analyzer()->analyze($this->draft([[$this->lentils, 100, false]]), null);
+
+        $this->assertSame(CustomRecipeAnalyzer::UNNAMED, $result->meal->name);
     }
 
     public function test_only_approved_ingredients_and_kitchen_dishes(): void
     {
         $pending = $this->record('سمنة', ['fat_g' => 99], status: 'pending_review');
         try {
-            $this->analyzer()->analyze($this->dish->id, $this->draft([[$pending, 20, false]]), null);
+            $this->analyzer()->analyze($this->draft([[$pending, 20, false]]), null, $this->dish->id);
             $this->fail('A pending record was analysed.');
         } catch (RecipeRejected $e) {
             $this->assertStringContainsString('غير متوفرة في قاعدتنا المعتمدة', $e->getMessage());
@@ -77,16 +100,16 @@ class CustomRecipeAnalyzerTest extends TestCase
 
         $restaurant = $this->kitchenDish([[$this->lentils, 100, false]], servings: 1, after: 100, brand: Brand::create(['name' => 'مطعم']));
         $this->expectException(RecipeRejected::class);
-        $this->analyzer()->analyze($restaurant->id, $this->draft([[$this->lentils, 100, false]]), null);
+        $this->analyzer()->analyze($this->draft([[$this->lentils, 100, false]]), null, $restaurant->id);
     }
 
     public function test_nothing_is_written(): void
     {
-        $this->analyzer()->analyze($this->dish->id, $this->draft([[$this->lentils, 280, false]]), null); // warm the caches
+        $this->analyzer()->analyze($this->draft([[$this->lentils, 280, false]]), null, $this->dish->id); // warm the caches
         $before = [DB::table('food_nutrient_values')->count(), DB::table('product_recipe_ingredients')->count(), DB::table('product_recipes')->max('updated_at')];
 
         DB::enableQueryLog();
-        $this->analyzer()->analyze($this->dish->id, $this->draft([[$this->lentils, 300, false], [$this->oil, 5, true]], after: 260), null);
+        $this->analyzer()->analyze($this->draft([[$this->lentils, 300, false], [$this->oil, 5, true]], after: 260), null, $this->dish->id);
         $writes = array_filter(DB::getQueryLog(), fn ($q) => ! str_starts_with(strtolower(ltrim($q['query'])), 'select'));
 
         $this->assertSame([], array_values($writes));

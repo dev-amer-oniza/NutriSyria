@@ -33,7 +33,7 @@
             </div>
 
             <form class="ns-form ns-sheet__form" method="post"
-                  action="{{ $custom ? route('site.daily.custom', $meal->id) : route('site.daily.store', $meal->id) }}"
+                  action="{{ $custom ? route('site.daily.custom') : route('site.daily.store', $meal->id) }}"
                   @if ($custom) @submit.prevent="logEaten($el)" @endif>
                 @csrf
                 <fieldset class="ns-field">

@@ -1,0 +1,254 @@
+@extends('site.layouts.app')
+
+@section('title', 'حاسبة الوجبات')
+
+@section('content')
+    @php
+        $signedIn = auth()->check();
+        $limits = \App\Http\Requests\Calculator\CalculatorRequest::class;
+    @endphp
+    <section class="ns-section">
+        <div class="ns-wrap ns-mine-page ns-calc"
+             x-data="customRecipe(@js([
+                 'start' => $from ? 'dish' : null,
+                 'recipe' => $recipe,
+                 'original' => $original,
+                 'applied' => $applied,
+                 'from' => $from?->id,
+                 'ingredientsUrl' => route('site.calculator.ingredients'),
+                 'analyzeUrl' => route('site.calculator.analyze'),
+                 'requestUrl' => route('site.calculator.request'),
+                 'storageKey' => 'ns.calculator.'.($from?->id ?? 'blank'),
+                 'ourPhoto' => $from?->image,
+                 'maxLines' => $limits::MAX_LINES,
+                 'signedIn' => $signedIn,
+                 'loginUrl' => route('site.login'),
+                 'trials' => $trials?->toArray(),
+                 'freeTrials' => (int) config('site.calculator.free_trials'),
+                 'editsPerTrial' => (int) config('site.calculator.edits_per_trial'),
+             ]))">
+            @if ($from)
+                @include('site.partials.back', ['href' => route('site.meals.show', $from->id), 'label' => $from->name])
+            @endif
+
+            <header class="ns-mine-page__head">
+                <p class="ns-eyebrow">حاسبة الوجبات</p>
+                <h1 class="t-title">احسب قيم وجبتك</h1>
+                <p class="t-lead ns-muted">ركّب وجبتك من مكوّناتها، ونقلّك سعراتها وكل عنصر فيها ومن وين جاي كل رقم، وكم بتناسبك.</p>
+            </header>
+
+            {{-- 1. "ابدأ من…": a blank meal, or one of the kitchen's dishes opened with our recipe. --}}
+            <section class="ns-calc-start" aria-labelledby="calc-start" x-show="!start" x-cloak>
+                <h2 class="ns-mine-block__title" id="calc-start">ابدأ من…</h2>
+                <div class="ns-calc-start__choices">
+                    <button type="button" class="ns-calc-choice" @click="startBlank()">
+                        <span class="ns-calc-choice__icon">@include('site.partials.icon', ['name' => 'plus'])</span>
+                        <span class="ns-calc-choice__body">
+                            <strong>وجبة فاضية</strong>
+                            <span>ركّبها من الصفر، مكوّن مكوّن.</span>
+                        </span>
+                    </button>
+                    <button type="button" class="ns-calc-choice" @click="picking = true" :aria-expanded="picking">
+                        <span class="ns-calc-choice__icon">@include('site.partials.icon', ['name' => 'pot'])</span>
+                        <span class="ns-calc-choice__body">
+                            <strong>أكلة من المطبخ السوري</strong>
+                            <span>ابدأ من وصفتنا وعدّلها متل ما بتطبخها.</span>
+                        </span>
+                    </button>
+                </div>
+
+                <div class="ns-calc-dishes" x-show="picking" x-cloak x-data="{ q: '' }">
+                    <label class="ns-field__label" for="calc-dish-search">أي أكلة؟</label>
+                    <input class="ns-input" id="calc-dish-search" type="search" x-model="q" placeholder="ابحث: مجدرة، فتة، شوربة عدس…" autocomplete="off">
+                    <ul class="ns-calc-dishes__list">
+                        @foreach ($dishes as $dish)
+                            <li x-show="matchesDish(@js($dish['name']), q)">
+                                <a class="ns-calc-dish" href="{{ $dish['url'] }}">
+                                    @if ($dish['image'])
+                                        <img src="{{ $dish['image'] }}" alt="" loading="lazy">
+                                    @else
+                                        <span class="ns-calc-dish__mark">@include('site.partials.icon', ['name' => 'pot'])</span>
+                                    @endif
+                                    <span>{{ $dish['name'] }}</span>
+                                </a>
+                            </li>
+                        @endforeach
+                    </ul>
+                    @if ($dishes === [])
+                        <p class="ns-field__hint">ما في أكلات معتمدة بالمطبخ السوري بعد.</p>
+                    @endif
+                </div>
+            </section>
+
+            <form class="ns-mine-form" @submit.prevent="analyze" novalidate x-show="start" x-cloak>
+                @csrf
+                {{-- Where it started, and the way back to the choice. --}}
+                <div class="ns-calc-started">
+                    <span class="ns-calc-started__icon">@include('site.partials.icon', ['name' => $from ? 'pot' : 'plus'])</span>
+                    <p><span class="ns-muted">بدأت من:</span> <strong>{{ $from ? $from->name.' (وصفتنا)' : 'وجبة فاضية' }}</strong></p>
+                    <button type="button" class="ns-btn ns-btn--secondary ns-btn--sm" @click="restart()">غيّر</button>
+                </div>
+
+                <div class="ns-applied" role="status" x-show="applied" x-cloak>
+                    <span>✓ طبّقنا الاقتراح: <strong x-text="applied"></strong>. عدّل ما بدك واحسب.</span>
+                    <button type="button" class="ns-link" @click="reset()">ارجع لوصفتنا</button>
+                </div>
+
+                <section class="ns-mine-block" aria-labelledby="calc-name">
+                    <h2 class="ns-mine-block__title" id="calc-name"><span class="ns-num">1</span> وجبتك</h2>
+                    <div class="ns-calc-meal">
+                        {{-- Its photo: shown on this device only, never sent to us (nothing is stored until "وجباتي"). --}}
+                        <div class="ns-calc-photo">
+                            <input class="ns-sr" id="calc-photo" type="file" accept="image/*" x-ref="photoInput" @change="pickPhoto($event)">
+                            <template x-if="photo || ourPhoto">
+                                <img class="ns-calc-photo__img" :src="photo || ourPhoto" :alt="name || 'صورة الوجبة'">
+                            </template>
+                            <label class="ns-calc-photo__add" for="calc-photo" x-show="!photo && !ourPhoto">
+                                @include('site.partials.icon', ['name' => 'camera'])
+                                <span>أضف صورة</span>
+                            </label>
+                            <div class="ns-calc-photo__actions" x-show="photo || ourPhoto">
+                                <label class="ns-btn ns-btn--secondary ns-btn--sm" for="calc-photo">غيّر الصورة</label>
+                                <button type="button" class="ns-calc-photo__remove" x-show="photo" @click="removePhoto()">احذفها</button>
+                            </div>
+                        </div>
+                        <div class="ns-field ns-calc-meal__name">
+                            <label class="ns-field__label" for="calc-name-input">اسمها</label>
+                            <input class="ns-input" id="calc-name-input" type="text" x-model="name" maxlength="{{ $limits::MAX_NAME }}"
+                                   placeholder="مثلاً: صحن دجاج مع رز">
+                            <p class="ns-field__hint">الصورة اختيارية وللعرض بس: بتضل على جهازك وما بتنبعتلنا، والقيم منحسبها من المكوّنات.</p>
+                            <p class="ns-field__error" role="alert" x-show="photoError" x-text="photoError"></p>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="ns-mine-block" aria-labelledby="calc-ingredients">
+                    <div class="ns-mine-block__head">
+                        <h2 class="ns-mine-block__title" id="calc-ingredients"><span class="ns-num">2</span> المكوّنات</h2>
+                        <p class="ns-mine-block__meta" x-text="lines.length + ' مكوّن · ' + totalText()"></p>
+                    </div>
+                    <p class="ns-field__hint" x-show="loading">نحضّر قائمة المكوّنات…</p>
+
+                    <ol class="ns-mine-lines">
+                        <template x-for="(line, i) in lines" :key="line.key">
+                            <li class="ns-mine-line">
+                                <div class="ns-mine-line__food">
+                                    <label class="ns-field__label" :for="'food-' + line.key">المكوّن</label>
+                                    <input class="ns-input" type="text" autocomplete="off" :id="'food-' + line.key"
+                                           :value="line.open ? line.query : label(line.record_id)"
+                                           @focus="openSearch(line)" @input="line.query = $event.target.value; line.open = true"
+                                           @keydown.escape="line.open = false" @blur="closeLater(line)"
+                                           placeholder="ابحث: عدس، زيت زيتون…">
+                                    {{-- Only the open line renders its results. --}}
+                                    <template x-if="line.open">
+                                        <ul class="ns-mine-results" role="listbox">
+                                            <template x-for="option in matches(line.query)" :key="option.id">
+                                                <li role="option" @mousedown.prevent="choose(line, option)">
+                                                    <strong x-text="option.name"></strong>
+                                                    <span x-text="(option.form ? option.form + ' · ' : '') + option.source"></span>
+                                                </li>
+                                            </template>
+                                            <li class="ns-mine-results__none" x-show="matches(line.query).length === 0">ما لقينا «<span x-text="line.query"></span>».</li>
+                                            <li class="ns-mine-results__ask" @mousedown.prevent="askFor(line.query)">ما لقيت المكوّن؟ اطلب إضافته</li>
+                                        </ul>
+                                    </template>
+                                </div>
+
+                                <div class="ns-mine-line__amount">
+                                    <label class="ns-field__label" :for="'amount-' + line.key">الكمية</label>
+                                    <input class="ns-input" type="number" inputmode="decimal" min="0" step="any" dir="ltr" :id="'amount-' + line.key" x-model.number="line.amount">
+                                </div>
+
+                                <div class="ns-mine-line__unit">
+                                    <label class="ns-field__label" :for="'unit-' + line.key">الوحدة</label>
+                                    <select class="ns-input" :id="'unit-' + line.key" x-model.number="line.unit_id" @change="presetSize(line)">
+                                        <template x-for="unit in unitsOf(line)" :key="unit.id">
+                                            <option :value="unit.id" x-text="unit.name" :selected="unit.id === line.unit_id"></option>
+                                        </template>
+                                    </select>
+                                </div>
+
+                                <div class="ns-mine-line__size" x-show="choicesOf(line).length">
+                                    <label class="ns-field__label" :for="'size-' + line.key">حجم الحصة</label>
+                                    <select class="ns-input" :id="'size-' + line.key" x-model.number="line.portion_id">
+                                        <option :value="null">اختر الحجم</option>
+                                        <template x-for="choice in choicesOf(line)" :key="choice.id">
+                                            <option :value="choice.id" x-text="choice.label" :selected="choice.id === line.portion_id"></option>
+                                        </template>
+                                    </select>
+                                </div>
+
+                                <div class="ns-mine-line__foot">
+                                    <label class="ns-mine-line__after">
+                                        <input type="checkbox" x-model="line.after">
+                                        <span>بينضاف بعد الطبخ <small>(متل زيت على الوجه أو بقدونس للتزيين)</small></span>
+                                    </label>
+                                    <p class="ns-mine-line__grams" x-text="gramsText(line)"></p>
+                                    <button type="button" class="ns-mine-line__remove" @click="remove(i)" :aria-label="'احذف ' + label(line.record_id)">احذف</button>
+                                </div>
+                            </li>
+                        </template>
+                    </ol>
+
+                    <div class="ns-calc-add">
+                        <button type="button" class="ns-btn ns-btn--secondary ns-mine-add" @click="add()" :disabled="lines.length >= maxLines">+ أضف مكوّناً</button>
+                        <button type="button" class="ns-link" @click="askFor('')">ما لقيت المكوّن؟ اطلب إضافته</button>
+                    </div>
+                </section>
+
+                <section class="ns-mine-block" aria-labelledby="calc-servings">
+                    <h2 class="ns-mine-block__title" id="calc-servings"><span class="ns-num">3</span> الحصص والوزن</h2>
+                    <div class="ns-form__cols ns-mine-form__totals">
+                        <div class="ns-field">
+                            <label class="ns-field__label" for="servings">كم حصة بتطلع؟</label>
+                            <input class="ns-input" id="servings" type="number" min="0.5" max="50" step="any" inputmode="decimal" dir="ltr" x-model.number="servings">
+                        </div>
+                        <div class="ns-field">
+                            <label class="ns-field__label" for="weight-after">وزنها بعد الطبخ (غ)، اختياري</label>
+                            <input class="ns-input" id="weight-after" type="number" min="1" inputmode="decimal" dir="ltr" x-model.number="weightAfter" placeholder="إذا وزنت الطبخة">
+                        </div>
+                    </div>
+                    {{-- Said before the analysis, not after: what the servings will weigh without a cooked weight. --}}
+                    <p class="ns-calc-weight" x-show="!weightAfter" x-html="weightNote()"></p>
+                </section>
+
+                <p class="ns-mine-form__error" role="alert" x-show="error" x-text="error"></p>
+
+                {{-- The free trials, counted on the server (CalculatorTrials); none for nutritionists and admins. --}}
+                @if ($trials && ! $trials->unlimited)
+                    <p class="ns-calc-trials" x-show="!usedUp()" x-html="trialsText()" aria-live="polite"></p>
+                    <div class="ns-calc-paywall" x-show="usedUp()" x-cloak role="status">
+                        <span class="ns-calc-paywall__icon">@include('site.partials.icon', ['name' => 'chart'])</span>
+                        <div>
+                            <h2 class="ns-calc-paywall__title">خلصت تجاربك المجانية</h2>
+                            <p>استعملت تجاربك المجانية الـ<span class="ns-num">{{ config('site.calculator.free_trials') }}</span>. لتكمّل وتحسب كل وجباتك بلا حد، اشترك بـ<span class="ns-num">{{ config('site.calculator.price') }}</span> بالشهر.</p>
+                            <p class="ns-muted">الاشتراك جاية قريباً. لحد هداك، كل وجبات المطاعم والمطبخ السوري المعتمدة بتضل مفتوحة إلك ببلاش.</p>
+                        </div>
+                        <a class="ns-btn ns-btn--secondary" href="{{ route('site.meals') }}">تصفّح الوجبات</a>
+                    </div>
+                @endif
+
+                <div class="ns-mine-actions" @if ($trials) x-show="!usedUp()" @endif>
+                    @if ($signedIn)
+                        <button type="submit" class="ns-btn ns-btn--primary" :disabled="busy || loading">
+                            <span x-show="!busy">احسب قيم وجبتي</span><span x-show="busy">عم نحسب…</span>
+                        </button>
+                    @else
+                        <a class="ns-btn ns-btn--primary" href="{{ route('site.login') }}">سجّل دخولك لتحسب وجبتك</a>
+                        <a class="ns-btn ns-btn--ghost" href="{{ route('site.register') }}">ما عندك حساب؟</a>
+                    @endif
+                </div>
+            </form>
+
+            {{-- Their photo above their result (the result itself comes from the server, which never sees it). --}}
+            <figure class="ns-calc-photo-result" x-show="resultHtml && (photo || ourPhoto)" x-cloak>
+                <img :src="photo || ourPhoto" :alt="name || 'صورة الوجبة'">
+            </figure>
+            <div class="ns-mine-page__result" x-ref="result" x-html="resultHtml" aria-live="polite"></div>
+
+            @if ($signedIn)
+                @include('site.components.calculator.request-sheet')
+            @endif
+        </div>
+    </section>
+@endsection

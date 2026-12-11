@@ -1,0 +1,166 @@
+/* "حاسبة الوجبات": a meal of one's own, blank or from a kitchen dish (pages/calculator). */
+@layer components {
+    /* The way in from a kitchen dish's page: one line and one clear button. */
+    .ns-cook { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) var(--space-4); background: var(--pine-soft); border-radius: var(--radius-lg); }
+    .ns-cook__text { margin: 0; font-size: 1.0625rem; line-height: 1.625rem; font-weight: 600; color: var(--pine); }
+    .ns-cook__go { flex: none; gap: var(--space-2); }
+    @media (max-width: 640px) { .ns-cook__go { width: 100%; justify-content: center; } }
+
+    /* "ابدأ من…": two big choices, then the kitchen's dishes to pick from. */
+    .ns-calc-start { display: grid; gap: var(--space-4); }
+    .ns-calc-start__choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+    @media (max-width: 640px) { .ns-calc-start__choices { grid-template-columns: minmax(0, 1fr); } }
+    .ns-calc-choice {
+        display: flex; align-items: center; gap: var(--space-4); padding: var(--space-5); text-align: start; font: inherit; color: var(--ink); cursor: pointer;
+        background: var(--surface-raised); border: 2px solid var(--line); border-radius: 22px; box-shadow: var(--shadow-sm);
+        transition: border-color .15s var(--ease-out), box-shadow .15s var(--ease-out), transform .15s var(--ease-out);
+    }
+    .ns-calc-choice:hover { border-color: var(--pine); box-shadow: var(--shadow-md); }
+    .ns-calc-choice:active { transform: translateY(1px); }
+    .ns-calc-choice:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+    .ns-calc-choice[aria-expanded="true"] { border-color: var(--pine); background: var(--pine-soft); }
+    .ns-calc-choice__icon { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--pine); color: var(--on-pine); }
+    .ns-calc-choice__icon .ns-icon { width: 28px; height: 28px; }
+    .ns-calc-choice__body { display: grid; gap: var(--space-1); }
+    .ns-calc-choice__body strong { font-size: 1.25rem; line-height: 1.75rem; color: var(--pine); }
+    .ns-calc-choice__body span { font-size: 1rem; line-height: 1.5rem; color: var(--ink-muted); }
+
+    .ns-calc-dishes { display: grid; gap: var(--space-2); padding: var(--space-5); background: var(--sand); border-radius: 22px; }
+    .ns-calc-dishes__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: var(--space-3); margin: var(--space-2) 0 0; padding: 0; list-style: none; }
+    .ns-calc-dish {
+        display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2); padding-inline-end: var(--space-3); text-decoration: none; color: var(--ink); font-weight: 600;
+        background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-md); transition: border-color .15s, box-shadow .15s;
+    }
+    .ns-calc-dish:hover { border-color: var(--pine); box-shadow: var(--shadow-sm); }
+    .ns-calc-dish img, .ns-calc-dish__mark { flex: none; width: 48px; height: 48px; border-radius: var(--radius-sm); object-fit: cover; }
+    .ns-calc-dish__mark { display: grid; place-items: center; background: var(--pine-soft); color: var(--pine); }
+
+    /* Where it started, with the way back. */
+    .ns-calc-started { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-lg); }
+    .ns-calc-started p { flex: 1; margin: 0; font-size: 1.0625rem; }
+    .ns-calc-started__icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--pine-soft); color: var(--pine); }
+
+    /* The meal: its photo (this device only) beside its name. */
+    .ns-calc-meal { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: var(--space-4); align-items: start; }
+    /* A phone: a small square beside the name, never the whole screen. */
+    @media (max-width: 640px) {
+        .ns-calc-meal { grid-template-columns: 104px minmax(0, 1fr); gap: var(--space-3); }
+        .ns-calc-photo__img, .ns-calc-photo__add { aspect-ratio: 1; border-radius: var(--radius-md); }
+        .ns-calc-photo__add { font-size: 0.875rem; }
+        .ns-calc-photo__add .ns-icon { width: 26px; height: 26px; }
+        .ns-calc-photo__actions { flex-direction: column; align-items: stretch; gap: var(--space-1); }
+        .ns-calc-photo__actions .ns-btn { justify-content: center; padding-inline: var(--space-2); font-size: 0.875rem; }
+        .ns-calc-photo__remove { text-align: center; font-size: 0.875rem; }
+    }
+    .ns-calc-photo { display: grid; gap: var(--space-2); }
+    .ns-calc-photo__img, .ns-calc-photo__add { width: 100%; aspect-ratio: 4 / 3; border-radius: var(--radius-lg); }
+    .ns-calc-photo__img { display: block; object-fit: cover; background: var(--surface-raised); }
+    .ns-calc-photo__add {
+        display: grid; place-content: center; justify-items: center; gap: var(--space-1); cursor: pointer;
+        color: var(--pine); font-weight: 700; background: var(--surface-raised); border: 2px dashed var(--line-strong); transition: border-color .15s, background .15s;
+    }
+    .ns-calc-photo__add:hover { border-color: var(--pine); background: var(--pine-soft); }
+    .ns-calc-photo__add .ns-icon { width: 32px; height: 32px; }
+    .ns-calc-photo__actions { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+    .ns-calc-photo__actions .ns-btn { cursor: pointer; }
+    .ns-calc-photo__remove { border: 0; background: none; padding: 0; font: inherit; font-size: 0.9375rem; color: var(--terracotta-ink); text-decoration: underline; cursor: pointer; }
+    .ns-calc-photo:focus-within .ns-calc-photo__add { box-shadow: var(--focus-ring); }
+    .ns-calc-meal__name { margin: 0; }
+    .ns-calc-photo-result { margin: 0; }
+    .ns-calc-photo-result img { display: block; width: 100%; max-height: 360px; object-fit: cover; border-radius: 22px; box-shadow: var(--shadow-sm); }
+
+    .ns-calc-add { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+    .ns-calc-add .ns-link { border: 0; background: none; font: inherit; font-size: 1rem; cursor: pointer; padding: 0; }
+
+    /* The cooked weight, said plainly before and after analysing. */
+    .ns-calc-weight { margin: 0; padding: var(--space-3) var(--space-4); font-size: 1rem; line-height: 1.625rem; color: var(--wheat-ink); background: var(--wheat-soft); border-radius: var(--radius-md); }
+
+    /* The free trials: a quiet counter, and the card when they are used up. */
+    .ns-calc-trials { margin: 0; padding: var(--space-3) var(--space-4); font-size: 1rem; line-height: 1.625rem; color: var(--pine); background: var(--pine-soft); border-radius: var(--radius-md); }
+    .ns-calc-paywall { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); padding: var(--space-5); background: var(--surface-raised); border: 2px solid var(--pine); border-radius: 22px; box-shadow: var(--shadow-sm); }
+    .ns-calc-paywall > div { flex: 1 1 280px; display: grid; gap: var(--space-2); }
+    .ns-calc-paywall p { margin: 0; font-size: 1.0625rem; line-height: 1.75rem; }
+    .ns-calc-paywall__title { margin: 0; font-size: 1.25rem; line-height: 1.75rem; color: var(--pine); }
+    .ns-calc-paywall__icon { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--pine); color: var(--on-pine); }
+
+    /* "ما لقيت المكوّن؟" inside the search results, and its thanks. */
+    .ns-mine-results__ask { color: var(--pine); font-weight: 700; border-top: 1px solid var(--line); margin-top: var(--space-1); }
+    .ns-calc-asked { display: grid; justify-items: center; gap: var(--space-3); padding: var(--space-5) 0; text-align: center; }
+    .ns-calc-asked p { margin: 0; font-size: 1.0625rem; line-height: 1.75rem; }
+    .ns-calc-asked__mark { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--pine-soft); color: var(--pine); font-size: 1.5rem; font-weight: 700; }
+
+    .ns-mine-page { display: grid; gap: var(--space-6); max-width: 960px; }
+    .ns-mine-page__head .t-lead { margin: 0; }
+    .ns-mine-page__head .t-title { margin: var(--space-2) 0; }
+    .ns-mine-form { display: grid; gap: var(--space-5); }
+
+    /* The three steps, said once at the top and repeated as numbered blocks. */
+    .ns-mine-steps { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); margin: var(--space-4) 0 0; padding: 0; list-style: none; font-size: 1rem; line-height: 1.5rem; color: var(--ink); }
+    .ns-mine-steps li { display: inline-flex; align-items: center; gap: var(--space-2); }
+    .ns-mine-steps .ns-num, .ns-mine-block__title .ns-num {
+        flex: none; display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
+        background: var(--terracotta-soft); color: var(--terracotta-ink); font-size: 0.9375rem; font-weight: 700;
+    }
+    .ns-mine-block { display: grid; gap: var(--space-3); padding: var(--space-5); background: var(--sand); border-radius: var(--radius-lg); }
+    .ns-mine-block__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2) var(--space-4); }
+    .ns-mine-block__title { display: inline-flex; align-items: center; gap: var(--space-2); margin: 0; font-size: 1.25rem; line-height: 1.875rem; font-weight: 700; color: var(--pine); }
+    .ns-mine-block__meta { margin: 0; font-size: 1rem; font-weight: 600; color: var(--ink-muted); }
+    .ns-mine-add { justify-self: start; }
+    .ns-mine-form__totals { align-items: start; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    @media (max-width: 640px) { .ns-mine-form__totals { grid-template-columns: minmax(0, 1fr); } }
+    .ns-mine-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+    .ns-mine-actions .ns-btn--primary .ns-num { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-inline-end: var(--space-1); border-radius: 50%; background: color-mix(in srgb, #fff 22%, transparent); font-size: 0.875rem; }
+    .ns-mine__title { margin: 0; color: var(--pine); }
+    .ns-mine-lines { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+    .ns-mine-line {
+        display: grid; gap: var(--space-3); align-items: end;
+        grid-template-columns: minmax(200px, 2fr) minmax(90px, .8fr) minmax(120px, 1fr) minmax(150px, 1.2fr);
+        padding: var(--space-4); background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-lg);
+    }
+    .ns-mine-line .ns-input { height: 46px; }
+    .ns-mine-line__food { position: relative; }
+    .ns-mine-line__foot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); padding-top: var(--space-3); border-top: 1px dashed var(--line); }
+    .ns-mine-line__after { display: inline-flex; align-items: center; gap: var(--space-2); font-size: 1rem; }
+    .ns-mine-line__after small { color: var(--ink-muted); }
+    .ns-mine-line__grams { margin: 0; font-size: 1rem; font-weight: 600; color: var(--pine); }
+    .ns-mine-line__remove { justify-self: end; border: 0; background: none; color: var(--terracotta-ink); font: inherit; font-size: 1rem; cursor: pointer; text-decoration: underline; }
+    .ns-mine-results {
+        position: absolute; inset-inline: 0; top: 100%; z-index: 20; max-height: 280px; overflow-y: auto; margin: var(--space-1) 0 0; padding: var(--space-1);
+        list-style: none; background: var(--surface-raised); border: 1px solid var(--line-strong); border-radius: var(--radius-md); box-shadow: 0 12px 32px rgb(0 0 0 / .12);
+    }
+    .ns-mine-results li { display: grid; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); cursor: pointer; }
+    .ns-mine-results li:hover { background: var(--pine-soft); }
+    .ns-mine-results li span { font-size: 0.875rem; color: var(--ink-muted); }
+    .ns-mine-results__none { color: var(--ink-muted); cursor: default; }
+    .ns-mine-form__error { margin: 0; font-weight: 600; color: var(--terracotta-ink); }
+
+    .ns-mine { display: grid; gap: var(--space-5); }
+    .ns-mine__warn { padding: var(--space-4); border: 1px solid var(--terracotta-ink); border-radius: var(--radius-md); color: var(--terracotta-ink); }
+    .ns-mine__warn p, .ns-mine__warn ul { margin: 0; }
+    .ns-mine__compare table { width: 100%; border-collapse: collapse; font-size: 1.0625rem; }
+    .ns-mine__compare th, .ns-mine__compare td { padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--line); text-align: start; }
+    .ns-mine__compare thead th { font-size: 0.9375rem; color: var(--ink-muted); font-weight: 600; }
+    .ns-mine__compare small { font-weight: 400; }
+    .ns-mine__fit { display: grid; gap: var(--space-4); padding: var(--space-5); background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-lg); }
+    .ns-mine__fit .ns-advice__title { margin: 0; }
+
+    @media (max-width: 760px) {
+        .ns-mine-line { grid-template-columns: 1fr 1fr; }
+        .ns-mine-line__food, .ns-mine-line__size { grid-column: 1 / -1; }
+    }
+    /* A phone: the line stacks, and the calculate button stays at hand at the bottom of the screen. */
+    @media (max-width: 640px) {
+        .ns-mine-block { padding: var(--space-4) var(--space-3); }
+        .ns-mine-line { padding: var(--space-3); }
+        .ns-mine-line__foot { flex-direction: column; align-items: flex-start; }
+        .ns-mine-line__remove { justify-self: auto; }
+        .ns-mine-add { justify-self: stretch; justify-content: center; }
+        .ns-mine-actions {
+            position: sticky; bottom: 0; z-index: 5; margin-inline: calc(var(--space-4) * -1); padding: var(--space-3) var(--space-4);
+            background: color-mix(in srgb, var(--surface) 94%, transparent); backdrop-filter: blur(8px); border-top: 1px solid var(--line);
+        }
+        .ns-mine-actions { flex-wrap: nowrap; }
+        .ns-mine-actions .ns-btn--primary { flex: 1 1 auto; }
+        .ns-mine-actions .ns-btn--ghost { flex: none; padding-inline: var(--space-3); }
+    }
+}

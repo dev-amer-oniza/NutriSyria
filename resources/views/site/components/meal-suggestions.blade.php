@@ -1,10 +1,10 @@
 {{--
     "ماذا تستطيع أن تفعل": changes tried on the meal and judged again, only those that
     help. Params: $suggestions (list<MealSuggestion>), $meal (MealFacts), $editor (true inside
-    "اطبخها على طريقتك": the button applies the change to the recipe being edited).
+    "حاسبة الوجبات": the button applies the change to the meal being edited).
 --}}
 @php
-    $restaurant = ! $meal->platform;
+    $restaurant = ! $meal->recipeOpen();
     $editor ??= false;
 @endphp
 @if ($suggestions)
@@ -25,7 +25,7 @@
                             @if ($editor)
                                 <button type="button" class="ns-btn ns-btn--ghost ns-btn--sm" @click="apply(@js($s->change()))">جرّبها</button>
                             @else
-                                <a class="ns-btn ns-btn--ghost ns-btn--sm" href="{{ route('site.kitchen.recipe', $meal->id) }}?{{ http_build_query($s->change()) }}">اطبخها هكذا</a>
+                                <a class="ns-btn ns-btn--ghost ns-btn--sm" href="{{ route('site.calculator', ['from' => $meal->id] + $s->change()) }}">اطبخها هكذا</a>
                             @endif
                         @endif
                     </div>

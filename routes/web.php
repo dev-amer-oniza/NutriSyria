@@ -10,10 +10,10 @@ use App\Http\Controllers\Site\Auth\GoogleAuthController;
 use App\Http\Controllers\Site\Auth\LoginController;
 use App\Http\Controllers\Site\Auth\PasswordResetController;
 use App\Http\Controllers\Site\Auth\RegisterController;
+use App\Http\Controllers\Site\CalculatorController;
 use App\Http\Controllers\Site\GoalsController;
 use App\Http\Controllers\Site\HomeController;
 use App\Http\Controllers\Site\KitchenController;
-use App\Http\Controllers\Site\KitchenRecipeController;
 use App\Http\Controllers\Site\MealController;
 use App\Http\Controllers\Site\MethodController;
 use App\Http\Controllers\Site\NutritionistController;
@@ -56,11 +56,12 @@ Route::name('site.')->group(function () {
     // The restaurants (active brands), each with its details and menu (RestaurantDirectory).
     // The platform's own dishes (المطبخ السوري).
     Route::get('/syrian-kitchen', KitchenController::class)->name('kitchen');
-    // "اطبخها على طريقتك": a kitchen dish's recipe, changed by the visitor and analysed, never stored.
-    Route::get('/syrian-kitchen/ingredients', [KitchenRecipeController::class, 'ingredients'])->name('kitchen.ingredients');
-    Route::get('/syrian-kitchen/{dish}/my-recipe', [KitchenRecipeController::class, 'show'])->whereNumber('dish')->name('kitchen.recipe');
-    Route::post('/syrian-kitchen/{dish}/my-recipe', [KitchenRecipeController::class, 'analyze'])->whereNumber('dish')
-        ->middleware('throttle:recipe-analyze')->name('kitchen.recipe.analyze');
+    // "حاسبة الوجبات": a meal of one's own, blank or from a kitchen dish, analysed and never stored.
+    // Anyone sees it; analysing takes an account (the owner's decision 1a).
+    Route::get('/calculator', [CalculatorController::class, 'show'])->name('calculator');
+    Route::get('/calculator/ingredients', [CalculatorController::class, 'ingredients'])->name('calculator.ingredients');
+    // The old "اطبخها على طريقتك" address of a dish opens the calculator from it.
+    Route::get('/syrian-kitchen/{dish}/my-recipe', [CalculatorController::class, 'legacy'])->whereNumber('dish');
 
     Route::get('/restaurants', [RestaurantController::class, 'index'])->name('brands');
     Route::get('/restaurants/{restaurant}', [RestaurantController::class, 'show'])->whereNumber('restaurant')->name('brands.show');
@@ -117,13 +118,19 @@ Route::name('site.')->group(function () {
         Route::get('/account/daily', [DailyController::class, 'show'])->name('daily');
         Route::post('/meals/{meal}/eaten', [DailyController::class, 'store'])->whereNumber('meal')
             ->middleware('throttle:daily')->name('daily.store');
-        Route::post('/syrian-kitchen/{dish}/my-recipe/eaten', [DailyController::class, 'storeCustom'])->whereNumber('dish')
+        Route::post('/calculator/eaten', [DailyController::class, 'storeCustom'])
             ->middleware('throttle:daily')->name('daily.custom');
         Route::delete('/account/daily/{entry}', [DailyController::class, 'destroy'])->whereNumber('entry')->name('daily.destroy');
         Route::post('/account/daily/weight', [DailyController::class, 'weigh'])
             ->middleware('throttle:daily')->name('daily.weight');
         Route::post('/account/daily/request', [DailyController::class, 'requestFood'])
             ->middleware('throttle:auth-forms')->name('daily.request');
+
+        // The meal calculator's analysis, and "ما لقيت المكوّن؟" (IngredientRequests).
+        Route::post('/calculator', [CalculatorController::class, 'analyze'])
+            ->middleware('throttle:recipe-analyze')->name('calculator.analyze');
+        Route::post('/calculator/ingredient-request', [CalculatorController::class, 'requestIngredient'])
+            ->middleware('throttle:auth-forms')->name('calculator.request');
 
         // Everything that changes the profile or criteria is locked while a nutritionist is linked.
         Route::middleware('profile.unlocked')->group(function () {

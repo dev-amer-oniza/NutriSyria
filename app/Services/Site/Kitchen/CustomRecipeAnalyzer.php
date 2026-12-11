@@ -7,6 +7,7 @@ use App\Data\Nutrition\MealFacts;
 use App\Data\Nutrition\RecipeDraft;
 use App\Data\Nutrition\RecipeLine;
 use App\Enums\FoodSourceStatus;
+use App\Enums\ServingUnit;
 use App\Exceptions\RecipeRejected;
 use App\Models\FoodSourceRecord;
 use App\Models\Product;
@@ -20,15 +21,18 @@ use App\Services\Site\PublicCatalogCache;
 use Illuminate\Support\Collection;
 
 /**
- * "اطبخها على طريقتك": a visitor's own version of a Syrian kitchen dish, through the very same
- * analysis as the panel's, and nothing written anywhere (the owner's decisions 1a-6).
+ * "حاسبة الوجبات": a person's own meal, blank or started from a Syrian kitchen dish, through the
+ * very same analysis as the panel's, and nothing written anywhere.
  *
- * Kitchen dishes only (restaurant recipes stay secret), approved ingredients only. A fixed
- * number of queries per request: the analysis's own, one for the ingredients' records, and
+ * Kitchen dishes only as a start (restaurant recipes stay secret), approved ingredients only. A
+ * fixed number of queries per request: the analysis's own, one for the ingredients' records, and
  * our dish's numbers from the public cache.
  */
 class CustomRecipeAnalyzer
 {
+    /** What a blank meal is called when its person gave it no name. */
+    public const UNNAMED = 'وجبتي';
+
     public function __construct(
         private readonly RecipeAnalysisService $analysis,
         private readonly MealCatalog $catalog,
@@ -36,10 +40,11 @@ class CustomRecipeAnalyzer
         private readonly MealFitService $fit,
     ) {}
 
-    public function analyze(int $dishId, RecipeDraft $draft, ?User $user): CustomRecipeResult
+    /** @param  ?int  $from  the kitchen dish they started from; null for a blank meal */
+    public function analyze(RecipeDraft $draft, ?User $user, ?int $from = null, ?string $name = null): CustomRecipeResult
     {
-        $original = $this->catalog->find($dishId);
-        if ($original === null || ! $original->platform) {
+        $original = $from === null ? null : $this->catalog->find($from);
+        if ($from !== null && ($original === null || ! $original->platform)) {
             throw RecipeRejected::notAKitchenDish();
         }
 
@@ -49,28 +54,36 @@ class CustomRecipeAnalyzer
             throw RecipeRejected::nothingToWeigh();
         }
 
-        // Not weighed (3a): their ingredients lose in cooking what ours lose; what is added
-        // after cooking is not cooked, so it counts as it is. One analysis either way.
-        $estimated = ! $result->hasWeightAfterCooking();
-        if ($estimated) {
-            $result = $result->withWeightAfterCooking(round(
-                $result->gramsBeforeCooking * $this->cookingYield($dishId) + $result->gramsAddedAfterCooking(), 1,
-            ));
+        // Not weighed: from one of ours, their ingredients lose in cooking what ours lose (what
+        // is added after cooking counts as it is); from blank, the ingredients' own weight (3a).
+        $basis = CustomRecipeResult::WEIGHED;
+        if (! $result->hasWeightAfterCooking()) {
+            $basis = $original ? CustomRecipeResult::FROM_OURS : CustomRecipeResult::FROM_INGREDIENTS;
+            $result = $result->withWeightAfterCooking(round($original
+                ? $result->gramsBeforeCooking * $this->cookingYield($original->id) + $result->gramsAddedAfterCooking()
+                : $result->gramsTotal, 1));
         }
 
-        $meal = $this->facts($original, $result, $records);
+        $meal = $this->facts($original, $this->nameOf($name, $original), $result, $records);
         $fit = $this->fit->judge($user, $meal);
 
         return new CustomRecipeResult(
             meal: $meal,
             original: $original,
-            weightEstimated: $estimated,
+            weightBasis: $basis,
             weightAfterCookingG: (float) $result->weightAfterCookingG,
             unconverted: $result->unconvertedIngredients,
             fit: $fit,
             suggestions: $this->fit->suggest($user, $meal, $fit),
-            originalLevel: $fit ? $this->fit->judge($user, $original)?->level : null,
+            originalLevel: $fit && $original ? $this->fit->judge($user, $original)?->level : null,
         );
+    }
+
+    private function nameOf(?string $name, ?MealFacts $original): string
+    {
+        $name = trim((string) $name);
+
+        return $name !== '' ? $name : ($original->name ?? self::UNNAMED);
     }
 
     /**
@@ -110,14 +123,15 @@ class CustomRecipeAnalyzer
     }
 
     /** @param  Collection<int, FoodSourceRecord>  $records */
-    private function facts(MealFacts $original, RecipeAnalysisResult $result, $records): MealFacts
+    private function facts(?MealFacts $original, string $name, RecipeAnalysisResult $result, $records): MealFacts
     {
         $foods = $records->map(fn (FoodSourceRecord $r) => $r->food)->filter()->unique('id');
 
         return new MealFacts(
-            id: $original->id,
-            name: $original->name,
-            brand: $original->brand,
+            // A blank meal is no product: 0, so nothing links to or logs it as one.
+            id: $original->id ?? 0,
+            name: $name,
+            brand: $original->brand ?? 'حاسبة الوجبات',
             description: null,
             servingGrams: $result->weightAfterCookingG / $result->servings,
             nutrients: collect($result->perServing())
@@ -125,18 +139,19 @@ class CustomRecipeAnalyzer
                 ->mapWithKeys(fn (array $row) => [$row['nutrient']['code'] => (float) $row['amount']])
                 ->all(),
             verification: 'calculated',
-            image: $original->image,
+            image: $original?->image,
             allergens: $foods->flatMap(fn ($food) => $food->allergens ?? [])->unique()->values()->all(),
             allergensChecked: $foods->isNotEmpty() && $foods->every(fn ($food) => $food->allergens_checked),
             ingredients: $foods->pluck('name_ar')->values()->all(),
-            brandId: $original->brandId,
-            categoryId: $original->categoryId,
-            platform: true,
-            withBread: $original->withBread,
-            // The visitor's own recipe: grams and shares, never stored (step 4, 3a).
+            brandId: $original->brandId ?? 0,
+            categoryId: $original?->categoryId,
+            platform: $original !== null,
+            withBread: $original->withBread ?? false,
+            // The person's own meal: grams and shares, never stored (step 4, 3a).
             contributions: Contributions::rows($result->contributions(), 1 / $result->servings, ranksOnly: false),
             lines: Contributions::lines($result->contributions(), 1 / $result->servings, afterOnly: false),
-            servingUnit: $original->servingUnit,
+            servingUnit: $original->servingUnit ?? ServingUnit::Plate,
+            ownRecipe: true,
         );
     }
 }

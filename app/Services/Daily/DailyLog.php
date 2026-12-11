@@ -80,7 +80,8 @@ class DailyLog
             'eaten_on' => $now->toDateString(),
             'eaten_at' => now(),
             'meal_type' => $type,
-            'product_id' => $meal->id,
+            // A blank meal from the calculator is no product (id 0).
+            'product_id' => $meal->id ?: null,
             'name' => $name ?? $meal->name,
             'amount' => $amount,
             'per_100g' => $meal->servingGrams === null,

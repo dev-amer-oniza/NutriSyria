@@ -317,10 +317,33 @@ function normalizeArabic(text) {
  * converts and analyses everything again on «حلّل». The draft stays in this tab only
  * (sessionStorage), never on the server.
  */
+/** An image file made at most `max` px on its long side, as a WebP data URL (the original never leaves the device). */
+function shrinkImage(file, max, quality) {
+    return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+            const scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(img.naturalWidth * scale);
+            canvas.height = Math.round(img.naturalHeight * scale);
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            URL.revokeObjectURL(url);
+            resolve(canvas.toDataURL('image/webp', quality));
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('unreadable image')); };
+        img.src = url;
+    });
+}
+
 Alpine.data('customRecipe', (config) => ({
     ingredients: [],
     byId: {},
     loading: true,
+    // "ابدأ من…": null until chosen, 'blank' or 'dish' (opened from a kitchen dish by the server).
+    start: config.start,
+    picking: false,
+    name: '',
     lines: [],
     servings: 1,
     weightAfter: null,
@@ -332,13 +355,32 @@ Alpine.data('customRecipe', (config) => ({
     eating: false,
     eatError: '',
     applied: config.applied ?? null,
+    // "ما لقيت المكوّن؟"
+    asking: false,
+    askName: '',
+    asked: '',
+    askError: '',
+    askBusy: false,
+    // The free trials, as the server counts them (CalculatorTrials); null for a guest.
+    trials: config.trials ?? null,
+    // The meal's photo: made small in the browser and kept with the draft, never sent.
+    photo: null,
+    ourPhoto: config.ourPhoto ?? null,
+    photoError: '',
 
     async init() {
-        // A suggestion opened from the meal page ("اطبخها هكذا") starts from it, not the kept draft.
-        this.load(this.applied ? config.recipe : (this.saved() ?? config.recipe));
+        const kept = this.saved();
+        if (this.start === 'dish') {
+            // A suggestion opened from the meal page ("اطبخها هكذا") starts from it, not the kept draft.
+            this.load(this.applied ? config.recipe : (kept ?? config.recipe));
+        } else if (kept) {
+            this.start = 'blank';
+            this.load(kept);
+        }
+        // The trial this meal's last analysis went to, kept with the draft so a reload edits it still.
+        if (this.trials && kept?.trial && !this.applied) this.trials.trial = kept.trial;
         this.$watch('lines', () => this.save(), { deep: true });
-        this.$watch('servings', () => this.save());
-        this.$watch('weightAfter', () => this.save());
+        ['servings', 'weightAfter', 'name', 'photo'].forEach((field) => this.$watch(field, () => this.save()));
         try {
             const response = await fetch(config.ingredientsUrl, { headers: { Accept: 'application/json' } });
             this.ingredients = await response.json();
@@ -351,9 +393,65 @@ Alpine.data('customRecipe', (config) => ({
     },
 
     load(recipe) {
+        this.name = recipe.name ?? '';
+        this.photo = recipe.photo ?? null;
         this.lines = recipe.lines.map((line) => this.line(line));
         this.servings = recipe.servings || 1;
         this.weightAfter = recipe.weight_after || null;
+    },
+
+    blank() {
+        return { name: '', lines: [{ amount: null }], servings: 1, weight_after: null };
+    },
+
+    startBlank() {
+        this.start = 'blank';
+        this.load(this.blank());
+    },
+
+    /** "غيّر": back to "ابدأ من…", the draft forgotten (a dish's start lives in the address). */
+    restart() {
+        this.forget();
+        if (config.from) {
+            window.location.href = window.location.pathname;
+            return;
+        }
+        this.start = null;
+        this.picking = false;
+        this.photo = null;
+        if (this.trials) this.trials.trial = null; // a new meal: its first analysis starts a new trial
+        this.resultHtml = '';
+        this.error = '';
+    },
+
+    /** A photo picked from the phone or computer: an image, made at most 900px and WebP, kept on this device. */
+    async pickPhoto(event) {
+        const file = event.target.files?.[0];
+        event.target.value = '';
+        this.photoError = '';
+        if (!file) return;
+        if (!file.type.startsWith('image/')) {
+            this.photoError = 'اختار صورة (JPG أو PNG أو WebP).';
+            return;
+        }
+        if (file.size > 15 * 1024 * 1024) {
+            this.photoError = 'الصورة كبيرة كتير. اختار وحدة أصغر من 15 ميغا.';
+            return;
+        }
+        try {
+            this.photo = await shrinkImage(file, 900, 0.8);
+        } catch {
+            this.photoError = 'ما قدرنا نفتح هالصورة. جرّب صورة تانية.';
+        }
+    },
+
+    removePhoto() {
+        this.photo = null;
+    },
+
+    matchesDish(name, query) {
+        const q = normalizeArabic(query);
+        return q === '' || normalizeArabic(name).includes(q);
     },
 
     line(data = {}) {
@@ -378,27 +476,37 @@ Alpine.data('customRecipe', (config) => ({
     },
 
     save() {
+        if (!this.start) return;
         try {
             sessionStorage.setItem(config.storageKey, JSON.stringify({
+                name: this.name,
                 lines: this.lines.map(({ record_id, unit_id, amount, portion_id, after }) => ({ record_id, unit_id, amount, portion_id, after })),
                 servings: this.servings,
                 weight_after: this.weightAfter,
+                trial: this.trials?.trial ?? null,
+                photo: this.photo,
             }));
         } catch {
-            // Private mode or full storage: the draft simply is not kept.
+            // Private mode or full storage (a big photo): the draft simply is not kept.
         }
     },
 
-    reset() {
+    forget() {
         try { sessionStorage.removeItem(config.storageKey); } catch { /* nothing kept */ }
-        this.load(config.original ?? config.recipe);
+    },
+
+    reset() {
+        const photo = this.photo; // "ارجع لوصفتنا" brings our recipe back, not away their photo
+        this.forget();
+        this.load(config.original ?? config.recipe ?? this.blank());
+        this.photo = photo;
         this.applied = null;
         this.resultHtml = '';
         this.error = '';
     },
 
-    // "جرّبها" in the result (step 6): the same cut applied to the recipe being edited, then
-    // analysed again. An amount cut the way the server cuts it (KitchenRecipeController::scaled).
+    // "جرّبها" in the result (step 6): the same cut applied to the meal being edited, then
+    // analysed again. An amount cut the way the server cuts it (CalculatorController::scaled).
     apply(change) {
         const fractions = { '0.75': 'بثلاثة أرباع الكمية', '0.6667': 'بثلثي الكمية', '0.5': 'بنصف الكمية' };
         const said = [];
@@ -417,7 +525,7 @@ Alpine.data('customRecipe', (config) => ({
             said.push(cut.k <= 0 ? 'بلا ' + name : name + ' ' + (fractions[String(cut.k)] ?? 'بكمية أقل'));
         });
         this.applied = said.join('، و');
-        this.weightAfter = null; // less of an ingredient weighs less: estimated again from ours
+        this.weightAfter = null; // less of an ingredient weighs less: estimated again
         this.analyze();
     },
 
@@ -485,9 +593,24 @@ Alpine.data('customRecipe', (config) => ({
         return grams === null ? 'اكتب الكمية' : '= ' + Math.round(grams * 10) / 10 + ' غرام';
     },
 
+    totalGrams() {
+        return this.lines.reduce((sum, line) => sum + (this.grams(line) ?? 0), 0);
+    },
+
     totalText() {
-        const total = this.lines.reduce((sum, line) => sum + (this.grams(line) ?? 0), 0);
-        return 'المجموع ' + Math.round(total) + ' غرام';
+        return 'المجموع ' + Math.round(this.totalGrams()) + ' غرام';
+    },
+
+    /** Without a cooked weight, said before analysing: what the servings will be worked out on. */
+    weightNote() {
+        if (this.start === 'dish') {
+            return 'ما كتبت وزنها بعد الطبخ، فرح نقدّره بنسبة ما بتخسره وصفتنا بالطبخ. إذا وزنت طبختك، اكتب وزنها لتطلع الحصة مضبوطة.';
+        }
+        const total = Math.round(this.totalGrams());
+        const each = this.servings > 0 ? Math.round(total / this.servings) : total;
+        return 'ما كتبت وزنها بعد الطبخ، فرح نحسب على <strong>وزن المكوّنات قبل الطبخ</strong>'
+            + (total > 0 ? ' (<span class="ns-num">' + total + '</span> غ، يعني الحصة حوالي <span class="ns-num">' + each + '</span> غ)' : '')
+            + '. الطبخ بيغيّر الوزن، فإذا وزنت طبختك، اكتب وزنها لتطلع الحصة مضبوطة.';
     },
 
     add() {
@@ -504,7 +627,71 @@ Alpine.data('customRecipe', (config) => ({
             lines: this.lines.map(({ record_id, unit_id, amount, portion_id, after }) => ({ record_id, unit_id, amount, portion_id, after })),
             servings: this.servings,
             weight_after: this.weightAfter || null,
+            from: config.from ?? null,
+            name: this.name.trim() || null,
+            trial: this.trials?.trial ?? null,
         };
+    },
+
+    usedUp() {
+        const t = this.trials;
+        return Boolean(t && !t.unlimited && t.trials_left === 0 && (!t.trial || t.edits_left === 0));
+    },
+
+    /** The counter above the button, in the person's terms. */
+    trialsText() {
+        const t = this.trials;
+        if (!t || t.unlimited) return '';
+        const n = (v) => '<strong class="ns-num">' + v + '</strong>';
+        if (t.trial && t.edits_left > 0) {
+            return 'بهالتجربة باقيلك ' + n(t.edits_left) + ' من ' + config.editsPerTrial + ' تعديلات · وباقيلك ' + n(t.trials_left) + ' تجارب جديدة';
+        }
+        if (t.trial) {
+            return 'خلصت تعديلات هالتجربة. التحليل الجاي بيبلّش تجربة جديدة · باقيلك ' + n(t.trials_left) + ' من ' + config.freeTrials;
+        }
+        return 'عندك ' + n(t.trials_left) + ' من ' + config.freeTrials + ' تجارب مجانية · وبكل تجربة فيك تعدّل ' + config.editsPerTrial + ' مرات';
+    },
+
+    /** "ما لقيت المكوّن؟": a guest signs in first; the sheet keeps the meal being built as it is. */
+    askFor(query) {
+        if (!config.signedIn) {
+            window.location.href = config.loginUrl;
+            return;
+        }
+        this.asking = true;
+        this.askName = (query || '').trim();
+        this.asked = '';
+        this.askError = '';
+        this.$nextTick(() => this.$refs.askName?.focus());
+    },
+
+    async sendAsk(form) {
+        const data = new FormData(form);
+        this.askError = '';
+        this.askBusy = true;
+        try {
+            const response = await fetch(config.requestUrl, {
+                method: 'POST',
+                headers: {
+                    Accept: 'application/json',
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': this.$root.querySelector('input[name=_token]')?.value,
+                },
+                body: JSON.stringify(Object.fromEntries(data)),
+            });
+            const body = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                const first = body.errors ? Object.values(body.errors)[0]?.[0] : null;
+                this.askError = first || body.message || 'تعذّر الإرسال. حاول مرة تانية.';
+                return;
+            }
+            this.asked = body.message;
+            form.reset();
+        } catch {
+            this.askError = 'لا اتصال هلّق. حاول بعد شوي.';
+        } finally {
+            this.askBusy = false;
+        }
     },
 
     /** "أكلتها" under "نتيجة طبختك": the recipe goes again, with the plate and the meal; the server analyses it once more. */
@@ -550,11 +737,14 @@ Alpine.data('customRecipe', (config) => ({
                 body: JSON.stringify(this.payload()),
             });
             const data = await response.json().catch(() => ({}));
+            if (data.trials) this.trials = data.trials;
+            if (data.used_up) return; // the card that offers the subscription shows instead
             if (!response.ok) {
                 const first = data.errors ? Object.values(data.errors)[0]?.[0] : null;
                 this.error = first || data.message || 'تعذّر التحليل. حاول مرة أخرى.';
                 return;
             }
+            this.save();
             this.resultHtml = data.html;
             this.$nextTick(() => this.$refs.result.scrollIntoView({ behavior: 'smooth', block: 'start' }));
         } catch {

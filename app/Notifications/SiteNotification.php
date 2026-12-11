@@ -64,6 +64,19 @@ class SiteNotification extends Notification
             $note ?: 'شكراً إنك بعتلنا ياها. منضل نشتغل على أكلات أكتر.', route('site.daily', absolute: false));
     }
 
+    /** An ingredient someone asked for in the meal calculator is there now. */
+    public static function ingredientAdded(string $asked, string $food): self
+    {
+        return new self('success', "صار «{$food}» متوفر بالحاسبة",
+            "طلبت «{$asked}»، وأضفناه. فيك تستعمله بوجباتك من هلّق.", route('site.calculator', absolute: false));
+    }
+
+    public static function ingredientDismissed(string $asked, ?string $note): self
+    {
+        return new self('info', "ما قدرنا نضيف «{$asked}» هلّق",
+            $note ?: 'شكراً إنك بعتلنا ياه. منضل نشتغل على مكوّنات أكتر.', route('site.calculator', absolute: false));
+    }
+
     /** A week since the last weighing (Weighing::remindIfDue, once a week at most). */
     public static function weighReminder(): self
     {
