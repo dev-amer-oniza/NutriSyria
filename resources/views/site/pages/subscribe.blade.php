@@ -24,7 +24,7 @@
                 <div class="ns-sub-state ns-sub-state--ok" role="status">
                     <span class="ns-sub-state__icon">@include('site.partials.icon', ['name' => 'check'])</span>
                     <div>
-                        <p class="ns-sub-state__title">مشترك لحد <span class="ns-num">{{ $until }}</span></p>
+                        <p class="ns-sub-state__title">مشترك لحد {{ $until }}</p>
                         <p>حلّل وجباتك بلا حد. بتقدر تجدّد بأي وقت، والشهر الجديد بيبلّش بعد ما يخلص الحالي.</p>
                     </div>
                     <a class="ns-btn ns-btn--primary" href="{{ route('site.calculator') }}">افتح الحاسبة</a>

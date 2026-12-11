@@ -55,8 +55,7 @@ class CalculatorSubscriptionsTable
             ->filters([
                 SelectFilter::make('status')
                     ->label('الحالة')
-                    ->options(SubscriptionStatus::class)
-                    ->default(SubscriptionStatus::Pending->value),
+                    ->options(SubscriptionStatus::class),
             ])
             ->recordActions([
                 self::receiptAction(),

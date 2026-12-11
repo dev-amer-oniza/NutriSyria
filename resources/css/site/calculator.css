@@ -76,6 +76,13 @@
     .ns-calc-weight { margin: 0; padding: var(--space-3) var(--space-4); font-size: 1rem; line-height: 1.625rem; color: var(--wheat-ink); background: var(--wheat-soft); border-radius: var(--radius-md); }
 
     /* The free trials: a quiet counter, and the card when they are used up. */
+    /* A subscriber's standing, first on the page: one calm line, the whole of it a link. */
+    .ns-calc-member { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); text-decoration: none; color: var(--pine); font-size: 1.0625rem; line-height: 1.625rem; background: var(--pine-soft); border-radius: var(--radius-md); }
+    .ns-calc-member strong { font-weight: 700; }
+    .ns-calc-member__icon { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--pine); color: var(--on-pine); }
+    .ns-calc-member__go { margin-inline-start: auto; display: inline-flex; align-items: center; gap: var(--space-1); font-size: 1rem; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+    .ns-calc-member:hover .ns-calc-member__go { text-decoration-thickness: 2px; }
+    @media (max-width: 480px) { .ns-calc-member { flex-wrap: wrap; } .ns-calc-member__go { margin-inline-start: 40px; } }
     .ns-calc-trials { margin: 0; padding: var(--space-3) var(--space-4); font-size: 1rem; line-height: 1.625rem; color: var(--pine); background: var(--pine-soft); border-radius: var(--radius-md); }
     .ns-calc-paywall { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); padding: var(--space-5); background: var(--surface-raised); border: 2px solid var(--pine); border-radius: 22px; box-shadow: var(--shadow-sm); }
     .ns-calc-paywall > div { flex: 1 1 280px; display: grid; gap: var(--space-2); }
