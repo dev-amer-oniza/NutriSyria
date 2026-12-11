@@ -404,8 +404,8 @@ Alpine.data('customRecipe', (config) => ({
     ingredients: [],
     byId: {},
     loading: true,
-    // "ابدأ من…": null until chosen, 'blank', 'dish' (opened from a kitchen dish by the server) or
-    // 'saved' (one of "وجباتي", opened from its page); picking: the kitchen's list is open ('dish').
+    // What the page holds: 'blank' (a new meal), 'dish' (a kitchen dish) or 'saved' (one of
+    // "وجباتي", opened from its page); picking: the kitchen's list is open ('dish').
     start: config.start,
     picking: false,
     name: '',
@@ -455,7 +455,7 @@ Alpine.data('customRecipe', (config) => ({
 
     async init() {
         // A draft comes back only when this same page is reloaded or reached with "back"; opened
-        // anew (from the menu, "حاسبتي") it starts at "ابدأ من…" (the owner's request).
+        // anew (from the menu, "حاسبتي") it starts on a new meal (the owner's request).
         const nav = performance.getEntriesByType?.('navigation')?.[0]?.type;
         if (this.start === null && nav !== 'reload' && nav !== 'back_forward') this.forget();
         const kept = this.saved();
@@ -471,9 +471,10 @@ Alpine.data('customRecipe', (config) => ({
         } else if (this.start === 'dish') {
             // A suggestion opened from the meal page ("اطبخها هكذا") starts from it, not the kept draft.
             this.load(this.applied ? config.recipe : (kept ?? config.recipe));
-        } else if (kept) {
+        } else {
+            // No "ابدأ من…" any more (the owner's request): a new meal, or the draft on a reload.
             this.start = 'blank';
-            this.load(kept);
+            this.load(kept ?? this.blank());
         }
         // The trial this meal's last analysis went to, kept with the draft so a reload edits it still.
         if (this.trials && kept?.trial && !this.applied) this.trials.trial = kept.trial;
@@ -500,11 +501,6 @@ Alpine.data('customRecipe', (config) => ({
 
     blank() {
         return { name: '', lines: [{ amount: null }], servings: 1, weight_after: null };
-    },
-
-    startBlank() {
-        this.start = 'blank';
-        this.load(this.blank());
     },
 
     /** The bar's "بدأت من: …". */

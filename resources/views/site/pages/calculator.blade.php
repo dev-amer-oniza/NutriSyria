@@ -45,41 +45,25 @@
                 </div>
             @endif
 
-            <header class="ns-mine-page__head">
-                <p class="ns-eyebrow">حاسبة الوجبات</p>
-                <h1 class="t-title">احسب قيم وجبتك</h1>
-                <p class="t-lead ns-muted">ركّب وجبتك من مكوّناتها، ونقلّك قيمها وكم بتناسبك.</p>
+            <header class="ns-mine-page__head ns-calc-head">
+                <div>
+                    <p class="ns-eyebrow">حاسبة الوجبات</p>
+                    <h1 class="t-title">احسب قيم وجبتك</h1>
+                    <p class="t-lead ns-muted">ركّب وجبتك من مكوّناتها، ونقلّك قيمها وكم بتناسبك.</p>
+                </div>
+                @if ($signedIn)
+                    <div class="ns-calc-head__side">
+                        <a class="ns-btn ns-btn--secondary" href="{{ route('site.my-meals') }}">@include('site.partials.icon', ['name' => 'bookmark', 'size' => 'sm']) وجباتي</a>
+                        {{-- A subscriber's standing, small: the service is on (its end date on the subscription page). --}}
+                        @if ($trials?->subscribedUntil)
+                            <a class="ns-calc-member" href="{{ route('site.calculator.subscribe') }}" title="لحد {{ \App\Support\Site\SyrianDate::date($trials->subscribedUntil->setTimezone((string) config('site.daily.timezone'))) }}">
+                                @include('site.partials.icon', ['name' => 'check', 'size' => 'sm']) الاشتراك مفعّل
+                            </a>
+                        @endif
+                    </div>
+                @endif
             </header>
 
-            {{-- A subscriber sees where they stand first, above everything else. --}}
-            @if ($trials?->subscribedUntil)
-                <a class="ns-calc-member" href="{{ route('site.calculator.subscribe') }}">
-                    <span class="ns-calc-member__icon">@include('site.partials.icon', ['name' => 'check', 'size' => 'sm'])</span>
-                    <span>مشترك بالحاسبة لحد <strong>{{ \App\Support\Site\SyrianDate::date($trials->subscribedUntil->setTimezone((string) config('site.daily.timezone'))) }}</strong></span>
-                    <span class="ns-calc-member__go">اشتراكك @include('site.partials.icon', ['name' => 'arrow', 'size' => 'sm'])</span>
-                </a>
-            @endif
-
-            {{-- 1. "ابدأ من…": a blank meal, or one of the kitchen's dishes opened with our recipe. --}}
-            <section class="ns-calc-start" aria-labelledby="calc-start" x-show="!start" x-cloak>
-                <h2 class="ns-mine-block__title" id="calc-start">ابدأ من…</h2>
-                <div class="ns-calc-start__choices">
-                    <button type="button" class="ns-calc-choice" @click="startBlank()">
-                        <span class="ns-calc-choice__icon">@include('site.partials.icon', ['name' => 'plus'])</span>
-                        <span class="ns-calc-choice__body">
-                            <strong>وجبة فاضية</strong>
-                            <span>ركّبها من الصفر، مكوّن مكوّن.</span>
-                        </span>
-                    </button>
-                    <button type="button" class="ns-calc-choice" @click="picking = 'dish'" :aria-expanded="picking === 'dish'">
-                        <span class="ns-calc-choice__icon">@include('site.partials.icon', ['name' => 'pot'])</span>
-                        <span class="ns-calc-choice__body">
-                            <strong>أكلة من المطبخ السوري</strong>
-                            <span>ابدأ من وصفتنا وعدّلها متل ما بتطبخها.</span>
-                        </span>
-                    </button>
-                </div>
-            </section>
 
             {{-- What is being built, and the two ways to something else on this same page:
                  a new recipe (offered to be kept first) or one of the kitchen's dishes. --}}

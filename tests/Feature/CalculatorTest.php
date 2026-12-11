@@ -14,7 +14,7 @@ use Tests\Concerns\KitchenRecipeFixtures;
 use Tests\TestCase;
 
 /**
- * "حاسبة الوجبات": the page ("ابدأ من…" a blank meal or a kitchen dish), its ingredient list and
+ * "حاسبة الوجبات": the page (a new meal, or a kitchen dish opened in place), its ingredient list and
  * its analysis. Anyone sees the page; analysing takes an account (the owner's decision 1a).
  */
 class CalculatorTest extends TestCase
@@ -44,12 +44,13 @@ class CalculatorTest extends TestCase
         ] + $extra;
     }
 
-    public function test_the_page_offers_a_blank_meal_or_a_kitchen_dish_to_start_from(): void
+    public function test_the_page_opens_on_a_new_meal_with_the_kitchen_dishes_at_hand(): void
     {
         $response = $this->get(route('site.calculator'))->assertOk()
-            ->assertSee('ابدأ من…')
-            ->assertSee('وجبة فاضية')
-            ->assertSee('أكلة من المطبخ السوري')
+            ->assertDontSee('ابدأ من…')
+            ->assertSee('وصفة جديدة')
+            ->assertSee('من المطبخ السوري')
+            ->assertDontSee('الاشتراك مفعّل')
             ->assertSee('سجّل دخولك لتحسب وجبتك'); // a guest sees it all, and signs in to analyse
 
         $this->assertSame([$this->dish->id], array_column($response->viewData('dishes'), 'id'));
