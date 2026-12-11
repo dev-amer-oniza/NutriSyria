@@ -404,7 +404,8 @@ Alpine.data('customRecipe', (config) => ({
     ingredients: [],
     byId: {},
     loading: true,
-    // "ابدأ من…": null until chosen, 'blank' or 'dish' (opened from a kitchen dish by the server).
+    // "ابدأ من…": null until chosen, 'blank', 'dish' (opened from a kitchen dish by the server) or
+    // 'saved' (one of "وجباتي", opened from its page); picking: the kitchen's list is open ('dish').
     start: config.start,
     picking: false,
     name: '',
@@ -431,10 +432,20 @@ Alpine.data('customRecipe', (config) => ({
     photo: null,
     ourPhoto: config.ourPhoto ?? null,
     photoError: '',
+    // "وجباتي": the saved meal being edited (after a first save, the one just kept), and whether
+    // ourPhoto is its photo on our server (kept unless removed) rather than a kitchen dish's.
+    savedId: config.savedId ?? null,
+    savedPhoto: Boolean(config.savedId && config.ourPhoto),
+    saving: false,
+    saveMsg: '',
+    saveError: '',
+    saveFull: false,
 
     async init() {
         const kept = this.saved();
-        if (this.start === 'dish') {
+        if (this.start === 'saved') {
+            this.load(kept ?? config.recipe);
+        } else if (this.start === 'dish') {
             // A suggestion opened from the meal page ("اطبخها هكذا") starts from it, not the kept draft.
             this.load(this.applied ? config.recipe : (kept ?? config.recipe));
         } else if (kept) {
@@ -476,10 +487,12 @@ Alpine.data('customRecipe', (config) => ({
     /** "غيّر": back to "ابدأ من…", the draft forgotten (a dish's start lives in the address). */
     restart() {
         this.forget();
-        if (config.from) {
+        if (config.from || config.savedId) {
             window.location.href = window.location.pathname;
             return;
         }
+        this.savedId = null;
+        this.saveMsg = '';
         this.start = null;
         this.picking = false;
         this.photo = null;
@@ -510,7 +523,53 @@ Alpine.data('customRecipe', (config) => ({
     },
 
     removePhoto() {
-        this.photo = null;
+        if (this.photo) {
+            this.photo = null;
+        } else if (this.savedPhoto) {
+            this.ourPhoto = null; // a kept meal's photo goes when it is saved again
+        }
+    },
+
+    /**
+     * "احفظ بوجباتي": the recipe goes as for an analysis (the server works its values out again),
+     * with a new photo as the browser made it, or the kept one left as it is.
+     */
+    async saveMeal() {
+        this.saveError = '';
+        this.saveMsg = '';
+        this.saveFull = false;
+        this.saving = true;
+        const photo = this.photo && this.photo.startsWith('data:') ? this.photo : null;
+        try {
+            const response = await fetch(config.saveUrl, {
+                method: 'POST',
+                headers: {
+                    Accept: 'application/json',
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': this.$root.querySelector('input[name=_token]')?.value,
+                },
+                body: JSON.stringify({ ...this.payload(), saved: this.savedId, photo, keep_photo: Boolean(this.savedPhoto && this.ourPhoto) }),
+            });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                const first = data.errors ? Object.values(data.errors)[0]?.[0] : null;
+                this.saveError = first || data.message || 'تعذّر الحفظ. حاول مرة تانية.';
+                this.saveFull = Boolean(data.full);
+                return;
+            }
+            this.savedId = data.id;
+            if (photo) {
+                // Kept on our server now: the next save leaves it as it is.
+                this.ourPhoto = photo;
+                this.photo = null;
+            }
+            this.savedPhoto = Boolean(this.ourPhoto);
+            this.saveMsg = data.message;
+        } catch {
+            this.saveError = 'لا اتصال الآن. حاول بعد قليل.';
+        } finally {
+            this.saving = false;
+        }
     },
 
     matchesDish(name, query) {
@@ -809,6 +868,8 @@ Alpine.data('customRecipe', (config) => ({
                 return;
             }
             this.save();
+            this.saveMsg = '';
+            this.saveError = '';
             this.resultHtml = data.html;
             this.$nextTick(() => this.$refs.result.scrollIntoView({ behavior: 'smooth', block: 'start' }));
         } catch {

@@ -3,6 +3,9 @@
     chosen first), then "سجّل · 337 سعرة". Param $meal (MealFacts). Logs to the person's day.
     $custom (false): under "نتيجة طبختك", where the form sends the recipe itself (customRecipe
     ::logEaten), the plate is the person's own, and the server works the numbers out again.
+    $action (optional): where the form posts ("وجباتي" logs a kept meal by its own route), with
+    $sheetId to keep several sheets on one page apart, and $hint = false to leave out the line
+    under the button.
 --}}
 @php
     $per100g = $meal->servingGrams === null;
@@ -12,28 +15,33 @@
     $first = old('amount', 1.0);
     $custom ??= false;
     $field = $custom ? 'eaten' : 'amount';
+    $sheetId ??= '';
+    $hint ??= true;
+    $action ??= $custom ? route('site.daily.custom') : route('site.daily.store', $meal->id);
 @endphp
 <div class="ns-ate" x-data="{ sheet: {{ $errors->has('amount') ? "'ate'" : 'null' }}, amount: {{ (float) $first }}, kcal: {{ $kcal }} }">
     <button class="ns-btn ns-btn--primary ns-ate__go" type="button" @click="sheet = 'ate'">
         @include('site.partials.icon', ['name' => 'plus'])أكلتها
     </button>
+    @if ($hint)
     <p class="ns-ate__hint">{{ $custom ? 'بقيم طبختك إنت،' : 'بتنحسب' }} من احتياجك اليوم، بـ<a class="ns-link" href="{{ route('site.daily') }}">يومي</a>.</p>
+    @endif
 
     <div class="ns-sheet-wrap" x-show="sheet === 'ate'" x-cloak @keydown.escape.window="sheet = null">
         <div class="ns-sheet-dim" @click="sheet = null"></div>
-        <div class="ns-sheet" role="dialog" aria-modal="true" aria-labelledby="ate-title">
+        <div class="ns-sheet" role="dialog" aria-modal="true" aria-labelledby="ate-title{{ $sheetId }}">
             <span class="ns-sheet__grab" aria-hidden="true"></span>
             <div class="ns-sheet__head">
                 <span class="ns-sheet__mark">@include('site.partials.icon', ['name' => 'bowl'])</span>
                 <div>
-                    <h2 class="ns-sheet__title" id="ate-title">{{ $custom ? 'قديش أكلت من طبختك؟' : 'قديش أكلت من '.$meal->name.'؟' }}</h2>
+                    <h2 class="ns-sheet__title" id="ate-title{{ $sheetId }}">{{ $custom ? 'قديش أكلت من طبختك؟' : 'قديش أكلت من '.$meal->name.'؟' }}</h2>
                     <p class="ns-sheet__lead">{{ $custom ? 'الحصة وحدة من الحصص اللي كتبتها بوصفتك.' : ($per100g ? 'قيمها لكل 100 غ، فاختار الوزن تقريباً.' : ($meal->servingUnit->countable() ? 'كم '.$meal->servingUnit->getLabel().' أكلت؟' : $meal->servingUnit->one().' = اللي بيقدّمه المطعم.')) }}</p>
                 </div>
                 <button class="ns-sheet__close" type="button" @click="sheet = null" aria-label="إغلاق">@include('site.partials.icon', ['name' => 'close'])</button>
             </div>
 
             <form class="ns-form ns-sheet__form" method="post"
-                  action="{{ $custom ? route('site.daily.custom') : route('site.daily.store', $meal->id) }}"
+                  action="{{ $action }}"
                   @if ($custom) @submit.prevent="logEaten($el)" @endif>
                 @csrf
                 <fieldset class="ns-field">

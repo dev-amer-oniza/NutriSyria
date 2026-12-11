@@ -6,6 +6,7 @@ use App\Http\Controllers\Site\Account\CriteriaController;
 use App\Http\Controllers\Site\Account\DailyController;
 use App\Http\Controllers\Site\Account\NotificationController;
 use App\Http\Controllers\Site\Account\OnboardingController;
+use App\Http\Controllers\Site\Account\SavedMealController;
 use App\Http\Controllers\Site\Auth\EmailVerificationController;
 use App\Http\Controllers\Site\Auth\GoogleAuthController;
 use App\Http\Controllers\Site\Auth\LoginController;
@@ -133,6 +134,15 @@ Route::name('site.')->group(function () {
             ->middleware('throttle:recipe-analyze')->name('calculator.analyze');
         Route::post('/calculator/ingredient-request', [CalculatorController::class, 'requestIngredient'])
             ->middleware('throttle:auth-forms')->name('calculator.request');
+        // "وجباتي": the person's own meals from the calculator (SavedMeals).
+        Route::get('/account/meals', [SavedMealController::class, 'index'])->name('my-meals');
+        Route::post('/calculator/meals', [SavedMealController::class, 'store'])
+            ->middleware('throttle:recipe-analyze')->name('my-meals.store');
+        Route::get('/account/meals/{meal}/photo', [SavedMealController::class, 'photo'])->whereNumber('meal')->name('my-meals.photo');
+        Route::post('/account/meals/{meal}/eaten', [SavedMealController::class, 'eaten'])->whereNumber('meal')
+            ->middleware('throttle:daily')->name('my-meals.eaten');
+        Route::delete('/account/meals/{meal}', [SavedMealController::class, 'destroy'])->whereNumber('meal')->name('my-meals.destroy');
+
         // "اشتراك الحاسبة": how to pay on Sham Cash, and the receipt (CalculatorSubscriptions).
         Route::get('/calculator/subscribe', [SubscriptionController::class, 'show'])->name('calculator.subscribe');
         Route::post('/calculator/subscribe', [SubscriptionController::class, 'store'])
