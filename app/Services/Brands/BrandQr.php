@@ -28,8 +28,8 @@ class BrandQr
         return rtrim((string) config('app.url'), '/').'/r/'.$brand->id;
     }
 
-    /** The card's cream (#fbf8f2), for the code printed on it. */
-    public const CREAM = [251, 248, 242];
+    /** The card's cream (#f7f2ec), for the code printed on it. */
+    public const CREAM = [247, 242, 236];
 
     /**
      * The code as an SVG, square, with the quiet margin scanners need around it: on white for the
