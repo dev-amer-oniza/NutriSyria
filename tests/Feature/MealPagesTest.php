@@ -74,14 +74,14 @@ class MealPagesTest extends TestCase
         $meal = Product::query()->where('name', 'وجبة رقم 3')->firstOrFail();
         // A meal goes back to its own restaurant's page (the owner's decision 4a).
         $this->get(route('site.meals.show', $meal))->assertOk()
-            ->assertSee('class="ns-back" href="'.route('site.brands.show', $this->brand).'"', false)
+            ->assertSee('class="ns-back" href="'.route('site.brands.show', $this->brand->fresh()->slug ?? $this->brand->id).'"', false)
             ->assertSee('رجوع إلى بيت المجدرة');
     }
 
     public function test_every_meal_names_its_restaurant_with_a_link_to_its_page(): void
     {
         $meal = $this->approvedMeal('مجدرة');
-        $restaurant = route('site.brands.show', $this->brand);
+        $restaurant = route('site.brands.show', $this->brand->fresh()->slug ?? $this->brand->id);
         $link = 'href="'.$restaurant.'">بيت المجدرة</a>';
 
         $this->get(route('site.meals', ['from' => 'restaurant']))->assertOk()

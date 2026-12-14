@@ -9,7 +9,7 @@
     <span class="ns-rest__logo">
         <img src="{{ $restaurant->logo ?: asset('images/site/restaurant-cover.svg') }}" alt="{{ $restaurant->logo ? 'شعار '.$restaurant->name : '' }}" loading="lazy">
     </span>
-    <h3 class="ns-rest__name"><a class="ns-rest__link" href="{{ route('site.brands.show', $restaurant->id) }}">{{ $restaurant->name }}</a></h3>
+    <h3 class="ns-rest__name"><a class="ns-rest__link" href="{{ $restaurant->url() }}">{{ $restaurant->name }}</a></h3>
     <span class="ns-rest__kind">@include('site.components.kind-tag', ['kind' => $restaurant->kind])</span>
     @if ($restaurant->description)<p class="ns-rest__about">{{ $restaurant->description }}</p>@endif
     @if ($restaurant->city || $restaurant->address || $restaurant->hasDelivery)

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\BrandKind;
 use App\Enums\SyrianGovernorate;
+use App\Support\Site\RestaurantSlug;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -12,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * @property int $id
  * @property string $name
+ * @property string|null $slug its English name in the page address (RestaurantSlug)
  * @property bool $is_platform
  * @property BrandKind $kind restaurant or brand; set by the admin only
  * @property list<int|string>|null $open_days Carbon dayOfWeek numbers (cast to array)
@@ -21,7 +23,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Brand extends Model
 {
     protected $fillable = [
-        'name', 'kind', 'description', 'logo', 'phone_1', 'phone_2', 'has_delivery', 'is_active',
+        'name', 'slug', 'kind', 'description', 'logo', 'phone_1', 'phone_2', 'has_delivery', 'is_active',
         'city', 'address', 'opening_hours', 'whatsapp', 'instagram_url', 'facebook_url', 'delivery_note',
         'open_days', 'opens_at', 'closes_at',
     ];
@@ -39,6 +41,16 @@ class Brand extends Model
             'kind' => BrandKind::class,
             'open_days' => 'array',
         ];
+    }
+
+    /** A brand with a Latin name and no English address yet gets one from its name (RestaurantSlug). */
+    protected static function booted(): void
+    {
+        static::saving(function (Brand $brand) {
+            if (blank($brand->slug) && ! $brand->is_platform) {
+                $brand->slug = RestaurantSlug::suggest((string) $brand->name, $brand->id);
+            }
+        });
     }
 
     /** The platform's own kitchen ("المطبخ السوري"), made by its migration. */

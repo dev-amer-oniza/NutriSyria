@@ -198,7 +198,6 @@
             </ul>
 
             <footer class="by">
-                <small>قيمنا الغذائية على منصة</small>
                 <span class="by__logo">
                     <img class="mark" src="{{ asset('images/site/mark.svg') }}" alt="">
                     <img class="word" src="{{ asset('images/site/wordmark-pine.png') }}" alt="NutriSyria">

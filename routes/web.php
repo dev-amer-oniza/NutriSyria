@@ -69,7 +69,8 @@ Route::name('site.')->group(function () {
     Route::get('/syrian-kitchen/{dish}/my-recipe', [CalculatorController::class, 'legacy'])->whereNumber('dish');
 
     Route::get('/restaurants', [RestaurantController::class, 'index'])->name('brands');
-    Route::get('/restaurants/{restaurant}', [RestaurantController::class, 'show'])->whereNumber('restaurant')->name('brands.show');
+    // By id or by its English name (RestaurantSlug); the id address sends on to the name one.
+    Route::get('/restaurants/{restaurant}', [RestaurantController::class, 'show'])->where('restaurant', '[a-z0-9-]+')->name('brands.show');
     // The address a restaurant's QR code holds (BrandQr): it sends the scanner on to the page,
     // so printed codes outlive any change to the page's own address.
     Route::get('/r/{restaurant}', [BrandQrController::class, 'scan'])->whereNumber('restaurant')->name('brands.qr');

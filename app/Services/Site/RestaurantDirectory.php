@@ -51,6 +51,18 @@ class RestaurantDirectory
         return $limit ? array_slice($restaurants, 0, $limit) : $restaurants;
     }
 
+    /** By its English name in the address (RestaurantSlug). */
+    public function findBySlug(string $slug): ?RestaurantFacts
+    {
+        foreach ($this->all() as $restaurant) {
+            if ($restaurant->slug === $slug) {
+                return $restaurant;
+            }
+        }
+
+        return null;
+    }
+
     public function find(int $id): ?RestaurantFacts
     {
         foreach ($this->all() as $restaurant) {
@@ -175,6 +187,7 @@ class RestaurantDirectory
             kind: $brand->kind,
             updatedOn: $brand->updated_at?->toDateString(),
             hours: OpeningHours::from($brand->open_days, $brand->opens_at, $brand->closes_at),
+            slug: $brand->slug,
         );
     }
 }

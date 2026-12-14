@@ -9,6 +9,7 @@ use App\Filament\Support\ImageUpload;
 use App\Models\Brand;
 use App\Services\Brands\ClientOwner;
 use App\Support\Site\OpeningHours;
+use App\Support\Site\RestaurantSlug;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
@@ -43,7 +44,7 @@ class BrandForm
                             ->required(fn (?Brand $record) => $record === null)
                             ->dehydrated(false)
                             ->visible(fn () => (bool) auth()->user()?->isSuperAdmin())
-                            ->extraInputAttributes(['dir' => 'ltr'])
+                            ->extraAttributes(['dir' => 'ltr'])
                             ->columnSpanFull(),
                         // Restaurant or brand: the admin's call (decision 1a), shown to the owner.
                         ToggleButtons::make('kind')
@@ -62,6 +63,25 @@ class BrandForm
                             ->helperText('هذا ما يراه الناس بالموقع.')
                             ->required()
                             ->maxLength(255)
+                            ->columnSpanFull(),
+                        // The page's English address (the owner's decision a): the admin's call, as
+                        // shared links rely on it; the QR code keeps /r/{id} whatever it is.
+                        TextInput::make('slug')
+                            ->label('اسم بالرابط (بالإنكليزي)')
+                            ->visible(fn () => (bool) auth()->user()?->allows(Access::BRANDS_MANAGE_ALL))
+                            ->prefix(fn () => preg_replace('#^https?://#', '', rtrim((string) config('app.url'), '/')).'/restaurants/')
+                            ->placeholder('grala-homemade')
+                            ->helperText('حروف إنكليزية صغيرة وأرقام وشرطة. إذا اسم المطعم بالإنكليزي وتركت الحقل فاضي، منعبّيه منه. رمز QR ما بيتغيّر لو غيّرته.')
+                            ->extraAttributes(['dir' => 'ltr'])
+                            ->maxLength(RestaurantSlug::MAX)
+                            ->dehydrateStateUsing(fn (?string $state) => filled($state) ? strtolower(trim($state)) : null)
+                            ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail) {
+                                if (filled($value) && ! RestaurantSlug::valid(strtolower(trim((string) $value)))) {
+                                    $fail('اكتب حروف إنكليزية صغيرة وأرقام، وبيناتها شرطة، متل grala-homemade (وما يكون أرقام بس).');
+                                }
+                            })
+                            ->unique(Brand::class, 'slug', ignoreRecord: true)
+                            ->validationMessages(['unique' => 'هالاسم مستعمل لعميل تاني.'])
                             ->columnSpanFull(),
                         TextInput::make('phone_1')
                             ->label('رقم الهاتف الأول')

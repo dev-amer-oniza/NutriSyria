@@ -9,6 +9,7 @@ use App\Services\Site\MenuView;
 use App\Services\Site\RestaurantDirectory;
 use App\Support\Site\Pages;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /** The restaurants and brands on the site, and one of them with its details and menu. */
@@ -25,9 +26,17 @@ class RestaurantController extends Controller
         ]);
     }
 
-    public function show(Request $request, int $restaurant, RestaurantDirectory $restaurants, MenuView $menus): View
+    public function show(Request $request, string $restaurant, RestaurantDirectory $restaurants, MenuView $menus): View|RedirectResponse
     {
-        $facts = $restaurants->find($restaurant) ?? abort(404);
+        $facts = ctype_digit($restaurant) ? $restaurants->find((int) $restaurant) : $restaurants->findBySlug($restaurant);
+        abort_if($facts === null, 404);
+
+        // One address a page: an id one goes on to the English name, when there is one.
+        if ($facts->slug !== null && $facts->slug !== $restaurant) {
+            $query = $request->getQueryString();
+
+            return redirect()->to($facts->url().($query ? '?'.$query : ''), 301);
+        }
         $menu = $menus->for($facts->id, $request->user());
 
         return view('site.pages.restaurants.show', [

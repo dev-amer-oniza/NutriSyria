@@ -58,6 +58,8 @@ final readonly class MealFacts
         public ServingUnit $servingUnit = ServingUnit::Plate,
         /** A person's own meal from the calculator: its recipe is theirs, so every change may be suggested. */
         public bool $ownRecipe = false,
+        /** The restaurant's English name in its page's address, if it has one (RestaurantSlug). */
+        public ?string $brandSlug = null,
     ) {}
 
     /** Its recipe may be shown and changed: our kitchen's, or the person's own (never a restaurant's). */
@@ -86,7 +88,7 @@ final readonly class MealFacts
         return new self($this->id, $this->name, $this->brand, $this->description, $serving, $nutrients,
             $this->verification, $this->image, $this->allergens, $this->allergensChecked, $this->ingredients,
             $this->brandId, $this->categoryId, $this->platform, $this->withBread,
-            servingUnit: $this->servingUnit, ownRecipe: $this->ownRecipe);
+            servingUnit: $this->servingUnit, ownRecipe: $this->ownRecipe, brandSlug: $this->brandSlug);
     }
 
     /** @return list<array{label: string, amount: ?float, pct: ?int}> */
@@ -114,7 +116,7 @@ final readonly class MealFacts
             return route('site.kitchen');
         }
 
-        return $this->brandId ? route('site.brands.show', $this->brandId) : null;
+        return $this->brandId ? route('site.brands.show', $this->brandSlug ?? $this->brandId) : null;
     }
 
     /** What the verification badge means for this meal: the kitchen's dishes have no review. */

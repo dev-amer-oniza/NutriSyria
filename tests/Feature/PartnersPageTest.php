@@ -38,7 +38,7 @@ class PartnersPageTest extends TestCase
         $this->approvedMeal('مجدرة');
 
         $this->get(route('site.partners'))->assertDontSee('وجبة بقيم معتمدة')
-            ->assertSee(route('site.brands.show', $this->brand), false); // a real restaurant page to look at
+            ->assertSee(route('site.brands.show', $this->brand->fresh()->slug ?? $this->brand->id), false); // a real restaurant page to look at
 
         foreach (range(1, 4) as $i) {
             Brand::create(['name' => "مطعم {$i}"]);

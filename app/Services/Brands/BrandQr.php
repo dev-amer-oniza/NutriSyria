@@ -28,6 +28,14 @@ class BrandQr
         return rtrim((string) config('app.url'), '/').'/r/'.$brand->id;
     }
 
+    /** The address to print under the code: its page by its English name, or the short one without a name. */
+    public function pageUrl(Brand $brand): string
+    {
+        return $brand->slug
+            ? rtrim((string) config('app.url'), '/').'/restaurants/'.$brand->slug
+            : $this->url($brand);
+    }
+
     /** The card's cream (#f7f2ec), for the code printed on it. */
     public const CREAM = [247, 242, 236];
 
