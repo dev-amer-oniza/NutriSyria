@@ -32,7 +32,15 @@ final readonly class RestaurantFacts
         public ?string $updatedOn = null,
         /** Opening days and times, when filled in the panel: they give "مفتوح الآن". */
         public ?OpeningHours $hours = null,
+        /** Its English name in the page's address, when the admin gave one (RestaurantSlug). */
+        public ?string $slug = null,
     ) {}
+
+    /** Its page on the site: by its English name when it has one, else by its id. */
+    public function url(): string
+    {
+        return route('site.brands.show', $this->slug ?? $this->id);
+    }
 
     /** A Google Maps search for its address, or null without one. */
     public function mapUrl(): ?string

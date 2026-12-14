@@ -62,6 +62,7 @@ class EditBrand extends EditRecord
                 return view('filament.clusters.brands.components.brand-qr', [
                     'svg' => $qr->svg($brand, 320),
                     'url' => $qr->url($brand),
+                    'page' => $qr->pageUrl($brand),
                 ]);
             })
             ->modalSubmitAction(false)

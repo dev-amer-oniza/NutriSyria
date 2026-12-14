@@ -205,6 +205,7 @@ class MealCatalog
             lines: $this->lines($product, $serving),
             brandKind: $this->kindOf($product),
             servingUnit: $product->recipe instanceof ProductRecipe ? $product->recipe->serving_unit : ServingUnit::Plate,
+            brandSlug: $product->brand instanceof Brand ? $product->brand->slug : null,
         );
     }
 

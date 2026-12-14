@@ -31,6 +31,7 @@ class BrandQrTest extends TestCase
         $brand = Brand::create(['name' => 'بيت المجدرة']);
 
         $this->get('/r/'.$brand->id)->assertRedirect(route('site.brands.show', $brand->id));
+        $this->assertNull($brand->fresh()->slug);
         $this->followingRedirects()->get('/r/'.$brand->id)->assertOk()->assertSee('بيت المجدرة');
     }
 
@@ -82,6 +83,7 @@ class BrandQrTest extends TestCase
         $view = view('filament.clusters.brands.components.brand-qr', [
             'svg' => app(BrandQr::class)->svg($brand, 320),
             'url' => app(BrandQr::class)->url($brand),
+            'page' => app(BrandQr::class)->pageUrl($brand),
         ])->render();
         $this->assertStringContainsString('/r/'.$brand->id, $view);
     }

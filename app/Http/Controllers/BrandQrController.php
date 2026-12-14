@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Brand;
 use App\Services\Brands\BrandQr;
+use App\Services\Site\RestaurantDirectory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,10 +17,10 @@ use Illuminate\Support\Facades\Storage;
  */
 class BrandQrController extends Controller
 {
-    /** A scan: on to the restaurant's page, which itself refuses a stopped or unknown one. */
-    public function scan(int $restaurant): RedirectResponse
+    /** A scan: on to the restaurant's page (by its English name when it has one); a stopped or unknown one ends at 404 there. */
+    public function scan(int $restaurant, RestaurantDirectory $restaurants): RedirectResponse
     {
-        return redirect()->route('site.brands.show', $restaurant);
+        return redirect()->to($restaurants->find($restaurant)?->url() ?? route('site.brands.show', $restaurant));
     }
 
     public function download(Request $request, Brand $brand, BrandQr $qr): Response
@@ -41,7 +42,7 @@ class BrandQrController extends Controller
             'brand' => $brand,
             'logo' => $brand->logo ? Storage::disk('public')->url($brand->logo) : null,
             'svg' => $qr->svg($brand, 480, BrandQr::CREAM),
-            'url' => $qr->url($brand),
+            'url' => $qr->pageUrl($brand),
         ]);
     }
 

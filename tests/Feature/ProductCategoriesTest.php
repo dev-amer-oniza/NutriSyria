@@ -131,7 +131,7 @@ class ProductCategoriesTest extends TestCase
         $this->approvedMeal('فول');
         Product::create(['brand_id' => $this->brand->id, 'name' => 'كبة لبنية', 'category_id' => $mains->id]);
 
-        $this->get(route('site.brands.show', $this->brand))->assertOk()
+        $this->get(route('site.brands.show', $this->brand->fresh()->slug ?? $this->brand->id))->assertOk()
             ->assertSeeInOrder(['href="#cat-'.$starters->id.'"', 'href="#cat-'.$mains->id.'"', 'href="#cat-other"'], false)
             ->assertSeeInOrder(['مقبلات', 'حمص', 'أطباق رئيسية', 'مجدرة', 'أطباق أخرى', 'فول', 'قيمها قيد المراجعة', 'كبة لبنية'])
             ->assertDontSee('id="cat-'.$this->brand->categories()->where('name', 'حلويات')->value('id').'"', false)
@@ -139,14 +139,14 @@ class ProductCategoriesTest extends TestCase
 
         // A rename shows at once: the public cache follows the sections too.
         $starters->update(['name' => 'مازة']);
-        $this->get(route('site.brands.show', $this->brand))->assertSee('مازة');
+        $this->get(route('site.brands.show', $this->brand->fresh()->slug ?? $this->brand->id))->assertSee('مازة');
     }
 
     public function test_a_restaurant_without_sections_keeps_one_plain_list(): void
     {
         $this->approvedMeal('مجدرة');
 
-        $this->get(route('site.brands.show', $this->brand))->assertOk()
+        $this->get(route('site.brands.show', $this->brand->fresh()->slug ?? $this->brand->id))->assertOk()
             ->assertSee('مجدرة')
             ->assertDontSee('أقسام المنيو')
             ->assertDontSee('أطباق أخرى');

@@ -34,7 +34,7 @@
                 <div class="ns-book__actions">
                     <a class="ns-btn ns-btn--primary" href="{{ $joinUrl }}">أنشئ حسابك</a>
                     @if ($example)
-                        <a class="ns-btn ns-btn--ghost" href="{{ route('site.brands.show', $example->id) }}">شاهد صفحة مطعم</a>
+                        <a class="ns-btn ns-btn--ghost" href="{{ $example->url() }}">شاهد صفحة مطعم</a>
                     @endif
                 </div>
                 <p class="ns-join-note">أنشئ حسابك، وبعدها <a class="ns-link" href="{{ route('site.contact') }}">تواصل معنا</a> لنفعّله كمطعم أو براند.</p>

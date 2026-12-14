@@ -80,7 +80,7 @@ class RestaurantPagesTest extends TestCase
         Product::create(['brand_id' => $this->brand->id, 'name' => 'فتة جديدة', 'description' => 'لم تُعتمد بعد']);
         Product::create(['brand_id' => $this->brand->id, 'name' => 'منتج موقوف', 'is_active' => false]);
 
-        $this->get(route('site.brands.show', $this->brand))->assertOk()
+        $this->get(route('site.brands.show', $this->brand->fresh()->slug ?? $this->brand->id))->assertOk()
             ->assertSee('أكلات بيتية منذ 1990.')
             ->assertSee('حلب')
             ->assertSee('حلب، العزيزية')
@@ -100,14 +100,14 @@ class RestaurantPagesTest extends TestCase
     {
         $this->brand->update(['has_delivery' => false, 'delivery_note' => 'توصيل لكل حلب']);
 
-        $this->get(route('site.brands.show', $this->brand))->assertOk()->assertDontSee('توصيل لكل حلب');
+        $this->get(route('site.brands.show', $this->brand->fresh()->slug ?? $this->brand->id))->assertOk()->assertDontSee('توصيل لكل حلب');
     }
 
     public function test_a_hidden_restaurant_is_not_found(): void
     {
         $this->brand->update(['is_active' => false]);
 
-        $this->get(route('site.brands.show', $this->brand))->assertNotFound();
+        $this->get(route('site.brands.show', $this->brand->fresh()->slug ?? $this->brand->id))->assertNotFound();
         $this->get(route('site.brands.show', 999))->assertNotFound();
     }
 
@@ -190,7 +190,7 @@ class RestaurantPagesTest extends TestCase
 
         // The free text alone gives no status.
         $this->brand->update(['opening_hours' => 'يومياً 10 ص – 11 م']);
-        $this->get(route('site.brands.show', $this->brand))->assertOk()
+        $this->get(route('site.brands.show', $this->brand->fresh()->slug ?? $this->brand->id))->assertOk()
             ->assertSee('يومياً 10 ص – 11 م')->assertDontSee('مفتوح الآن')->assertDontSee('مغلق الآن');
 
         Livewire::test(EditBrand::class, ['record' => $this->brand->id])
@@ -200,13 +200,13 @@ class RestaurantPagesTest extends TestCase
 
         // Saturday noon in Damascus (09:00 UTC).
         $this->travelTo(Carbon::parse('2026-12-05 09:00', 'UTC'));
-        $this->get(route('site.brands.show', $this->brand))
+        $this->get(route('site.brands.show', $this->brand->fresh()->slug ?? $this->brand->id))
             ->assertSee('مفتوح الآن')->assertSee('من السبت للخميس')->assertSee('10 صباحاً – 6 مساءً')
             ->assertSee('يومياً 10 ص – 11 م');
 
         // Friday is off.
         $this->travelTo(Carbon::parse('2026-12-04 09:00', 'UTC'));
-        $this->get(route('site.brands.show', $this->brand))->assertSee('مغلق الآن')->assertSee('بيفتح بكرا 10 صباحاً');
+        $this->get(route('site.brands.show', $this->brand->fresh()->slug ?? $this->brand->id))->assertSee('مغلق الآن')->assertSee('بيفتح بكرا 10 صباحاً');
     }
 
     public function test_restaurants_and_brands_are_told_apart_and_filtered(): void
@@ -226,7 +226,7 @@ class RestaurantPagesTest extends TestCase
         $this->get(route('site.brands', ['kind' => 'restaurant', 'delivery' => 1]))->assertDontSee('بيت المجدرة')->assertDontSee('بوكس صحي');
         $this->get(route('site.brands', ['kind' => 'shop']))->assertSee('بيت المجدرة')->assertSee('بوكس صحي');
 
-        $this->get(route('site.brands.show', $brand))->assertOk()->assertSee('<h1 class="ns-place__name">بوكس صحي</h1>', false)->assertSee('ns-kind--brand">براند', false);
+        $this->get(route('site.brands.show', $brand->fresh()->slug ?? $brand->id))->assertOk()->assertSee('<h1 class="ns-place__name">بوكس صحي</h1>', false)->assertSee('ns-kind--brand">براند', false);
         // A meal names its place and its kind.
         $this->get(route('site.meals', ['from' => 'brand']))->assertSee('· براند')->assertDontSee('· مطعم');
         $this->get(route('site.meals', ['from' => 'restaurant']))->assertSee('· مطعم')->assertDontSee('· براند');
