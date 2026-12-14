@@ -50,7 +50,7 @@ class BrandQrTest extends TestCase
         $this->signInAs(Access::BRAND_OWNER)->brands()->attach($mine->id);
 
         $this->get(route('brands.qr.card', $mine))->assertOk()
-            ->assertSee('بيت المجدرة')->assertSee('مطعم شريك')->assertSee('اطبع البطاقة')->assertSee('<svg', false);
+            ->assertSee('بيت المجدرة')->assertSee('اطبع البطاقة')->assertSee('<svg', false);
         $this->get(route('brands.qr.svg', $mine))->assertOk()
             ->assertHeader('Content-Type', 'image/svg+xml')
             ->assertHeader('Content-Disposition', 'attachment; filename="nutrisyria-qr-'.$mine->id.'.svg"');

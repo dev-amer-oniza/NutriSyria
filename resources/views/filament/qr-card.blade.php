@@ -1,8 +1,8 @@
 {{--
     A restaurant's QR card, to print and set on the table (the owner's decision 2a, in the
-    owner's own design: cream paper, the identity's geometric corners, "مطعم شريك", the code in
-    terracotta corners, the restaurant's name in a pill, "معاً نحو غذاء أوضح"; with the
-    nutrients each meal shows and the short address under the code).
+    owner's own design: cream paper, the identity's geometric corners, the restaurant's logo and
+    name, the code in terracotta corners, NutriSyria's diamond and wordmark at the foot, "معاً نحو
+    غذاء أوضح"; with the nutrients each meal shows and the short address under the code).
     A page of its own: on screen a bar with "print" and "the code alone"; printed, the card alone
     on an A6 sheet. The code holds /r/{id} (BrandQr).
 --}}
@@ -65,7 +65,7 @@
             display: flex;
             flex-direction: column;
             align-items: center;
-            padding: 9mm 9mm 6mm;
+            padding: 7mm 9mm 5mm;
             background: var(--cream);
             border-radius: 4mm;
             box-shadow: 0 18px 40px rgb(15 61 50 / 0.18);
@@ -76,8 +76,14 @@
         .corner--top { top: 0; left: 0; }
         .corner--bottom { bottom: 0; right: 0; transform: rotate(180deg); }
 
-        .mark { width: 13mm; height: auto; display: block; }
-        .title { margin: 2.5mm 0 0; font-size: 1.85rem; font-weight: 700; line-height: 1.25; }
+        .logo {
+            width: 20mm; height: 20mm;
+            border-radius: 50%;
+            object-fit: cover;
+            background: #fff;
+            box-shadow: 0 0 0 0.8mm var(--cream), 0 0 0 1.2mm var(--pine);
+        }
+        .title { margin: 2.5mm 0 0; font-size: 1.45rem; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
         .ruled {
             display: flex; align-items: center; gap: 3mm;
             width: 100%;
@@ -95,8 +101,8 @@
         /* The code, held by four terracotta corners, with its address under it. */
         .code {
             position: relative;
-            width: 46mm;
-            margin-top: 5mm;
+            width: 45mm;
+            margin-top: 4.5mm;
         }
         .code svg { display: block; width: 100%; height: auto; }
         .code::after {
@@ -134,18 +140,12 @@
         }
         .values li::before { content: ''; width: 1.6mm; height: 1.6mm; border-radius: 50%; background: var(--dot); }
 
-        .name-row { margin-top: auto; padding: 3.5mm 7mm 0; }
-        .name-row::before, .name-row::after { background: var(--pine); opacity: 0.85; }
-        .name {
-            margin: 0;
-            max-width: 60mm;
-            padding: 1mm 6mm;
-            border: 0.35mm solid var(--pine);
-            border-radius: 999px;
-            font-size: 1rem; font-weight: 700; line-height: 1.4;
-            overflow-wrap: anywhere;
-        }
-        .motto { margin: 2.5mm 0 0; padding-inline: 16mm; font-size: 0.8125rem; }
+        /* At the foot: the platform, its diamond and its official wordmark. */
+        .platform { margin-top: auto; padding: 2.5mm 7mm 0; }
+        .platform__logo { display: flex; align-items: center; gap: 1.8mm; direction: ltr; }
+        .platform__logo .mark { height: 6.5mm; width: auto; display: block; }
+        .platform__logo .word { height: 5mm; width: auto; display: block; }
+        .motto { margin: 1.5mm 0 0; padding-inline: 16mm; font-size: 0.8125rem; }
         .motto::before, .motto::after { max-width: 9mm; height: 0.3mm; }
 
         @page { size: A6; margin: 0; }
@@ -179,8 +179,8 @@
                 </svg>
             @endforeach
 
-            <img class="mark" src="{{ asset('images/site/mark.svg') }}" alt="">
-            <h1 class="title">{{ $isBrand ? 'براند شريك' : 'مطعم شريك' }}</h1>
+            <img class="logo" src="{{ $logo ?? asset('images/site/restaurant-cover.svg') }}" alt="">
+            <h1 class="title">{{ $brand->name }}</h1>
             <p class="ruled partner">NUTRISYRIA PARTNER</p>
 
             <div class="code" role="img" aria-label="رمز QR لصفحة {{ $brand->name }} على NutriSyria">{!! $svg !!}</div>
@@ -194,7 +194,12 @@
                 <li style="--dot: var(--terracotta)">الدهون</li>
             </ul>
 
-            <div class="ruled name-row"><p class="name">{{ $brand->name }}</p></div>
+            <div class="ruled platform">
+                <span class="platform__logo">
+                    <img class="mark" src="{{ asset('images/site/mark.svg') }}" alt="">
+                    <img class="word" src="{{ asset('images/site/wordmark-pine.png') }}" alt="NutriSyria">
+                </span>
+            </div>
             <p class="ruled motto">معاً نحو غذاء أوضح</p>
         </article>
     </main>

@@ -8,6 +8,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * A restaurant's QR code: the scan itself (public), and for whoever runs the restaurant the
@@ -38,6 +39,7 @@ class BrandQrController extends Controller
 
         return view('filament.qr-card', [
             'brand' => $brand,
+            'logo' => $brand->logo ? Storage::disk('public')->url($brand->logo) : null,
             'svg' => $qr->svg($brand, 480, BrandQr::CREAM),
             'url' => $qr->url($brand),
         ]);
