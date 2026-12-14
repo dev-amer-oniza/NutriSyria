@@ -5,9 +5,12 @@ namespace App\Filament\Clusters\Brands\Resources\Brands\Pages;
 use App\Filament\Clusters\Brands\Resources\Brands\BrandResource;
 use App\Models\Brand;
 use App\Services\Brands\BrandLinks;
+use App\Services\Brands\BrandQr;
 use App\Services\Brands\ClientOwner;
+use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
+use Illuminate\Contracts\View\View;
 
 class EditBrand extends EditRecord
 {
@@ -36,8 +39,44 @@ class EditBrand extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            $this->qrAction(),
             DeleteAction::make(),
         ];
+    }
+
+    /** "رمز QR": the code that opens the restaurant's page, with its card to print and the SVG (BrandQr). */
+    protected function qrAction(): Action
+    {
+        return Action::make('qr')
+            ->label('رمز QR')
+            ->icon('heroicon-o-qr-code')
+            ->color('gray')
+            ->visible(fn (): bool => $this->record instanceof Brand && (bool) auth()->user()?->can('qr', $this->record))
+            ->modalHeading('رمز QR للمطعم')
+            ->modalWidth('md')
+            ->modalContent(function (): View {
+                $brand = $this->record;
+                assert($brand instanceof Brand);
+                $qr = app(BrandQr::class);
+
+                return view('filament.clusters.brands.components.brand-qr', [
+                    'svg' => $qr->svg($brand, 320),
+                    'url' => $qr->url($brand),
+                ]);
+            })
+            ->modalSubmitAction(false)
+            ->modalCancelActionLabel('إغلاق')
+            ->extraModalFooterActions(fn (): array => [
+                Action::make('qrCard')
+                    ->label('بطاقة للطباعة')
+                    ->icon('heroicon-o-printer')
+                    ->url(fn (): string => route('brands.qr.card', $this->record), shouldOpenInNewTab: true),
+                Action::make('qrSvg')
+                    ->label('نزّل الرمز')
+                    ->icon('heroicon-o-arrow-down-tray')
+                    ->color('gray')
+                    ->url(fn (): string => route('brands.qr.svg', $this->record)),
+            ]);
     }
 
     /** @var list<int> the brand's managers before the save: only new links are told (BrandLinks) */

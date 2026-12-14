@@ -247,3 +247,10 @@ html.dark {
 html {
     scroll-padding-top: 5rem;
 }
+
+/* A restaurant's QR code in its modal (EditBrand::qrAction). */
+.ns-brand-qr { display: flex; flex-direction: column; align-items: center; gap: 0.75rem; text-align: center; }
+.ns-brand-qr__code { width: min(15rem, 100%); padding: 0.5rem; background: #fff; border: 1px solid var(--gray-200); border-radius: 1rem; }
+.ns-brand-qr__code svg { display: block; width: 100%; height: auto; }
+.ns-brand-qr__text { margin: 0; color: var(--gray-600); }
+.ns-brand-qr__url { margin: 0; font-size: 0.8125rem; color: var(--gray-500); word-break: break-all; }

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\BrandQrController;
 use App\Http\Controllers\ReceiptController;
 use App\Http\Controllers\Site\Account\ConsultationController;
 use App\Http\Controllers\Site\Account\CriteriaController;
@@ -69,6 +70,9 @@ Route::name('site.')->group(function () {
 
     Route::get('/restaurants', [RestaurantController::class, 'index'])->name('brands');
     Route::get('/restaurants/{restaurant}', [RestaurantController::class, 'show'])->whereNumber('restaurant')->name('brands.show');
+    // The address a restaurant's QR code holds (BrandQr): it sends the scanner on to the page,
+    // so printed codes outlive any change to the page's own address.
+    Route::get('/r/{restaurant}', [BrandQrController::class, 'scan'])->whereNumber('restaurant')->name('brands.qr');
 
     // The approved meals, each judged for the signed-in person (MealFitService).
     Route::get('/meals', [MealController::class, 'index'])->name('meals');
@@ -184,6 +188,12 @@ Route::name('site.')->group(function () {
 // A calculator receipt, for the admin only (private file; 404 for anyone else).
 Route::get('/admin-files/receipts/{subscription}', [ReceiptController::class, 'show'])
     ->middleware(['web', 'auth'])->whereNumber('subscription')->name('receipts.show');
+
+// A restaurant's QR code and its printable card, for whoever runs it (BrandPolicy::qr; 404 otherwise).
+Route::middleware(['web', 'auth'])->whereNumber('brand')->group(function () {
+    Route::get('/admin-files/brands/{brand}/qr.svg', [BrandQrController::class, 'download'])->name('brands.qr.svg');
+    Route::get('/admin-files/brands/{brand}/qr-card', [BrandQrController::class, 'card'])->name('brands.qr.card');
+});
 
 Route::get('/admin/import-templates/{type}', function (string $type) {
     $templates = [

@@ -28,6 +28,12 @@ class BrandPolicy
             || ($user->allows(Access::BRANDS_MANAGE_OWN) && $user->managesBrand($brand->id));
     }
 
+    /** The restaurant's QR code and its printable card: whoever runs the brand, never the platform's own. */
+    public function qr(User $user, Brand $brand): bool
+    {
+        return ! $brand->is_platform && $this->update($user, $brand);
+    }
+
     public function create(User $user): bool
     {
         return $user->allows(Access::BRANDS_MANAGE_ALL);
