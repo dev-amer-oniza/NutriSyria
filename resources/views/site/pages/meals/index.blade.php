@@ -26,6 +26,11 @@
             @include('site.components.search-field', [
                 'id' => 'meals-q', 'placeholder' => $source === 'kitchen' ? 'ابحث عن أكلة…' : 'ابحث عن وجبة أو '.($source === 'brand' ? 'براند' : 'مطعم').'…', 'action' => route('site.meals'), 'value' => $search,
                 'hidden' => array_filter(['from' => $source === 'kitchen' ? null : $source, 'suits' => $onlySuiting ? 1 : null]),
+                'typing' => match ($source) {
+                    'kitchen' => ['اكتب اسم الأكلة…'],
+                    'brand' => ['اكتب اسم الوجبة…', 'اكتب اسم براند…'],
+                    default => ['اكتب اسم الوجبة…', 'اكتب اسم مطعم…'],
+                },
             ])
 
             <div class="ns-meals__bar">

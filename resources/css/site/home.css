@@ -71,10 +71,6 @@
     .ns-panel__source span { flex: 1; }
     .ns-panel__source a { color: var(--pine); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 
-    /* ---------- Features ---------- */
-    .ns-features { padding: 0 0 var(--space-4); }
-    .ns-features__grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-5); }
-
     /* ---------- Dishes ---------- */
     .ns-dishes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-5); }
 
@@ -112,37 +108,6 @@
 
     .ns-xtile__brand { position: relative; z-index: 1; color: inherit; text-decoration: underline; text-underline-offset: 3px; }   /* above the tile's stretched link */
 
-    /* ---------- Join band ---------- */
-    .ns-join { position: relative; overflow: hidden; margin: var(--space-4) 0; background: var(--pine); color: var(--on-pine); }
-    .ns-join::before { content: ""; position: absolute; inset: 0; background: var(--tiles-pattern) center / cover no-repeat; opacity: .07; mix-blend-mode: luminosity; }
-    .ns-join__in { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: var(--space-8); align-items: center; padding-top: var(--space-6); padding-bottom: var(--space-6); }
-    .ns-join__lead { display: flex; align-items: center; gap: var(--space-6); }
-    .ns-join__lead .ns-btn { flex: none; order: -1; }
-    .ns-join__title { margin: 0 0 var(--space-1); font-size: 1.5rem; line-height: 2.25rem; font-weight: 700; color: var(--on-pine); }
-    .ns-join__text { margin: 0; font-size: 1rem; line-height: 1.5rem; color: var(--sage); }
-    .ns-join__points { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); }
-    .ns-join__points li + li { border-inline-start: 1px solid color-mix(in srgb, var(--on-pine) 22%, transparent); }
-    .ns-join__points a { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0 var(--space-4); text-align: center; color: var(--on-pine); text-decoration: none; border-radius: var(--radius-sm); }
-    .ns-join__points a:focus-visible { outline: none; box-shadow: var(--focus-ring-on-pine); }
-    .ns-join__points .ns-icon { width: 30px; height: 30px; margin-bottom: var(--space-1); }
-    .ns-join__points b { font-size: 1.0625rem; line-height: 1.5625rem; font-weight: 600; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 5px; }
-    .ns-join__points span { font-size: 0.9375rem; line-height: 1.375rem; color: var(--sage); }
-
-    /* ---------- How it works: four steps in a row ---------- */
-    .ns-how { padding: var(--space-6) 0 var(--space-4); }
-    .ns-how__in { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: var(--space-5); align-items: center; }
-    .ns-how__title { margin: 0 0 var(--space-1); padding-inline-start: var(--space-3); border-inline-start: 4px solid var(--terracotta); font-size: 1.5rem; line-height: 2rem; font-weight: 700; color: var(--pine); }
-    .ns-how__lead { margin: 0; font-size: 1rem; line-height: 1.5rem; color: var(--ink-muted); }
-    .ns-how__steps { list-style: none; margin: 0; padding: var(--space-4); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-6); background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-lg); }
-    .ns-how__step { position: relative; display: flex; align-items: center; gap: var(--space-3); }
-    .ns-how__step:not(:last-child)::after { content: ""; position: absolute; inset-inline-end: calc(-1 * var(--space-4)); top: 50%; width: 8px; height: 8px; border-inline-end: 1.6px solid var(--line-strong); border-bottom: 1.6px solid var(--line-strong); transform: translateY(-50%) rotate(45deg); }
-    [dir="ltr"] .ns-how__step:not(:last-child)::after { transform: translateY(-50%) rotate(-45deg); }
-    .ns-how__icon { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: var(--radius-md); background: var(--pine-soft); color: var(--pine); }
-    .ns-how__step:nth-child(even) .ns-how__icon { background: var(--terracotta-soft); color: var(--terracotta-ink); }
-    .ns-how__n { display: block; font-size: 0.9375rem; line-height: 1.25rem; font-weight: 600; color: var(--terracotta-ink); }
-    .ns-how__step h3 { margin: 0; font-size: 1.0625rem; line-height: 1.625rem; font-weight: 600; color: var(--ink); }
-    .ns-how__step p { margin: 0; font-size: 0.9375rem; line-height: 1.375rem; color: var(--ink-muted); }
-
     /* ---------- Steps ---------- */
     .ns-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-6); }
     .ns-step { position: relative; display: flex; flex-direction: column; align-items: flex-start; }
@@ -154,25 +119,12 @@
 
     /* ---------- Trust band ---------- */
     .ns-trust { background: var(--pine); color: var(--on-pine); overflow: hidden; }
-    .ns-trust__in { display: grid; grid-template-columns: 1fr 360px; gap: var(--space-8); align-items: center; padding-top: var(--space-12); padding-bottom: var(--space-12); }
+    .ns-trust__in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 520px); gap: var(--space-10); align-items: center; padding-top: var(--space-12); padding-bottom: var(--space-12); }
     .ns-trust h2 { margin: 0 0 var(--space-3); color: var(--on-pine); }
     .ns-trust__lead { margin: 0 0 var(--space-8); max-width: 620px; color: var(--sage); }
     .ns-levels { list-style: none; margin: 0 0 var(--space-8); padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-6); }
     .ns-level { padding-top: var(--space-4); border-top: 1px solid color-mix(in srgb, var(--on-pine) 22%, transparent); }
     .ns-level p { margin: var(--space-3) 0 0; font-size: 1.0625rem; line-height: 1.75rem; color: var(--on-pine); }
-    .ns-trust__art { justify-self: end; width: 360px; height: auto; }
-
-    /* ---------- Goals + call to action ---------- */
-    .ns-goals { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-8); align-items: end; margin-bottom: var(--space-8); }
-    .ns-goals h2 { margin: 0 0 var(--space-2); }
-    .ns-goals .t-lead { margin: 0; }
-    .ns-goals__chips { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); }
-    .ns-cta { display: flex; align-items: center; justify-content: space-between; min-height: 288px; background: var(--sand); border-radius: var(--radius-xl); overflow: hidden; }
-    .ns-cta__copy { padding: var(--space-10); max-width: 640px; }
-    .ns-cta__title { margin: 0 0 var(--space-2); font-size: 1.875rem; line-height: 2.875rem; font-weight: 600; color: var(--ink); }
-    .ns-cta__copy .t-body { margin: 0; }
-    .ns-cta__actions { display: flex; gap: var(--space-3); margin-top: var(--space-6); }
-    .ns-cta__art { align-self: stretch; width: 384px; max-width: 42%; height: auto; min-height: 288px; object-fit: cover; }
 
     @media (max-width: 1080px) {
         .ns-hero__in { grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
@@ -191,22 +143,16 @@
         .ns-hero .ns-try > span { color: rgb(244 240 233 / .8); }
         .ns-hero .ns-chip { background: rgb(244 240 233 / .12); border-color: rgb(244 240 233 / .35); color: var(--on-pine); }
         .ns-hero .ns-search { box-shadow: 0 10px 30px -12px rgb(0 0 0 / .6); }
-        .ns-explore__in, .ns-join__in, .ns-how__in { grid-template-columns: minmax(0, 1fr); }
+        .ns-explore__in { grid-template-columns: minmax(0, 1fr); }
         .ns-explore__strip { grid-template-columns: repeat(5, 180px); overflow-x: auto; padding-bottom: var(--space-2); }
-        .ns-how__steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-        .ns-how__step::after { display: none; }
-        .ns-features__grid, .ns-steps { grid-template-columns: repeat(2, 1fr); }
+        .ns-steps { grid-template-columns: repeat(2, 1fr); }
         .ns-dishes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         .ns-step::after { display: none; }
         .ns-trust__in { grid-template-columns: 1fr; }
-        .ns-trust__art { display: none; }
         .ns-levels { grid-template-columns: 1fr; }
-        .ns-goals { grid-template-columns: 1fr; }
-        .ns-goals__chips { justify-content: flex-start; }
-        .ns-cta__art { display: none; }
     }
     @media (max-width: 640px) {
-        .ns-features__grid, .ns-steps { grid-template-columns: 1fr; }
+        .ns-steps { grid-template-columns: 1fr; }
         /* Two meal cards a row on a phone (the owner's design). */
         .ns-dishes { gap: var(--space-3); }
         .ns-panel { margin-top: 0; padding: var(--space-5) var(--space-4) var(--space-4); }
@@ -214,13 +160,6 @@
         .ns-panel__main { grid-template-columns: minmax(0, 1fr) 112px; }
         .ns-panel__plate { width: 112px; height: 112px; }
         .ns-panel__stats .ns-stat + .ns-stat { padding-inline-start: 0; border: 0; }
-        .ns-join__lead { flex-direction: column; align-items: flex-start; gap: var(--space-4); }
-        .ns-join__lead .ns-btn { order: 0; }
-        .ns-join__points, .ns-how__steps { grid-template-columns: 1fr; gap: var(--space-4); }
-        .ns-join__points li + li { border: 0; }
-        .ns-join__points a { align-items: flex-start; text-align: start; padding: 0; }
-        .ns-cta__copy { padding: var(--space-6); }
-        .ns-cta__actions { flex-wrap: wrap; }
     }
 }
 
@@ -231,4 +170,285 @@
 @layer components {
     .ns-empty { display: flex; align-items: center; gap: var(--space-5); padding: var(--space-6); border: 1px dashed var(--line-strong); border-radius: var(--radius-lg); }
     .ns-empty p { margin: 0; }
+}
+
+/*
+ * The homepage shown rather than told (the owner's design, after BeeOrder's partner page): the
+ * numbers under the hero, services with a small piece of the product, four stops on one dashed
+ * road, a tab for each audience over the owner's photos with cards floating on them, the trust
+ * photo, the questions and the last call. The dashed terracotta road is the one motif they share.
+ */
+@layer components {
+    /* ---------- The numbers: one raised card over the hero's edge ---------- */
+    .ns-tally { position: relative; z-index: 2; margin-top: calc(var(--space-10) * -1); }
+    .ns-tally__card { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: var(--space-5) var(--space-3); background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-md); }
+    .ns-tally__item { display: flex; align-items: center; justify-content: center; gap: var(--space-4); padding: var(--space-2) var(--space-4); }
+    .ns-tally__item + .ns-tally__item { border-inline-start: 1px solid var(--line); }
+    .ns-tally__icon { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 18px; background: var(--pine-soft); color: var(--pine); }
+    .ns-tally__icon .ns-icon { width: 26px; height: 26px; }
+    .ns-tally__item--terracotta .ns-tally__icon { background: var(--terracotta-soft); color: var(--terracotta-ink); }
+    .ns-tally__item--wheat .ns-tally__icon { background: var(--wheat-soft); color: var(--wheat-ink); }
+    .ns-tally__item p { margin: 0; display: flex; flex-direction: column; }
+    .ns-tally__item b { width: fit-content; font-size: 2.25rem; line-height: 2.75rem; font-weight: 600; color: var(--pine); }
+    .ns-tally__item p > span { font-size: 1rem; line-height: 1.5rem; color: var(--ink-muted); }
+
+    /* ---------- Small pieces of the product (a dish card, a recipe, a ring) ---------- */
+    .ns-mini { position: relative; display: flex; align-items: center; gap: var(--space-3); padding: 10px 12px; background: var(--surface-raised); border-radius: 14px; box-shadow: 0 2px 4px rgb(15 61 50 / .06), 0 12px 24px -12px rgb(15 61 50 / .35); font-size: 0.8125rem; line-height: 1.25rem; color: var(--ink-muted); text-align: start; }
+    .ns-mini b { display: block; font-size: 0.9375rem; line-height: 1.375rem; font-weight: 700; color: var(--ink); }
+    .ns-mini__body { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .ns-mini__row { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .ns-mini__kcal { font-weight: 700; color: var(--ink); }
+    /* "Open now" and "very suitable": the fit level 4 green of the dish card. */
+    .ns-mini__dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #2f6b4f; box-shadow: 0 0 0 3px rgb(47 107 79 / .18); }
+    /* Protein, carbs, fat: the same three colours as everywhere on the site. */
+    .ns-mini i.p { --c: var(--pine); }
+    .ns-mini i.c { --c: var(--wheat); }
+    .ns-mini i.f { --c: var(--terracotta); }
+    .ns-mini__bar { display: flex; gap: 2px; width: 120px; height: 6px; }
+    .ns-mini__bar i { width: var(--w); border-radius: 3px; background: var(--c); }
+    .ns-mini--dish { width: 236px; transform: rotate(-2deg); }
+    .ns-mini--dish img { flex: none; width: 60px; height: 60px; border-radius: 10px; object-fit: cover; }
+    .ns-mini--chip { padding: 6px 12px; border-radius: var(--radius-full); font-weight: 700; color: var(--pine); white-space: nowrap; }
+    .ns-mini--chip .ns-icon { width: 16px; height: 16px; }
+    .ns-mini--fit { background: #2f6b4f; color: #fff; margin-inline-start: 72px; transform: rotate(2deg); }
+    .ns-mini--plates { padding: 8px; gap: 0; border-radius: var(--radius-full); }
+    .ns-mini--plates img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; border: 3px solid var(--surface-raised); }
+    .ns-mini--plates img + img { margin-inline-start: -14px; }
+    .ns-mini--place { width: 236px; }
+    .ns-mini--place img { flex: none; width: 52px; height: 52px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 3px var(--sage-soft); }
+    .ns-mini--recipe { flex-direction: column; align-items: stretch; gap: 6px; width: 220px; transform: rotate(-1.5deg); }
+    .ns-mini--recipe > span { display: flex; align-items: baseline; gap: 4px; padding-bottom: 6px; border-bottom: 1px dashed var(--line); }
+    .ns-mini--recipe > span:last-child { padding-bottom: 0; border-bottom: 0; }
+    .ns-mini--recipe b { margin-inline-end: auto; font-size: 0.875rem; line-height: 1.25rem; }
+    .ns-mini--recipe .ns-num { font-weight: 700; color: var(--ink); }
+    .ns-mini--result { background: var(--terracotta); color: #fff; margin-inline-start: 56px; transform: rotate(1.5deg); }
+    .ns-mini--ring { gap: var(--space-4); padding: 12px 16px; }
+    .ns-mini__donut { flex: none; display: grid; place-items: center; width: 80px; height: 80px; border-radius: 50%; background: conic-gradient(var(--pine) var(--fill), var(--pine-soft) 0); }
+    .ns-mini__donut > span { display: grid; place-items: center; align-content: center; width: 62px; height: 62px; border-radius: 50%; background: var(--surface-raised); font-size: 0.8125rem; line-height: 1rem; }
+    .ns-mini__donut b { font-size: 1.125rem; line-height: 1.375rem; color: var(--pine); }
+    .ns-mini__donut--sm { width: 52px; height: 52px; }
+    .ns-mini__donut--sm > span { width: 40px; height: 40px; }
+    .ns-mini__donut--sm b { font-size: 0.875rem; line-height: 1rem; }
+    .ns-mini__macros { display: flex; flex-direction: column; gap: 6px; }
+    .ns-mini__macros > span { display: flex; align-items: center; gap: 8px; }
+    .ns-mini__macros i { flex: none; width: 64px; height: 6px; border-radius: 3px; background: linear-gradient(to left, var(--c) var(--w), var(--surface) 0); }
+
+    /* ---------- Services: a tinted window with a piece of the product, then the name and where it goes ---------- */
+    .ns-services { padding-top: var(--space-12); }
+    .ns-services__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-6); }
+    .ns-svc { --tone: var(--pine); --tone-soft: var(--pine-soft); --tone-ink: var(--pine);
+        position: relative; display: flex; flex-direction: column; overflow: hidden; background: var(--surface-raised); border-radius: 22px; color: inherit; text-decoration: none;
+        box-shadow: 0 1px 2px rgb(20 30 25 / .06), 0 10px 28px -14px rgb(20 30 25 / .28); transition: box-shadow .25s ease, transform .25s ease; }
+    .ns-svc--terracotta { --tone: var(--terracotta); --tone-soft: var(--terracotta-soft); --tone-ink: var(--terracotta-ink); }
+    .ns-svc--wheat { --tone: var(--wheat); --tone-soft: var(--wheat-soft); --tone-ink: var(--wheat-ink); }
+    .ns-svc:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+    .ns-svc__peek { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-2); height: 200px; margin: 8px 8px 0; padding: 44px var(--space-4) var(--space-4); border-radius: 16px; background: var(--tone-soft); overflow: hidden; }
+    /* The road through every window. */
+    .ns-svc__peek::before { content: ""; position: absolute; z-index: -1; inset-inline: -20%; top: 58%; height: 120px; border: 2px dashed var(--tone); border-color: var(--tone) transparent transparent; border-radius: 50%; opacity: .35; }
+    .ns-svc__tag { position: absolute; top: 12px; inset-inline-end: 12px; padding: 2px 10px; border-radius: var(--radius-full); background: rgb(255 255 255 / .8); color: var(--tone-ink); font-size: 0.8125rem; line-height: 1.375rem; font-weight: 700; white-space: nowrap; }
+    .ns-svc__body { flex: 1; display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-5) var(--space-6) var(--space-6); }
+    .ns-svc__title { margin: 0; font-size: 1.3125rem; line-height: 1.875rem; font-weight: 700; color: var(--ink); }
+    .ns-svc__text { font-size: 1rem; line-height: 1.625rem; color: var(--ink-muted); }
+    .ns-svc__go { display: inline-flex; align-items: center; gap: var(--space-2); margin-top: auto; padding-top: var(--space-3); font-weight: 700; color: var(--pine); }
+    .ns-svc__arrow { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--pine-soft); color: var(--pine); transition: background-color .2s ease, color .2s ease, transform .25s ease; }
+    .ns-svc .ns-mini { transition: transform .35s var(--ease-out); }
+    @media (hover: hover) {
+        .ns-svc:hover { box-shadow: 0 1px 2px rgb(20 30 25 / .06), 0 22px 40px -18px rgb(20 30 25 / .4); transform: translateY(-4px); }
+        .ns-svc:hover .ns-svc__arrow { background: var(--pine); color: var(--on-pine); transform: translateX(-4px); }
+        .ns-svc:hover .ns-mini { transform: rotate(0) translateY(-3px); }
+    }
+    .ns-svc:active { transform: translateY(-1px); }
+
+    /* ---------- How it works: four stops on one dashed road ---------- */
+    .ns-road { padding: var(--space-12) 0; }
+    .ns-road__track { position: relative; }
+    .ns-road__line { position: absolute; top: 0; inset-inline: 12.5%; width: 75%; height: 88px; overflow: visible; pointer-events: none; }
+    .ns-road__line path { fill: none; stroke: var(--terracotta); stroke-width: 2; stroke-dasharray: 8 9; stroke-linecap: round; vector-effect: non-scaling-stroke; opacity: .7; }
+    .ns-road__stops { position: relative; z-index: 1; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-6); text-align: center; }
+    .ns-road__icon { position: relative; display: grid; place-items: center; width: 88px; height: 88px; margin: 0 auto var(--space-4); border-radius: 24px; border-start-start-radius: 44px; background: var(--pine); color: var(--on-pine); box-shadow: 0 14px 28px -14px rgb(15 61 50 / .6); }
+    .ns-road__stop:nth-child(even) .ns-road__icon { background: var(--terracotta); box-shadow: 0 14px 28px -14px rgb(193 91 63 / .65); }
+    .ns-road__icon .ns-icon { width: 36px; height: 36px; }
+    .ns-road__n { position: absolute; top: -8px; inset-inline-end: -8px; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--surface-raised); color: var(--pine); border: 2px solid currentColor; font-size: 0.9375rem; line-height: 1rem; font-weight: 700; }
+    .ns-road__stop:nth-child(even) .ns-road__n { color: var(--terracotta-ink); }
+    .ns-road__stop h3 { margin: 0 0 var(--space-1); font-size: 1.25rem; line-height: 1.875rem; font-weight: 700; color: var(--ink); }
+    .ns-road__stop p { margin: 0 auto; max-width: 240px; font-size: 1rem; line-height: 1.625rem; color: var(--ink-muted); }
+
+    /* ---------- Who: a tab for each audience ---------- */
+    .ns-who__tabs { display: flex; gap: 4px; width: fit-content; margin: 0 auto var(--space-8); padding: 6px; background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-full); box-shadow: var(--shadow-sm); }
+    .ns-who__tab { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: 48px; padding: 0 var(--space-5); border: 0; border-radius: var(--radius-full); background: transparent; color: var(--ink-muted); font: inherit; font-size: 1.0625rem; line-height: 1.5rem; font-weight: 600; cursor: pointer; transition: background-color .2s ease, color .2s ease; }
+    .ns-who__tab .ns-icon { width: 20px; height: 20px; }
+    .ns-who__tab:hover { color: var(--pine); }
+    .ns-who__tab[aria-selected="true"] { background: var(--pine); color: var(--on-pine); box-shadow: var(--shadow-btn); }
+    .ns-who__tab:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+    .ns-who__tab-short { display: none; }
+    .ns-who__panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: var(--space-10); align-items: center; border-radius: var(--radius-lg); }
+    .ns-who__panel:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+    /* Without JS the panels stand one under another. */
+    .ns-who__panel + .ns-who__panel { margin-top: var(--space-10); }
+    .ns-who__panel[style*="display: none"] + .ns-who__panel { margin-top: 0; }
+    .ns-who__title { margin: 0 0 var(--space-2); font-size: 1.875rem; line-height: 2.625rem; font-weight: 700; color: var(--ink); }
+    .ns-who__lead { margin: 0; max-width: 520px; font-size: 1.125rem; line-height: 1.875rem; color: var(--ink-muted); }
+    .ns-who__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+    .ns-who__enter { transition: opacity .35s var(--ease-out), transform .35s var(--ease-out); }
+    .ns-who__enter-start { opacity: 0; transform: translateY(12px); }
+    .ns-points { list-style: none; margin: var(--space-6) 0; padding: 0; display: grid; gap: var(--space-3); max-width: 520px; }
+    .ns-points li { display: flex; align-items: center; gap: var(--space-4); padding: 12px 16px; background: var(--surface-raised); border: 1px solid var(--line); border-radius: 16px; }
+    .ns-points__icon { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--pine-soft); color: var(--pine); }
+    .ns-points li:nth-child(2) .ns-points__icon { background: var(--terracotta-soft); color: var(--terracotta-ink); }
+    .ns-points li:nth-child(3) .ns-points__icon { background: var(--wheat-soft); color: var(--wheat-ink); }
+    .ns-points__icon .ns-icon { width: 22px; height: 22px; }
+    .ns-points li > span:last-child { font-size: 0.9375rem; line-height: 1.5rem; color: var(--ink-muted); }
+    .ns-points b { display: block; font-size: 1.0625rem; line-height: 1.625rem; font-weight: 700; color: var(--ink); }
+
+    /* ---------- The scene: a photo in the origin frame, a tinted block behind, cards floating over its edges ---------- */
+    .ns-scene { --behind: var(--sage-soft); position: relative; isolation: isolate; padding: var(--space-6); }
+    .ns-scene--restaurants { --behind: var(--wheat-soft); }
+    .ns-scene--experts { --behind: var(--blush); }
+    .ns-scene--trust { --behind: rgb(244 240 233 / .1); }
+    .ns-scene::before { content: ""; position: absolute; z-index: -1; inset: var(--space-10) 0 0 var(--space-10); border-radius: var(--radius-xl); background: var(--behind); }
+    .ns-scene__photo { position: relative; margin: 0; aspect-ratio: 5 / 4; border-radius: var(--radius-xl); overflow: hidden; background: var(--sand); box-shadow: var(--shadow-md); }
+    .ns-scene__photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .ns-float { position: absolute; z-index: 2; display: flex; align-items: center; gap: var(--space-3); max-width: 270px; padding: 12px 16px; background: var(--surface-raised); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow-lift); font-size: 0.875rem; line-height: 1.375rem; color: var(--ink-muted); animation: ns-bob 6s ease-in-out infinite alternate; }
+    .ns-float b { display: block; font-size: 1rem; line-height: 1.5rem; font-weight: 700; color: var(--ink); }
+    .ns-float small { display: block; font-size: 0.875rem; line-height: 1.375rem; }
+    .ns-float--a { top: 14%; inset-inline-end: 0; }
+    .ns-float--b { bottom: 12%; inset-inline-start: 0; animation-delay: -2s; }
+    .ns-float--c { bottom: 0; inset-inline-end: 22%; animation-delay: -4s; }
+    .ns-float__badge { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--pine-soft); color: var(--pine); }
+    .ns-float__badge--good { background: #2f6b4f; color: #fff; }
+    .ns-float__badge .ns-icon { width: 18px; height: 18px; }
+    .ns-float--chip { gap: var(--space-2); padding: 8px 16px; border-radius: var(--radius-full); font-size: 0.9375rem; font-weight: 700; color: var(--pine); white-space: nowrap; }
+    .ns-float--chip .ns-icon { width: 18px; height: 18px; }
+    .ns-float__qr { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 12px; background: var(--pine); color: var(--on-pine); }
+    .ns-float__qr .ns-icon { width: 30px; height: 30px; }
+    .ns-float--plan { flex-direction: column; align-items: stretch; gap: 6px; width: 230px; }
+    .ns-float--plan > span { display: grid; grid-template-columns: 1fr auto 44px; gap: var(--space-3); padding: 4px 10px; border-radius: 8px; background: var(--surface); }
+    .ns-float--plan > span:nth-of-type(2) { background: var(--terracotta-soft); color: var(--terracotta-ink); font-weight: 600; }
+    .ns-float--plan > span > :last-child { text-align: end; font-weight: 700; color: var(--ink); }
+    /* The nutritionist photo has faces in both top corners: its cards sit between them and over the papers. */
+    .ns-scene--experts .ns-float--a { top: 0; inset-inline-end: auto; inset-inline-start: 30%; }
+    .ns-scene--experts .ns-float--b { bottom: 6%; inset-inline-start: auto; inset-inline-end: 0; }
+    .ns-scene--experts .ns-float--c { inset-inline-end: auto; inset-inline-start: 10%; }
+    @keyframes ns-bob { from { transform: translateY(0); } to { transform: translateY(-8px); } }
+
+    /* ---------- Questions: plain lines, a round + that turns into − ---------- */
+    .ns-faqs__in { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: var(--space-10); align-items: start; }
+    .ns-faqs__head .t-title { margin: var(--space-2) 0; }
+    .ns-faqs__head .t-lead { margin: 0 0 var(--space-5); }
+    .ns-faqs .ns-faq { border-bottom: 1px solid var(--line); }
+    .ns-faqs .ns-faq:first-child { border-top: 1px solid var(--line); }
+    .ns-faqs .ns-faq summary { position: relative; padding: var(--space-5) 0; padding-inline-end: 56px; list-style: none; font-size: 1.1875rem; line-height: 1.875rem; font-weight: 600; }
+    .ns-faqs .ns-faq summary::-webkit-details-marker { display: none; }
+    .ns-faqs .ns-faq summary::after { content: "+"; position: absolute; inset-inline-end: 0; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; border: 1.5px solid var(--line-strong); color: var(--pine); font-size: 1.375rem; line-height: 1.375rem; font-weight: 400; transition: background-color .2s ease, color .2s ease, border-color .2s ease; }
+    .ns-faqs .ns-faq summary:hover::after { border-color: var(--pine); }
+    .ns-faqs .ns-faq[open] summary { color: var(--pine); }
+    .ns-faqs .ns-faq[open] summary::after { content: "−"; background: var(--terracotta); border-color: var(--terracotta); color: #fff; }
+    .ns-faqs .ns-faq p { margin: 0 0 var(--space-5); padding-inline-end: 56px; }
+
+    /* ---------- The last call: a pine card with the road through it ---------- */
+    .ns-final { padding: var(--space-10) 0 var(--space-12); }
+    .ns-final__card { position: relative; overflow: hidden; isolation: isolate; display: flex; align-items: center; justify-content: space-between; gap: var(--space-6); padding: var(--space-10); background: var(--pine); color: var(--on-pine); border-radius: var(--radius-xl); box-shadow: var(--shadow-md); }
+    .ns-final__card::before { content: ""; position: absolute; inset: 0; z-index: -2; background: var(--tiles-pattern) center / cover no-repeat; opacity: .08; mix-blend-mode: luminosity; }
+    .ns-final__road { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
+    .ns-final__road path { fill: none; stroke: var(--terracotta); stroke-width: 2; stroke-dasharray: 8 10; stroke-linecap: round; vector-effect: non-scaling-stroke; opacity: .6; }
+    .ns-final__title { margin: 0 0 var(--space-1); font-size: 1.875rem; line-height: 2.75rem; font-weight: 700; }
+    .ns-final__text { margin: 0; font-size: 1.125rem; line-height: 1.75rem; color: var(--sage); }
+    .ns-final__actions { display: flex; align-items: center; gap: var(--space-5); flex: none; }
+    .ns-final__link { color: var(--on-pine); font-weight: 600; text-decoration: underline; text-underline-offset: 5px; }
+    .ns-final__link:hover { text-decoration-color: var(--terracotta); }
+
+    @media (prefers-reduced-motion: reduce) {
+        .ns-float { animation: none; }
+        .ns-who__enter { transition: none; }
+    }
+
+    @media (max-width: 1080px) {
+        .ns-tally__item { flex-direction: column; text-align: center; gap: var(--space-2); }
+        .ns-tally__item p { align-items: center; }
+        .ns-services__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .ns-who__panel, .ns-faqs__in { grid-template-columns: 1fr; gap: var(--space-6); }
+        .ns-who__panel .ns-scene { order: -1; width: 100%; max-width: 640px; margin-inline: auto; }
+        .ns-scene--trust { order: -1; width: 100%; max-width: 560px; }
+    }
+
+    @media (max-width: 900px) {
+        /* The road runs down the right side: a stop, its number, a dashed line to the next. */
+        .ns-road__line { display: none; }
+        .ns-road__stops { grid-template-columns: 1fr; gap: 0; max-width: 520px; margin: 0 auto; text-align: start; }
+        .ns-road__stop { position: relative; display: grid; grid-template-columns: 64px minmax(0, 1fr); column-gap: var(--space-4); align-items: start; padding-bottom: var(--space-6); }
+        .ns-road__stop:last-child { padding-bottom: 0; }
+        .ns-road__stop:not(:last-child)::before { content: ""; position: absolute; inset-inline-start: 31px; top: 72px; bottom: 8px; border-inline-start: 2px dashed var(--terracotta); opacity: .6; }
+        .ns-road__icon { grid-row: 1 / span 2; width: 64px; height: 64px; margin: 0; border-radius: 18px; border-start-start-radius: 32px; }
+        .ns-road__icon .ns-icon { width: 28px; height: 28px; }
+        .ns-road__n { width: 26px; height: 26px; top: -6px; inset-inline-end: -6px; font-size: 0.8125rem; }
+        .ns-road__stop h3 { padding-top: 6px; }
+        .ns-road__stop p { margin: 0; max-width: none; }
+    }
+
+    @media (max-width: 640px) {
+        /* Numbers: separate tiles, two a row, under the hero rather than over it. */
+        .ns-tally { margin-top: 0; padding-top: var(--space-5); }
+        .ns-tally__card { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; }
+        .ns-tally__card::after { display: none; }
+        .ns-tally__item { flex-direction: column; align-items: flex-start; justify-content: flex-start; text-align: start; gap: var(--space-3); padding: var(--space-4); background: var(--surface-raised); border-radius: 18px; box-shadow: 0 1px 2px rgb(20 30 25 / .06), 0 8px 22px -14px rgb(20 30 25 / .3); }
+        .ns-tally__item + .ns-tally__item { border-inline-start: 0; }
+        .ns-tally__item p { align-items: flex-start; }
+        .ns-tally__icon { width: 44px; height: 44px; border-radius: 14px; }
+        .ns-tally__icon .ns-icon { width: 22px; height: 22px; }
+        .ns-tally__item b { font-size: 1.875rem; line-height: 2.25rem; }
+        .ns-tally__item p > span { font-size: 0.9375rem; line-height: 1.375rem; }
+
+        /* Services: a row to swipe, the next card showing at the edge. */
+        .ns-services { padding-top: var(--space-10); }
+        .ns-services__grid { display: flex; gap: var(--space-3); margin-inline: calc(var(--page-gutter) * -1); padding: 4px var(--page-gutter) var(--space-5); overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--page-gutter); scrollbar-width: none; overscroll-behavior-x: contain; }
+        .ns-services__grid::-webkit-scrollbar { display: none; }
+        .ns-svc { flex: 0 0 80%; scroll-snap-align: start; }
+        .ns-svc__peek { height: 188px; padding-top: 40px; }
+        .ns-svc__body { padding: var(--space-4) var(--space-5) var(--space-5); }
+        .ns-svc__title { font-size: 1.1875rem; line-height: 1.75rem; }
+        .ns-svc__text { font-size: 0.9375rem; line-height: 1.5rem; }
+
+        .ns-road { padding: var(--space-10) 0; }
+
+        /* Who: the three tabs fill the row with short names, the photo first. */
+        .ns-who__tabs { width: 100%; }
+        .ns-who__tab { flex: 1; gap: 6px; padding: 0 var(--space-2); font-size: 1rem; }
+        .ns-who__tab-long { display: none; }
+        .ns-who__tab-short { display: inline; }
+        .ns-who__title { font-size: 1.5rem; line-height: 2.125rem; }
+        .ns-who__lead { font-size: 1.0625rem; line-height: 1.75rem; }
+        .ns-who__actions .ns-btn { flex: 1 1 auto; justify-content: center; }
+        .ns-points { margin: var(--space-5) 0; }
+        .ns-points li { padding: 10px 12px; gap: var(--space-3); }
+        .ns-points__icon { width: 40px; height: 40px; }
+
+        /* Two cards a photo on a phone: the third left out, the lower one hanging under the photo. */
+        .ns-scene { padding: var(--space-4) var(--space-3) var(--space-10); }
+        .ns-scene::before { inset: var(--space-8) 0 0 var(--space-8); border-radius: var(--radius-lg); }
+        .ns-float { max-width: 210px; gap: var(--space-2); padding: 8px 12px; border-radius: 14px; font-size: 0.8125rem; line-height: 1.25rem; }
+        .ns-float b { font-size: 0.9375rem; line-height: 1.375rem; }
+        .ns-float small { font-size: 0.8125rem; line-height: 1.25rem; }
+        .ns-float__badge { width: 30px; height: 30px; }
+        .ns-float__badge .ns-icon { width: 16px; height: 16px; }
+        .ns-float--a { top: 6%; }
+        .ns-float--b, .ns-scene--experts .ns-float--b { bottom: 0; }
+        .ns-float--c { display: none; }
+        .ns-scene--experts .ns-float--a { top: 0; inset-inline-start: 26%; }
+        .ns-float__qr { width: 40px; height: 40px; }
+        .ns-float__qr .ns-icon { width: 24px; height: 24px; }
+        .ns-float--plan { width: 186px; gap: 4px; }
+        .ns-float--plan > span { grid-template-columns: 1fr auto 34px; gap: var(--space-2); padding: 2px 8px; }
+
+        .ns-faqs .ns-faq summary { font-size: 1.0625rem; line-height: 1.625rem; padding-inline-end: 48px; }
+        .ns-faqs .ns-faq summary::after { width: 32px; height: 32px; }
+        .ns-faqs .ns-faq p { padding-inline-end: 0; }
+
+        .ns-final { padding: var(--space-8) 0 var(--space-10); }
+        .ns-final__card { flex-direction: column; align-items: flex-start; padding: var(--space-6); }
+        .ns-final__title { font-size: 1.5rem; line-height: 2.25rem; }
+        .ns-final__road { top: auto; height: 34%; }
+        .ns-final__actions { flex-direction: column; align-items: stretch; width: 100%; gap: var(--space-3); }
+        .ns-final__actions .ns-btn { justify-content: center; }
+        .ns-final__link { text-align: center; }
+    }
 }

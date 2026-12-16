@@ -6,6 +6,7 @@ use App\Data\Nutrition\MealFacts;
 use App\Data\Nutrition\MealFit;
 use App\Http\Controllers\Controller;
 use App\Services\Nutrition\Fit\MealFitService;
+use App\Services\Site\DataCoverage;
 use App\Services\Site\MealCatalog;
 use App\Services\Site\RestaurantDirectory;
 use Illuminate\Contracts\View\View;
@@ -23,7 +24,7 @@ class HomeController extends Controller
 
     private const RESTAURANTS_SHOWN = 6;
 
-    public function __invoke(Request $request, MealCatalog $catalog, MealFitService $fits, RestaurantDirectory $restaurants): View
+    public function __invoke(Request $request, MealCatalog $catalog, MealFitService $fits, RestaurantDirectory $restaurants, DataCoverage $coverage): View
     {
         $meals = $catalog->meals();
         $verdicts = $fits->judgeAll($request->user(), $meals);
@@ -35,7 +36,33 @@ class HomeController extends Controller
             'suits' => $fits->sheetFor($request->user()) ? $this->suits($meals, $verdicts) : null,
             'restaurants' => $restaurants->all(limit: self::RESTAURANTS_SHOWN),
             'suggestions' => $this->suggestions($dishes),
+            'stats' => $this->stats($coverage, $meals),
         ]);
+    }
+
+    /**
+     * The numbers strip under the hero, read live (from the catalog cache, so no query on a
+     * normal visit). Only figures above zero; none at all before the first approved food.
+     *
+     * @param  list<MealFacts>  $meals
+     * @return list<array{n: string, suffix?: string, label: string, icon: string, tone: string}>
+     */
+    private function stats(DataCoverage $coverage, array $meals): array
+    {
+        $foods = $coverage->foods();
+        if ($foods === 0) {
+            return [];
+        }
+
+        $kitchen = count(array_filter($meals, fn (MealFacts $m) => $m->platform));
+
+        return array_values(array_filter([
+            ['n' => number_format($foods), 'label' => 'غذاء معتمد بمصدره', 'icon' => 'leaf', 'tone' => 'pine'],
+            ['n' => number_format($coverage->values()), 'label' => 'قيمة غذائية مراجَعة', 'icon' => 'chart', 'tone' => 'terracotta'],
+            ['n' => number_format($kitchen), 'label' => 'أكلة من المطبخ السوري', 'icon' => 'pot', 'tone' => 'wheat'],
+            // Every figure has a source: food_source_records.data_source_id is required.
+            ['n' => '100', 'suffix' => '%', 'label' => 'من أرقامنا إلها مصدر', 'icon' => 'check', 'tone' => 'pine'],
+        ], fn (array $stat) => $stat['n'] !== '0'));
     }
 
     /**

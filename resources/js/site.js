@@ -984,11 +984,77 @@ Alpine.data('customRecipe', (config) => ({
 }));
 
 /*
+ * Tabs (the homepage's "مين إنت؟"): one panel at a time; the arrow keys move between the tabs,
+ * the way they read (in RTL the next tab is on the left). Without JS every panel shows.
+ */
+Alpine.data('tabs', (first) => ({
+    tab: first,
+
+    move(event, step) {
+        const tabs = [...this.$root.querySelectorAll('[role="tab"]')];
+        const rtl = getComputedStyle(this.$root).direction === 'rtl';
+        const at = tabs.indexOf(event.target.closest('[role="tab"]'));
+        const next = tabs[(at + (rtl ? -step : step) + tabs.length) % tabs.length];
+        next.focus();
+        next.click();
+    },
+}));
+
+/*
+ * A search field that types its hints (owner's request): "اكتب اسم الوجبة…", then a restaurant,
+ * then a brand, in the placeholder. It rests on the first hint while the field has focus or
+ * text, and stops while it is off screen or the tab is hidden, so it costs nothing there.
+ * Without JS, or for people who ask for less motion, the plain placeholder stays.
+ */
+const TYPE_MS = 75;
+const WIPE_MS = 32;
+const HOLD_MS = 1800;
+
+function typeHints() {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+
+    document.querySelectorAll('input[data-typing]').forEach((input) => {
+        let hints;
+        try { hints = JSON.parse(input.dataset.typing); } catch { return; }
+        if (!Array.isArray(hints) || hints.length === 0) return;
+
+        let hint = 0;
+        let shown = 0;
+        let wiping = false;
+        let visible = false;
+        let timer = null;
+        const later = (ms) => { timer = setTimeout(tick, ms); };
+
+        function tick() {
+            timer = null;
+            if (!visible || document.hidden) return;
+            if (input.value !== '' || document.activeElement === input) {
+                input.placeholder = hints[0];
+                shown = 0;
+                wiping = false;
+                return later(600);
+            }
+            const text = hints[hint];
+            shown += wiping ? -1 : 1;
+            input.placeholder = text.slice(0, shown) + (shown < text.length || wiping ? '|' : '');
+            if (!wiping && shown === text.length) { wiping = true; return later(HOLD_MS); }
+            if (wiping && shown === 0) { wiping = false; hint = (hint + 1) % hints.length; return later(350); }
+            later(wiping ? WIPE_MS : TYPE_MS);
+        }
+        const resume = () => { if (!timer && visible && !document.hidden) later(250); };
+
+        new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; resume(); }).observe(input);
+        document.addEventListener('visibilitychange', resume);
+        if (input.value === '') input.placeholder = '';
+    });
+}
+
+/*
  * Life on the page (owner's request): sections rise into view, cards in a grid follow one
  * another, numbers count up and bars fill once they are seen. Only content that is already
  * on the page when it loads; nothing moves for people who ask for less motion.
  */
-const GRIDS = '.ns-dishes, .ns-rests, .ns-nutris, .ns-explore__strip, .ns-how__steps, .ns-steps, .ns-goals, .ns-levels, .ns-method__levels, .ns-partners__benefits, .ns-join__points, .ns-daily';
+const GRIDS = '.ns-dishes, .ns-rests, .ns-nutris, .ns-explore__strip, .ns-services__grid, .ns-road__stops, .ns-steps, .ns-levels, .ns-method__levels, .ns-partners__benefits, .ns-daily';
 const STAGGER_MS = 70;
 const STAGGER_MAX = 6;
 const COUNT_MS = 900;
@@ -1075,6 +1141,7 @@ function goToFirstError() {
 
 function onReady() {
     bringToLife();
+    typeHints();
     // After Alpine has drawn the repeater rows, so an error under them is in place.
     setTimeout(goToFirstError, 150);
 }

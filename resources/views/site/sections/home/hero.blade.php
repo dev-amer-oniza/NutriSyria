@@ -11,6 +11,7 @@
                 'placeholder' => 'ابحث عن وجبة أو مطعم…',
                 'action' => route('site.meals'),
                 'model' => 'q',
+                'typing' => ['اكتب اسم الوجبة…', 'اكتب اسم مطعم…', 'اكتب اسم براند…'],
             ])
 
             <div class="ns-try">

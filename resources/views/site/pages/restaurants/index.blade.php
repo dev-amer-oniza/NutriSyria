@@ -15,6 +15,7 @@
 
             @include('site.components.search-field', [
                 'id' => 'restaurants-q', 'placeholder' => 'ابحث بالاسم…', 'action' => route('site.brands'), 'value' => $search,
+                'typing' => ['اكتب اسم مطعم…', 'اكتب اسم براند…'],
             ])
 
             <div class="ns-meals__bar">
