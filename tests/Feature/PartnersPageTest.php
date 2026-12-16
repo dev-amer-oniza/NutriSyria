@@ -33,6 +33,17 @@ class PartnersPageTest extends TestCase
             ->assertDontSee('قريباً');
     }
 
+    public function test_the_hero_shows_the_owners_photo_and_a_plain_link_to_a_real_page(): void
+    {
+        $this->approvedMeal('مجدرة');
+
+        $this->get(route('site.partners'))->assertOk()
+            ->assertSee('images/site/photos/partners-chef-640.webp', false)
+            ->assertDontSee('partners-figure.svg', false)                // the old drawing is gone
+            ->assertSee('class="ns-see-link" href="'.route('site.brands.show', $this->brand->fresh()->slug ?? $this->brand->id).'"', false)
+            ->assertSeeInOrder(['شو بتاخد معنا؟', 'كيف بتنضم؟', 'شو بدنا منك؟', 'عندك سؤال؟', 'جاهز تعرض وجباتك بأرقامها؟']);
+    }
+
     public function test_live_numbers_show_only_from_five_restaurants(): void
     {
         $this->approvedMeal('مجدرة');

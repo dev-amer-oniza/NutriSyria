@@ -1,19 +1,24 @@
-{{-- "كيف بتشتغل؟": four stops on one dashed road; down the right side on a phone. --}}
+{{-- "كيف بتشتغل؟": four stops on one dashed road; down the right side on a phone.
+     Other pages pass their own $stops (four), $id, $eyebrow, $title and $lead. --}}
 @php
-    $stops = [
+    $id ??= 'road-title';
+    $eyebrow ??= 'أربع محطات';
+    $title ??= 'كيف بتشتغل؟';
+    $lead ??= 'من الوجبة لقرارك، بأربع خطوات.';
+    $stops ??= [
         ['icon' => 'search', 'title' => 'دوّر على وجبة', 'text' => 'بالاسم، أو باسم المطعم.'],
         ['icon' => 'chart', 'title' => 'شوف قيمها', 'text' => 'لكل صحن، وكل رقم مع مصدره.'],
         ['icon' => 'target', 'title' => 'اعرف إذا بتناسبك', 'text' => 'درجة من أربعة، حسب معلوماتك.'],
         ['icon' => 'bowl', 'title' => 'اختار حصتك', 'text' => 'منقترحلك قديش تاكل منها.'],
     ];
 @endphp
-<section class="ns-road ns-tint ns-tint--sage" aria-labelledby="road-title">
+<section class="ns-road ns-tint ns-tint--sage" aria-labelledby="{{ $id }}">
     <div class="ns-wrap">
         <div class="ns-section__head ns-section__head--center">
             <div>
-                <p class="ns-eyebrow">أربع محطات</p>
-                <h2 class="t-title" id="road-title">كيف بتشتغل؟</h2>
-                <p class="t-lead ns-muted">من الوجبة لقرارك، بأربع خطوات.</p>
+                <p class="ns-eyebrow">{{ $eyebrow }}</p>
+                <h2 class="t-title" id="{{ $id }}">{{ $title }}</h2>
+                <p class="t-lead ns-muted">{{ $lead }}</p>
             </div>
         </div>
         <div class="ns-road__track">

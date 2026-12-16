@@ -9,7 +9,7 @@
         .ns-needs, .ns-me, .ns-advice, .ns-criteria, .ns-health, .ns-template, .ns-bmi, .ns-plan, .ns-today, .ns-eaten, .ns-weight,
         .ns-goal, .ns-method__step, .ns-method__sum, .ns-method__source, .ns-method__levels li,
         .ns-about__offer, .ns-person-card, .ns-photo__frame,
-        .ns-partners__benefit, .ns-partners__privacy,
+        .ns-partners__privacy,
         .ns-restaurant__logo, .ns-restaurant__info, .ns-nutri-page__book, .ns-book__card,
         .ns-tally__card, .ns-scene__photo, .ns-final__card) {
         border-start-start-radius: var(--radius-origin);
@@ -20,7 +20,7 @@
         .ns-needs, .ns-me, .ns-advice, .ns-criteria, .ns-health, .ns-template, .ns-bmi, .ns-plan, .ns-today, .ns-eaten, .ns-weight,
         .ns-goal, .ns-method__step, .ns-method__sum, .ns-method__source, .ns-method__levels li,
         .ns-about__offer, .ns-person-card,
-        .ns-partners__benefit, .ns-partners__privacy,
+        .ns-partners__privacy,
         .ns-restaurant__info, .ns-book__card, .ns-tally__card) {
         position: relative;   /* .ns-meal__fit and .ns-nutri-page__book are sticky, which also holds the arc */
     }
@@ -28,7 +28,7 @@
         .ns-needs, .ns-me, .ns-advice, .ns-criteria, .ns-health, .ns-template, .ns-bmi, .ns-plan, .ns-today, .ns-eaten, .ns-weight,
         .ns-goal, .ns-method__step, .ns-method__sum, .ns-method__source, .ns-method__levels li,
         .ns-about__offer, .ns-person-card,
-        .ns-partners__benefit, .ns-partners__privacy,
+        .ns-partners__privacy,
         .ns-restaurant__info, .ns-nutri-page__book, .ns-book__card, .ns-tally__card)::after {
         content: "";
         position: absolute;
@@ -48,7 +48,7 @@
     :is(.ns-feature, .ns-nutri):hover { border-color: var(--terracotta); }
 
     /* Feature icons alternate pine and terracotta (2a). */
-    :is(.ns-feature, .ns-partners__benefit, .ns-method__step, .ns-goal, .ns-about__offer):nth-child(even) .ns-feature__icon {
+    :is(.ns-feature, .ns-method__step, .ns-goal, .ns-about__offer):nth-child(even) .ns-feature__icon {
         background: var(--terracotta-soft);
         color: var(--terracotta-ink);
     }
