@@ -48,6 +48,16 @@ class DataCoverage
             ->count('food_id'));
     }
 
+    /** Nutrient values with a figure on approved records: the homepage's "reviewed values". */
+    public function values(): int
+    {
+        return $this->cache->remember('coverage.values', fn () => (int) DB::table('food_nutrient_values as v')
+            ->join('food_source_records as r', 'r.id', '=', 'v.food_source_record_id')
+            ->where('r.status', FoodSourceStatus::Active->value)
+            ->whereNotNull('v.amount_per_100g')
+            ->count());
+    }
+
     /**
      * Foods whose approved record is a stand-in, with what stands in for them, by name.
      *

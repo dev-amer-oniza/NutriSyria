@@ -61,8 +61,9 @@ class GoalsPageTest extends TestCase
         $this->actingAs($user->fresh())->get(route('site.goals'))->assertSee(route('site.meals', ['suits' => 1]), false);
     }
 
-    public function test_the_home_chips_open_their_goal(): void
+    public function test_the_homes_people_tab_opens_the_goals_page(): void
     {
-        $this->get('/')->assertOk()->assertSee(route('site.goals').'#muscle', false);
+        // The goal chips left the homepage with its redesign: the people tab leads here.
+        $this->get('/')->assertOk()->assertSeeInOrder(['id="who-panel-people"', 'href="'.route('site.goals').'">ابدأ من هدفك'], false);
     }
 }

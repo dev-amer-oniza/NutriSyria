@@ -202,7 +202,7 @@
     .ns-me__health-actions { align-items: center; gap: var(--space-4); }
 
     /* A "how we got it" under a number: one quiet line that opens. */
-    .ns-how { margin-top: var(--space-2); font-size: 0.9375rem; line-height: 1.5rem; color: var(--ink-muted); }
+    .ns-how { margin-top: var(--space-2); padding: var(--space-6) 0 var(--space-4); font-size: 0.9375rem; line-height: 1.5rem; color: var(--ink-muted); }
     .ns-how > summary { list-style: none; width: fit-content; cursor: pointer; font-weight: 600; color: var(--pine); text-decoration: underline; text-underline-offset: 3px; }
     .ns-how > summary::-webkit-details-marker { display: none; }
     .ns-how > summary:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--radius-sm); }

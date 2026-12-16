@@ -1,4 +1,5 @@
-{{-- The verification levels on a pine band. Optional params: $eyebrow, $title, $lead, $note (one more line), $link (false hides the method link). --}}
+{{-- The verification levels on a pine band, beside the scale photo with one record's source on it (example).
+     Optional params: $eyebrow, $title, $lead, $note (one more line), $link (false hides the method link), $linkLabel. --}}
 <section class="ns-trust" aria-labelledby="trust-title">
     <div class="ns-wrap ns-trust__in">
         <div>
@@ -18,10 +19,17 @@
             @isset($note)<p class="ns-trust__lead">{{ $note }}</p>@endisset
 
             @if ($link ?? true)
-                <a class="ns-btn ns-btn--on-pine" href="{{ route('site.method') }}">اقرأ منهجية التحقق</a>
+                <a class="ns-btn ns-btn--on-pine" href="{{ route('site.method') }}">{{ $linkLabel ?? 'اقرأ منهجية التحقق' }}</a>
             @endif
         </div>
 
-        <img class="ns-trust__art" src="{{ asset('images/site/trust-figure.svg') }}" alt="" width="360" height="420" loading="lazy">
+        <div class="ns-scene ns-scene--trust">
+            @include('site.components.scene-photo', ['photo' => 'trust-scale', 'alt' => 'ميزان مطبخ عليه صحن عدس، وحوله برغل وبصل وزيت زيتون'])
+            <div class="ns-float ns-float--a" aria-hidden="true">
+                <span class="ns-float__badge">@include('site.partials.icon', ['name' => 'document', 'size' => 'sm'])</span>
+                <span><b>عدس، نيء</b><small>المصدر: USDA Foundation</small></span>
+            </div>
+            <div class="ns-float ns-float--c ns-float--chip" aria-hidden="true">@include('site.partials.icon', ['name' => 'check', 'size' => 'sm'])اعتمده المراجع</div>
+        </div>
     </div>
 </section>
