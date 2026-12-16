@@ -1,25 +1,55 @@
-/* "For restaurants" (pages/partners). The benefit tiles reuse the home feature styles. */
+/* "For restaurants" (pages/partners). The scene, floats, service cards, road and last card come from home.css. */
 @layer components {
-    .ns-partners__hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: var(--space-8); align-items: center; }
-    .ns-partners__hero .t-display { margin: var(--space-3) 0 var(--space-4); }
-    .ns-partners__hero .t-lead { max-width: 56ch; margin: 0 0 var(--space-6); }
-    .ns-partners__art { justify-self: end; }
+    /* ---------- The hero: the copy, then the owner's chef photo with pieces of the product over it ---------- */
+    .ns-partners-hero { padding: var(--space-10) 0 var(--space-12); background: linear-gradient(to bottom, var(--surface-raised), transparent); }
+    .ns-partners-hero__in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 520px); gap: var(--space-10); align-items: center; }
+    .ns-partners-hero .t-display { margin: var(--space-3) 0 var(--space-4); }
+    .ns-partners-hero .t-lead { max-width: 56ch; margin: 0 0 var(--space-5); }
+    .ns-partners-hero__checks { list-style: none; margin: 0 0 var(--space-6); padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); }
+    .ns-partners-hero__checks li { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px 6px 12px; border-radius: var(--radius-full); background: var(--pine-soft); color: var(--pine); font-size: 1rem; line-height: 1.5rem; font-weight: 600; }
+    .ns-partners-hero__checks .ns-icon { width: 18px; height: 18px; }
+    .ns-partners-hero__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4) var(--space-6); }
+    .ns-partners-hero__photo { aspect-ratio: 4 / 5; }
+    .ns-partners-hero__photo img { object-position: center 40%; }
+    .ns-scene--partners { --behind: var(--wheat-soft); }
+    .ns-scene--partners .ns-float--a { top: 10%; }
+    .ns-scene--partners .ns-float--b { bottom: 18%; }
+    .ns-scene--partners .ns-float--c { bottom: 2%; inset-inline-end: 12%; }
+
+    /* "شوف صفحة مطعم": a link that reads as one at a glance (the owner's ask): bold, underlined, with an arrow. */
+    .ns-see-link { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 44px; color: var(--terracotta-ink); font-size: 1.125rem; line-height: 1.75rem; font-weight: 700;
+        text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 7px; text-decoration-color: var(--terracotta); border-radius: var(--radius-sm); }
+    .ns-see-link:hover { color: var(--pine); text-decoration-color: currentColor; }
+    .ns-see-link:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 
     .ns-partners__stats { border-block: 1px solid var(--line); background: var(--surface-raised); }
     .ns-partners__stats .ns-wrap { display: flex; flex-wrap: wrap; gap: var(--space-8); padding-block: var(--space-5); }
     .ns-partners__stats p { margin: 0; font-size: 1.0625rem; color: var(--ink-muted); }
     .ns-partners__stats .ns-num { margin-inline-end: var(--space-2); font-size: 2rem; font-weight: 600; color: var(--pine); }
 
-    .ns-partners__benefits { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-5); }
-    .ns-partners__benefit { padding: var(--space-5); background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-lg); }
+    /* What you get: the homepage service cards, without the link (nothing to open). */
+    .ns-partners__benefits { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-6); }
+    @media (hover: hover) {
+        .ns-svc--static:hover { transform: none; box-shadow: 0 1px 2px rgb(20 30 25 / .06), 0 10px 28px -14px rgb(20 30 25 / .28); }
+    }
+    .ns-svc--static .ns-float__qr { width: 52px; height: 52px; }
 
     .ns-partners__split { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: var(--space-8); align-items: start; }
     .ns-partners__needs { margin: var(--space-5) 0 0; padding-inline-start: var(--space-5); display: grid; gap: var(--space-3); font-size: 1.0625rem; line-height: 1.8125rem; }
     .ns-partners__privacy { padding: var(--space-5); background: var(--pine-soft); border-radius: var(--radius-lg); color: var(--pine); }
     .ns-partners__privacy .t-body { margin: var(--space-2) 0 0; color: var(--ink); }
+    .ns-partners__split .ns-points { max-width: none; margin-bottom: 0; }
+    .ns-partners__split .t-lead { margin: var(--space-2) 0 0; }
+    .ns-partners__split .ns-points b { display: block; color: var(--ink); }
+    /* Recipe privacy: the one pine card on the page. */
+    .ns-partners__privacy--pine { position: sticky; top: 96px; padding: var(--space-8); background: var(--pine); color: var(--on-pine); border-radius: var(--radius-xl); box-shadow: var(--shadow-md); }
+    .ns-partners__privacy-icon { display: grid; place-items: center; width: 52px; height: 52px; margin-bottom: var(--space-4); border-radius: 16px; background: var(--terracotta); color: #fff; }
+    .ns-partners__privacy-title { margin: 0 0 var(--space-3); font-size: 1.5rem; line-height: 2.25rem; font-weight: 700; }
+    .ns-partners__privacy--pine p { margin: 0 0 var(--space-3); font-size: 1.0625rem; line-height: 1.8125rem; color: var(--sage); }
+    .ns-partners__privacy--pine p:last-child { margin-bottom: 0; }
 
     .ns-partners__faq { max-width: 760px; }
-    .ns-partners__faq .t-title { margin: 0 0 var(--space-5); }
+    .ns-partners__faq .t-title { margin: var(--space-2) 0 var(--space-5); }
     .ns-faq { border-bottom: 1px solid var(--line-strong); }
     .ns-faq summary { padding: var(--space-4) 0; font-size: 1.125rem; font-weight: 600; cursor: pointer; list-style-position: inside; }
     .ns-faq summary:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--radius-sm); }
@@ -30,12 +60,24 @@
     /* A plain account first, then we activate it (the owner's decision 4b). */
     .ns-join-note { margin: var(--space-3) 0 0; font-size: 1rem; line-height: 1.625rem; color: var(--ink-muted); }
 
-    @media (max-width: 1080px) {
-        .ns-partners__hero, .ns-partners__split { grid-template-columns: minmax(0, 1fr); }
-        .ns-partners__art { display: none; }
+    @media (max-width: 1280px) {
         .ns-partners__benefits { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
+    @media (max-width: 1080px) {
+        .ns-partners-hero__in, .ns-partners__split { grid-template-columns: minmax(0, 1fr); }
+        .ns-scene--partners { width: 100%; max-width: 640px; margin-inline: auto; }
+        /* Wider than tall on a phone, so the copy and the button stay close. */
+        .ns-partners-hero__photo { aspect-ratio: 5 / 4; }
+        .ns-partners__privacy--pine { position: static; }
+    }
     @media (max-width: 640px) {
-        .ns-partners__benefits { grid-template-columns: minmax(0, 1fr); }
+        .ns-partners-hero { padding: var(--space-6) 0 var(--space-8); }
+        .ns-partners-hero__actions { flex-direction: column; align-items: stretch; gap: var(--space-2); }
+        .ns-partners-hero__actions .ns-btn { justify-content: center; }
+        .ns-see-link { justify-content: center; }
+        /* A row to swipe, as the homepage services. */
+        .ns-partners__benefits { display: flex; gap: var(--space-3); margin-inline: calc(var(--page-gutter) * -1); padding: 4px var(--page-gutter) var(--space-5); overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--page-gutter); scrollbar-width: none; overscroll-behavior-x: contain; }
+        .ns-partners__benefits::-webkit-scrollbar { display: none; }
+        .ns-partners__privacy--pine { padding: var(--space-6); }
     }
 }
