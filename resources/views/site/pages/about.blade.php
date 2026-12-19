@@ -13,7 +13,6 @@
         $team = [
             ['initial' => 'ع', 'name' => 'عامر عنيزه', 'role' => 'Co-Founder', 'role_ar' => 'المؤسس و المدير التقني ', 'field' => 'مهندس برمجيات'],
             ['initial' => 'م', 'name' => 'ماريا نظام', 'role' => 'Art Director', 'role_ar' => 'المديرة الفنية', 'field' => 'مهندسة عمارة'],
-            ['initial' => 'ك', 'name' => 'كاتيا سليمان', 'role' => 'Nutrition Data Reviewer', 'role_ar' => 'مراجعة البيانات الغذائية', 'field' => 'اختصاصية تغذية'],
         ];
     @endphp
 
