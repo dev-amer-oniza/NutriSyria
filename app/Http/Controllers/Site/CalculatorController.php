@@ -6,14 +6,17 @@ use App\Data\Nutrition\MealFacts;
 use App\Data\Nutrition\MealSuggestion;
 use App\Data\Nutrition\RecipeLine;
 use App\Exceptions\CalculatorTrialsUsedUp;
+use App\Exceptions\MealScanUnavailable;
 use App\Exceptions\RecipeRejected;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Calculator\CalculatorRequest;
 use App\Http\Requests\Calculator\IngredientRequestForm;
+use App\Http\Requests\Calculator\MealScanRequest;
 use App\Models\Product;
 use App\Services\Calculator\CalculatorSubscriptions;
 use App\Services\Calculator\CalculatorTrials;
 use App\Services\Calculator\IngredientRequests;
+use App\Services\Calculator\MealScan\MealScanner;
 use App\Services\Calculator\SavedMeals;
 use App\Services\Nutrition\Fit\MealSuggestions;
 use App\Services\Nutrition\RecipeAnalysisService;
@@ -32,7 +35,7 @@ use Illuminate\Http\Request;
  */
 class CalculatorController extends Controller
 {
-    public function show(Request $request, MealCatalog $catalog, RecipeAnalysisService $analysis, KitchenIngredientCatalog $ingredients, CalculatorTrials $trials, CalculatorSubscriptions $subscriptions, SavedMeals $savedMeals): View
+    public function show(Request $request, MealCatalog $catalog, RecipeAnalysisService $analysis, KitchenIngredientCatalog $ingredients, CalculatorTrials $trials, CalculatorSubscriptions $subscriptions, SavedMeals $savedMeals, MealScanner $scanner): View
     {
         $user = $request->user();
         // "وجباتي": one of the person's own meals opened again, its recipe and its last values (2a).
@@ -59,6 +62,7 @@ class CalculatorController extends Controller
             'applied' => $applied,
             'trials' => $status,
             'saved' => $saved,
+            'scanReady' => $scanner->available(),
             // The paywall says "عم نراجعه" instead of asking again while a receipt waits.
             'receiptWaiting' => $status !== null && ! $status->unlimited && $subscriptions->state($request->user())->pending(),
         ]);
@@ -119,6 +123,24 @@ class CalculatorController extends Controller
         return response()->json([
             'message' => "وصلنا طلبك لـ«{$sent->name}». منضيفه بأسرع وقت، ومنبعتلك إشعار لما يصير متوفر.",
         ]);
+    }
+
+    /**
+     * "صوّر واكتب شو أكلت": the plate's lines proposed from the photo and the words, checked
+     * against our ingredients (MealScanner). Costs no trial: the analysis after it does.
+     */
+    public function scan(MealScanRequest $request, MealScanner $scanner): JsonResponse
+    {
+        try {
+            $plate = $scanner->scan($request->user(), $request->validated('description'), $request->validated('photo'));
+        } catch (MealScanUnavailable $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+        if ($plate['lines'] === [] && $plate['missing'] === []) {
+            return response()->json(['message' => 'ما قدرنا نعرف شو بالصحن. اكتب أوضح شو فيه، أو عبّي المكوّنات بإيدك.'], 422);
+        }
+
+        return response()->json($plate);
     }
 
     /** Our recipe of a kitchen dish, as the form starts (only lines a person may use). */

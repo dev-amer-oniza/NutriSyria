@@ -47,6 +47,16 @@ return [
         'url' => env('FDC_API_URL', 'https://api.nal.usda.gov/fdc/v1'),
     ],
 
+    /* Gemini (App\Services\Calculator\MealScan\GeminiClient): "صوّر واكتب شو أكلت" proposes the
+       plate's ingredients from the photo and the words. The model is a setting, so moving to a
+       paid or better one is a change in .env only. The key goes in a header, never in an address. */
+    'gemini' => [
+        'key' => env('GEMINI_API_KEY'),
+        'model' => env('GEMINI_MODEL', 'gemini-flash-latest'),
+        'url' => env('GEMINI_API_URL', 'https://generativelanguage.googleapis.com/v1beta'),
+        'timeout' => (int) env('GEMINI_TIMEOUT', 40),
+    ],
+
     /* Pushes to the admin's phone (App\Services\Notifications\Ntfy): a long random topic, and a
        token for a protected server. In .env only; no topic, no push. */
     'ntfy' => [

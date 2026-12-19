@@ -452,6 +452,15 @@ Alpine.data('customRecipe', (config) => ({
     leaving: null,
     // The recipe as last kept in "وجباتي", to know whether it changed since.
     keptAs: config.savedId ? 'opened' : null,
+    // "صوّر واكتب شو أكلت": the words, the answer (dish, missing, notes), and the plate's size and
+    // oil as asked after it; base holds each filled line's amount before any of them.
+    scanText: '',
+    scanBusy: false,
+    scanError: '',
+    scanned: null,
+    size: 'normal',
+    seenSize: 'normal',
+    oil: 'normal',
 
     async init() {
         // A draft comes back only when this same page is reloaded or reached with "back"; opened
@@ -673,6 +682,94 @@ Alpine.data('customRecipe', (config) => ({
         }
     },
 
+    /**
+     * How much the words say, for the meter: an amount, how it was cooked, and what came with it
+     * (the photo counts for the amount). Nothing is sent for it; it only invites more words.
+     */
+    clarity() {
+        const text = this.scanText;
+        const amount = /[0-9٠-٩]|واحد|وحدة|تنين|اتنين|تلات|ثلاث|أربع|اربع|نص|ربع|صحن|كاسة|كوب|ملعقة|رغيف|حبة|حبات|أصابع|اصابع|قطع|قطعة|صغير|كبير|وسط/.test(text) || Boolean(this.photo);
+        const cooked = /مقلي|مقلية|مشوي|مشوية|فرن|مسلوق|مسلوقة|نيء|مطبوخ|مقرمش|كرسبي|قلي|شوي|زيت|سمنة|زبدة|صلصة|صوص/.test(text);
+        const sides = /\sمع\s|\sو|،/.test(' ' + text) || text.trim().split(/\s+/).length >= 6;
+        const score = [amount, cooked, sides].filter(Boolean).length;
+        const tips = [];
+        if (!amount) tips.push('الكمية (3 أصابع، صحن كبير)');
+        if (!cooked) tips.push('طريقة الطبخ (مقلي، مشوي، بالفرن)');
+        if (!sides) tips.push('شو معه (رز، بطاطا، صلصة)');
+        const level = text.trim() === '' && !this.photo ? 0 : score;
+        return { level, label: ['ما كتبت شي', 'قليل', 'منيح', 'ممتاز'][level], tips };
+    },
+
+    /** "عبّيلي الوصفة": the photo (small, already redrawn) and the words go; our lines come back. */
+    async scan() {
+        this.scanError = '';
+        this.scanBusy = true;
+        const photo = this.photo && this.photo.startsWith('data:') ? this.photo : null;
+        try {
+            const response = await fetch(config.scanUrl, {
+                method: 'POST',
+                headers: {
+                    Accept: 'application/json',
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': this.$root.querySelector('input[name=_token]')?.value,
+                },
+                body: JSON.stringify({ description: this.scanText.trim() || null, photo }),
+            });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                const first = data.errors ? Object.values(data.errors)[0]?.[0] : null;
+                this.scanError = first || data.message || 'ما قدرنا نعبّي الوصفة. جرّب مرة تانية.';
+                return;
+            }
+            this.fillFromScan(data);
+        } catch {
+            this.scanError = 'لا اتصال الآن. حاول بعد قليل.';
+        } finally {
+            this.scanBusy = false;
+        }
+    },
+
+    /** A new meal of the filled lines: its own (not a kitchen dish), one portion, analysed as a new trial. */
+    fillFromScan(plate) {
+        const lines = plate.lines.map((line) => this.line({ ...line, base: line.amount }));
+        this.lines = lines.length ? lines : [this.line({ amount: null })];
+        if (!this.name.trim() && plate.dish) this.name = plate.dish;
+        this.servings = 1;
+        this.weightAfter = null;
+        this.from = null;
+        this.applied = null;
+        this.resultHtml = '';
+        if (this.trials) this.trials.trial = null;
+        this.seenSize = plate.size || 'normal';
+        this.size = this.seenSize;
+        this.oil = 'normal';
+        this.scanned = { dish: plate.dish, missing: plate.missing ?? [], notes: plate.notes ?? [] };
+        this.$nextTick(() => document.getElementById('calc-ingredients')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    },
+
+    resize(size) {
+        this.size = size;
+        this.rescale();
+    },
+
+    reoil(oil) {
+        this.oil = oil;
+        this.rescale();
+    },
+
+    /** Each filled line from its first amount: the size the person says over the one the model saw, and the oil on fat lines. */
+    rescale() {
+        const sizes = config.scanSizes, oils = config.scanOil;
+        const factor = (sizes[this.size] ?? 1) / (sizes[this.seenSize] ?? 1);
+        this.lines.forEach((line) => {
+            if (line.base === null) return;
+            const amount = line.base * factor * (line.fat ? (oils[this.oil] ?? 1) : 1);
+            const unit = this.unitOf(line);
+            line.amount = unit && unit.grams === 1 ? Math.max(1, Math.round(amount)) : Math.max(0.5, Math.round(amount * 2) / 2);
+        });
+        this.resultHtml = '';
+    },
+
     matchesDish(name, query) {
         const q = normalizeArabic(query);
         return q === '' || normalizeArabic(name).includes(q);
@@ -686,6 +783,10 @@ Alpine.data('customRecipe', (config) => ({
             amount: data.amount ?? null,
             portion_id: data.portion_id ?? null,
             after: Boolean(data.after),
+            // Filled from a photo and words: the amount before size and oil, and the checks.
+            base: data.base ?? null,
+            fat: Boolean(data.fat),
+            check: Boolean(data.check),
             query: '',
             open: false,
         };

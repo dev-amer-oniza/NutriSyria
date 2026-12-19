@@ -33,6 +33,9 @@
                  'trials' => $trials?->toArray(),
                  'freeTrials' => (int) config('site.calculator.free_trials'),
                  'editsPerTrial' => (int) config('site.calculator.edits_per_trial'),
+                 'scanUrl' => $scanReady ? route('site.calculator.scan') : null,
+                 'scanSizes' => config('site.calculator.scan.sizes'),
+                 'scanOil' => config('site.calculator.scan.oil'),
              ]))">
             {{-- The way back to where the page was opened from, while it still holds that meal. --}}
             @if ($saved || $from)
@@ -127,6 +130,89 @@
                     <button type="button" class="ns-link" @click="reset()">ارجع لوصفتنا</button>
                 </div>
 
+                {{-- "صوّر واكتب شو أكلت": the photo and the words fill the ingredients below (MealScanner);
+                     the more the words say, the closer the plate. Shown once the service has its key. --}}
+                @if ($scanReady)
+                    <section class="ns-scan" aria-labelledby="calc-scan">
+                        <div class="ns-scan__head">
+                            <span class="ns-scan__icon" aria-hidden="true">@include('site.partials.icon', ['name' => 'camera'])</span>
+                            <div>
+                                <h2 class="ns-scan__title" id="calc-scan">صوّر صحنك واكتب شو فيه</h2>
+                                <p class="ns-scan__lead">منعبّيلك المكوّنات والكميات من مكوّناتنا المعتمدة، وإنت بتعدّل.</p>
+                            </div>
+                        </div>
+                        <div class="ns-scan__body">
+                            <div class="ns-scan__photo">
+                                <template x-if="photo">
+                                    <img :src="photo" alt="صورة صحنك">
+                                </template>
+                                <label class="ns-scan__shot" for="calc-scan-photo" x-show="!photo">
+                                    @include('site.partials.icon', ['name' => 'camera'])
+                                    <span>صوّر الصحن</span>
+                                </label>
+                                <input class="ns-sr" id="calc-scan-photo" type="file" accept="image/*" capture="environment" @change="pickPhoto($event)">
+                                <button type="button" class="ns-scan__retake" x-show="photo" @click="removePhoto()">شيل الصورة</button>
+                            </div>
+                            <div class="ns-field ns-scan__words">
+                                <label class="ns-field__label" for="calc-scan-text">شو أكلت؟</label>
+                                <textarea class="ns-input" id="calc-scan-text" rows="3" x-model="scanText" maxlength="{{ config('site.calculator.scan.description_max') }}"
+                                          placeholder="مثلاً: 3 أصابع كفتة بالفرن مع بطاطا وصلصة بندورة، صحن وسط"></textarea>
+                                <div class="ns-scan__meter" :data-level="clarity().level" aria-live="polite">
+                                    <span class="ns-scan__bars" aria-hidden="true"><i></i><i></i><i></i></span>
+                                    <span>وضوح الوصف: <strong x-text="clarity().label"></strong></span>
+                                </div>
+                                <p class="ns-scan__tip">كل ما وضّحت أكتر، كل ما طلع التحليل أدق<span x-show="clarity().tips.length">: اكتب <span x-text="clarity().tips.join('، و')"></span></span>.</p>
+                            </div>
+                        </div>
+                        <p class="ns-mine-form__error" role="alert" x-show="scanError" x-text="scanError" x-cloak></p>
+                        <div class="ns-scan__go">
+                            @if ($signedIn)
+                                <button type="button" class="ns-btn ns-btn--primary" @click="scan()" :disabled="scanBusy || (!photo && scanText.trim() === '')">
+                                    <span x-show="!scanBusy">عبّيلي الوصفة</span>
+                                    <span x-show="scanBusy" x-cloak>عم نشوف صحنك…</span>
+                                </button>
+                            @else
+                                <a class="ns-btn ns-btn--primary" href="{{ route('site.login') }}">سجّل دخولك لنعبّيلك الوصفة</a>
+                            @endif
+                            <p class="ns-scan__privacy">الصورة بتنبعت مصغّرة وبلا معلومات الموبايل والموقع لخدمة Google لتتحلّل، وما منحفظها.</p>
+                        </div>
+
+                        {{-- After filling: what it is, what we do not have yet, and the plate's size and oil. --}}
+                        <div class="ns-scan__done" x-show="scanned" x-cloak>
+                            <p class="ns-scan__badge">✎ وصفة مقترحة<span x-show="scanned?.dish"> لـ«<span x-text="scanned?.dish"></span>»</span>. راجع المكوّنات تحت وعدّل إذا بدك.</p>
+                            <template x-if="scanned?.missing.length">
+                                <div class="ns-scan__missing">
+                                    <p>مو موجود عنا بعد، وما انحسب:</p>
+                                    <ul>
+                                        <template x-for="item in scanned.missing" :key="item">
+                                            <li><span x-text="item"></span> <button type="button" class="ns-link" @click="askFor(item)">اطلب إضافته</button></li>
+                                        </template>
+                                    </ul>
+                                </div>
+                            </template>
+                            <template x-for="note in scanned?.notes ?? []" :key="note">
+                                <p class="ns-scan__note" x-text="note"></p>
+                            </template>
+                            <div class="ns-scan__ask">
+                                <p class="ns-scan__q">قديش كان صحنك؟</p>
+                                <div class="ns-scan__chips" role="group" aria-label="قديش كان صحنك؟">
+                                    <template x-for="[key, label] in [['small', 'صغير'], ['normal', 'وسط'], ['large', 'كبير']]" :key="key">
+                                        <button type="button" class="ns-scan__chip" :class="{ 'is-on': size === key }" :aria-pressed="size === key" @click="resize(key)" x-text="label"></button>
+                                    </template>
+                                </div>
+                            </div>
+                            <div class="ns-scan__ask" x-show="lines.some((line) => line.fat)">
+                                <p class="ns-scan__q">الزيت أو السمنة؟</p>
+                                <div class="ns-scan__chips" role="group" aria-label="الزيت أو السمنة؟">
+                                    <template x-for="[key, label] in [['less', 'قليل'], ['normal', 'عادي'], ['more', 'كتير']]" :key="key">
+                                        <button type="button" class="ns-scan__chip" :class="{ 'is-on': oil === key }" :aria-pressed="oil === key" @click="reoil(key)" x-text="label"></button>
+                                    </template>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                @endif
+
                 <section class="ns-mine-block" aria-labelledby="calc-name">
                     <h2 class="ns-mine-block__title" id="calc-name"><span class="ns-num">1</span> وجبتك</h2>
                     <div class="ns-calc-meal">
@@ -217,6 +303,7 @@
                                         <span>بينضاف بعد الطبخ <small>(متل زيت على الوجه أو بقدونس للتزيين)</small></span>
                                     </label>
                                     <p class="ns-mine-line__grams" x-text="gramsText(line)"></p>
+                                    <p class="ns-mine-line__check" x-show="line.check" x-cloak>⚠ تأكد من الكمية</p>
                                     <button type="button" class="ns-mine-line__remove" @click="remove(i)" :aria-label="'احذف ' + label(line.record_id)">احذف</button>
                                 </div>
                             </li>

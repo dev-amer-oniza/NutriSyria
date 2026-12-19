@@ -116,6 +116,9 @@ class AppServiceProvider extends ServiceProvider
         // "يومي": logging a meal is a small write; 30 a minute is far more than anyone eats.
         RateLimiter::for('daily', fn (Request $request) => Limit::perMinute(30)->by($request->user()?->id ?: $request->ip())->response($tooMany));
         // "حاسبة الوجبات": each analysis runs the full calculation, so a person gets 20 a minute.
+        // "صوّر واكتب شو أكلت": each one asks the model (MealScanner keeps its own daily count too).
+        RateLimiter::for('meal-scan', fn (Request $request) => Limit::perMinute(5)->by($request->user()?->id ?: $request->ip())
+            ->response(fn () => response()->json(['message' => 'استنّى دقيقة وجرّب مرة تانية.'], 429)));
         RateLimiter::for('recipe-analyze', fn (Request $request) => Limit::perMinute(20)->by($request->user()?->id ?: $request->ip())
             ->response(fn () => response()->json(['message' => 'حلّلت كثيراً خلال دقيقة. انتظر قليلاً ثم حاول.'], 429)));
     }

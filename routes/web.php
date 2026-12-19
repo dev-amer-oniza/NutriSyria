@@ -138,6 +138,9 @@ Route::name('site.')->group(function () {
         // The meal calculator's analysis, and "ما لقيت المكوّن؟" (IngredientRequests).
         Route::post('/calculator', [CalculatorController::class, 'analyze'])
             ->middleware('throttle:recipe-analyze')->name('calculator.analyze');
+        // "صوّر واكتب شو أكلت": the plate's lines proposed by the model, checked (MealScanner).
+        Route::post('/calculator/scan', [CalculatorController::class, 'scan'])
+            ->middleware('throttle:meal-scan')->name('calculator.scan');
         Route::post('/calculator/ingredient-request', [CalculatorController::class, 'requestIngredient'])
             ->middleware('throttle:auth-forms')->name('calculator.request');
         // "وجباتي": the person's own meals from the calculator (SavedMeals).

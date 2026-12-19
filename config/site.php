@@ -31,6 +31,26 @@ return [
         'saved_free' => 3,
         'saved_max' => 50,
         'saved_photo_max_kb' => 1024,
+        // "صوّر واكتب شو أكلت" (MealScanner): the free Gemini tier is small, so a person gets a few
+        // a day and the whole site stays under it; the same words and photo answer from the cache.
+        'scan' => [
+            'per_day' => 10,
+            'site_per_day' => 200,
+            'description_max' => 400,
+            'photo_max_kb' => 1024,
+            'cache_days' => 30,
+            'max_lines' => 15,
+            // A line past one of these is kept, marked "تأكد من الكمية" (never refused).
+            'line_max_g' => 500,
+            'line_max_kcal' => 900,
+            'fat_max_g' => 60,
+            'plate_max_g' => 1500,
+            // After the plate is filled: its size and its oil, as asked (the video).
+            'sizes' => ['small' => 0.75, 'normal' => 1.0, 'large' => 1.3],
+            'oil' => ['less' => 0.5, 'normal' => 1.0, 'more' => 1.5],
+            // An ingredient this fat (g in 100 g) is "the oil" the oil question scales.
+            'fat_rich_g' => 80,
+        ],
     ],
 
     'daily' => [
