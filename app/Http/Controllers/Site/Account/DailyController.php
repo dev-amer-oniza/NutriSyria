@@ -6,6 +6,7 @@ use App\Enums\MealType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Daily\AmountRequest;
 use App\Http\Requests\Daily\FoodRequestForm;
+use App\Http\Requests\Daily\GoalWeightRequest;
 use App\Http\Requests\Daily\LogMealRequest;
 use App\Http\Requests\Daily\WeightRequest;
 use App\Services\Consultations\ConsultationService;
@@ -20,9 +21,10 @@ use Carbon\CarbonInterface;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use InvalidArgumentException;
 
-/** "يومي": the day's meals and what is left, "أكلتها" from a meal's page, and "ما لقيتها؟". */
+/** "يومي": the day's meals and what is left, "أكلتها" from a meal's page, the weight, and "ما لقيتها؟". */
 class DailyController extends Controller
 {
     public function show(Request $request, DailyView $view, ConsultationService $consultations, LogDay $logDay): View
@@ -40,7 +42,6 @@ class DailyController extends Controller
 
         return view('site.pages.account.daily', [
             ...$page,
-            'profileReady' => (bool) $request->user()->profile?->hasActivity(),
             // A nutritionist manages the profile: a weighing goes to them (Weighing::record).
             'managed' => $consultations->isManaged($request->user()),
         ]);
@@ -61,23 +62,30 @@ class DailyController extends Controller
         $logDay->forget();
 
         return $this->toDay($request->day())
-            ->with('status', "سجّلنا {$facts->name} ({$entry->meal_type->label()}).");
+            ->with('status', "سجّلنا {$facts->name} ({$entry->meal_type->label()}).")
+            ->with('undo', ['url' => route('site.daily.destroy', $entry->id, absolute: false), 'method' => 'DELETE']);
     }
 
-    /** From a past day to the places to eat from; the meal's sheet then opens on that day (LogDay). */
-    public function add(string $day, LogDay $logDay): RedirectResponse
+    /** From a day's plate to the places to eat from; the meal's sheet then opens on that day and meal (LogDay). */
+    public function add(Request $request, string $day, LogDay $logDay): RedirectResponse
     {
-        $logDay->keep(LogDay::parse($day) ?? abort(404));
+        $logDay->keep(LogDay::parse($day) ?? abort(404), MealType::tryFrom((string) $request->query('meal')));
 
         return redirect()->route('site.brands');
     }
 
-    public function update(AmountRequest $request, int $entry, DailyLog $log): RedirectResponse
+    public function update(AmountRequest $request, int $entry, DailyLog $log): RedirectResponse|Response
     {
         try {
             $changed = $log->changeAmount($request->user(), $entry, $request->amount());
         } catch (InvalidArgumentException) {
+            abort_if($request->expectsJson(), 422);
+
             return back()->with('error', 'اختار كمية من الموجودين.');
+        }
+        // The page's − / + has shown it already.
+        if ($request->expectsJson()) {
+            return response()->noContent();
         }
 
         return $this->toDay($changed->eaten_on)->with('status', "عدّلنا {$changed->name}: "
@@ -90,7 +98,7 @@ class DailyController extends Controller
 
         return $this->toDay($removed->eaten_on)
             ->with('status', "شلنا {$removed->name}.")
-            ->with('undo', route('site.daily.restore', $removed->id, absolute: false));
+            ->with('undo', ['url' => route('site.daily.restore', $removed->id, absolute: false), 'method' => 'POST']);
     }
 
     public function restore(Request $request, int $entry, DailyLog $log): RedirectResponse
@@ -115,6 +123,14 @@ class DailyController extends Controller
         return redirect()->route('site.daily')->with('status', $updated
             ? 'سجّلنا وزنك: '.round($kg, 1).' كغ، وحدّثنا احتياجك عليه.'
             : 'سجّلنا وزنك: '.round($kg, 1).' كغ، ووصل لأخصائيّك ليحدّث ملفك.');
+    }
+
+    public function goalWeight(GoalWeightRequest $request, Weighing $weighing): RedirectResponse
+    {
+        $kg = $request->goalKilograms();
+        $weighing->setGoal($request->user(), $kg);
+
+        return redirect()->route('site.daily')->with('status', $kg === null ? 'شلنا وزن الهدف.' : 'صار هدفك '.round($kg, 1).' كغ.');
     }
 
     public function requestFood(FoodRequestForm $request, FoodRequests $requests): RedirectResponse

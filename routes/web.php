@@ -124,6 +124,8 @@ Route::name('site.')->group(function () {
         });
         Route::post('/account/daily/weight', [DailyController::class, 'weigh'])
             ->middleware('throttle:daily')->name('daily.weight');
+        Route::post('/account/daily/goal-weight', [DailyController::class, 'goalWeight'])
+            ->middleware(['throttle:daily', 'profile.unlocked'])->name('daily.goal-weight');
         Route::post('/account/daily/request', [DailyController::class, 'requestFood'])
             ->middleware('throttle:auth-forms')->name('daily.request');
 

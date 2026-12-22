@@ -19,6 +19,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int|null $work_days
  * @property list<array{type: string, times: int, minutes: int}>|null $exercises
  * @property Goal|null $goal
+ * @property float|null $goal_weight_kg
+ * @property float|null $goal_start_kg
  */
 class UserProfile extends Model
 {
@@ -39,6 +41,8 @@ class UserProfile extends Model
             'exercises' => 'array',
             'training_days' => 'integer',
             'goal' => Goal::class,
+            'goal_weight_kg' => 'float',
+            'goal_start_kg' => 'float',
             // Health data: encrypted at rest.
             'allergies' => 'encrypted:array',
             'health_consent_at' => 'datetime',

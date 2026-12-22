@@ -1,6 +1,6 @@
 {{--
     "ما لقيتها؟": the dish's name and what is in it, sent to the team (FoodRequests). Opened by
-    the page's Alpine `sheet` = 'request'. Params $type: the meal of this hour, chosen first; $day (DayLog): the day it is for.
+    the page's Alpine `sheet` = 'request'. Params $type: the meal of this hour, chosen first (the page's Alpine `askType`: the open plate's when it was opened from one); $day (DayLog): the day it is for.
 --}}
 @php($types = \App\Enums\MealType::cases())
 <div class="ns-sheet-wrap" x-show="sheet === 'request'" x-cloak @keydown.escape.window="sheet = null">
@@ -42,7 +42,7 @@
                 <div class="ns-choice-chips">
                     @foreach ($types as $t)
                         <label class="ns-choice-chip">
-                            <input type="radio" name="meal_type" value="{{ $t->value }}" @checked(old('meal_type', $type->value) === $t->value)>
+                            <input type="radio" name="meal_type" value="{{ $t->value }}" x-model="askType" @checked(old('meal_type', $type->value) === $t->value)>
                             <span>{{ $t->label() }}</span>
                         </label>
                     @endforeach

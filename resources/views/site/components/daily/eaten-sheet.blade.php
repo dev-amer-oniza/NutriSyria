@@ -13,9 +13,10 @@
     $today = $days[0]->toDateString();
     $kept = app(\App\Services\Daily\LogDay::class)->current();
     $day = \App\Services\Daily\LogDay::parse(old('day'))?->toDateString() ?? $kept->toDateString();
-    $type = old('meal_type', $day === $today ? $now : '');
+    $from = app(\App\Services\Daily\LogDay::class)->type()?->value;
+    $type = old('meal_type', $from ?? ($day === $today ? $now : ''));
 @endphp
-<div class="ns-ate" x-data="{ sheet: {{ $errors->hasAny(['amount', 'day', 'meal_type']) ? "'ate'" : 'null' }}, amount: {{ (float) $first }}, kcal: {{ $kcal }}, sending: false, day: '{{ $day }}', type: '{{ $type }}', picked: false }">
+<div class="ns-ate" x-data="{ sheet: {{ $errors->hasAny(['amount', 'day', 'meal_type']) ? "'ate'" : 'null' }}, amount: {{ (float) $first }}, kcal: {{ $kcal }}, sending: false, day: '{{ $day }}', type: '{{ $type }}', picked: {{ $from ? 'true' : 'false' }} }">
     <button class="ns-btn ns-btn--primary ns-ate__go" type="button" @click="sheet = 'ate'">
         @include('site.partials.icon', ['name' => 'plus'])أكلتها
     </button>

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use App\Models\WeightLog;
+use App\Services\Daily\Weighing;
 use App\Services\Nutrition\Criteria\PersonalCriteria;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -79,7 +80,7 @@ class WeighingTest extends TestCase
         $user = $this->person();
 
         $this->actingAs($user)->get(route('site.daily'))->assertOk()
-            ->assertSee('وزنك')->assertSee('صار وقت توزن')->assertSee('من ملفك. سجّله أول مرة');
+            ->assertSee('وزنك')->assertSee('صار وقت توزن')->assertSee('سجّله مرة بالأسبوع');
 
         foreach (['2026-11-04' => 80, '2026-11-11' => 79.4, '2026-11-18' => 78.8] as $day => $kg) {
             $this->travelTo(CarbonImmutable::parse($day.' 08:00', 'Asia/Damascus'));
@@ -90,13 +91,58 @@ class WeighingTest extends TestCase
         $this->travelTo(CarbonImmutable::parse('2026-11-25 09:00', 'Asia/Damascus'));
         $this->get(route('site.daily'))->assertOk()
             ->assertSee('78.8')
-            ->assertSee('نزلت')->assertSee('1.2')->assertSee('أسابيع')
+            ->assertSee('نزلت')->assertSee('1.2')->assertSee('بأسبوعين')
             ->assertSee('آخر مرة من')
-            ->assertSee('صار وقت توزن')
-            ->assertSee('<polyline', false);
+            ->assertSee('صار وقت توزن');
 
         $this->post(route('site.daily.weight'), ['weight_kg' => 78.5]);
         $this->get(route('site.daily'))->assertOk()->assertSee('وزنت اليوم')->assertDontSee('صار وقت توزن');
+    }
+
+    public function test_a_goal_weight_shows_the_way_to_it(): void
+    {
+        $user = $this->person();
+        $this->travelTo(CarbonImmutable::parse('2026-11-11 08:00', 'Asia/Damascus'));
+        $this->actingAs($user)->post(route('site.daily.weight'), ['weight_kg' => 80]);
+        $this->travelTo(CarbonImmutable::parse('2026-11-25 09:00', 'Asia/Damascus'));
+        $this->post(route('site.daily.weight'), ['weight_kg' => 78]);
+
+        // It starts from the first weighing: two kilograms are behind already.
+        $this->post(route('site.daily.goal-weight'), ['goal_weight_kg' => '٧٥'])->assertRedirect(route('site.daily'));
+        $card = $this->get(route('site.daily'))->assertOk()->assertSeeInOrder(['نزلت', 'باقيلك', 'هلّق', 'بلّشت', 'هدفك'])->viewData('weight');
+        $this->assertSame([80.0, 75.0, 2.0, 3.0, 40], [$card->start, $card->goal, $card->done(), $card->left(), $card->percent()]);
+
+        $this->post(route('site.daily.weight'), ['weight_kg' => 74.6]);
+        $this->get(route('site.daily'))->assertSee('وصلت لهدفك');
+
+        // A goal of gaining has no use for it; empty takes it off.
+        $user->profile->fresh()->update(['goal' => 'gain']);
+        $this->assertNull(app(Weighing::class)->card($user->fresh())->goal);
+        $user->profile->fresh()->update(['goal' => 'lose']);
+        $this->post(route('site.daily.goal-weight'), ['goal_weight_kg' => '']);
+        $this->assertNull($user->profile->fresh()->goal_weight_kg);
+    }
+
+    public function test_a_goal_weight_goes_the_way_of_the_goal_and_stays_healthy(): void
+    {
+        $user = $this->person(); // 178 cm, 80 kg, losing: healthy from 59 kg
+        foreach (['80', '95', '55', '10', 'كتير'] as $kg) {
+            $this->actingAs($user)->post(route('site.daily.goal-weight'), ['goal_weight_kg' => $kg])->assertSessionHasErrors('goal_weight_kg');
+        }
+        $user->profile->update(['goal' => 'maintain']);
+        $this->actingAs($user->fresh())->post(route('site.daily.goal-weight'), ['goal_weight_kg' => '70'])->assertSessionHasErrors('goal_weight_kg');
+        $this->assertNull($user->profile->fresh()->goal_weight_kg);
+        $this->get(route('site.daily'))->assertDontSee('لأي وزن بدك توصل');
+    }
+
+    public function test_a_nutritionists_client_does_not_set_the_goal_weight(): void
+    {
+        $client = $this->client();
+        $client->profile->update(['goal' => 'lose']);
+        $this->linked($client, $this->nutritionist());
+
+        $this->actingAs($client->fresh())->post(route('site.daily.goal-weight'), ['goal_weight_kg' => '60'])->assertSessionHas('error');
+        $this->assertNull($client->profile->fresh()->goal_weight_kg);
     }
 
     public function test_the_bell_reminds_once_a_week_after_the_last_weighing(): void

@@ -2,12 +2,13 @@
 
 namespace App\Services\Daily;
 
+use App\Enums\MealType;
 use Carbon\CarbonImmutable;
 
 /**
  * The day a meal is logged to: today, or one of the last days (site.daily.log_back_days; the
- * owner's decision: further back nobody remembers well). Pressing "المطاعم والبراندات" on a past
- * day keeps that day while the person looks for the meal, so its sheet opens on it. It is
+ * owner's decision: further back nobody remembers well). Pressing "أضف أكلة" on a day's plate
+ * keeps that day and meal while the person looks for the meal, so its sheet opens on them. They are
  * forgotten once a meal is logged, on opening today, or after KEEP_MINUTES.
  */
 class LogDay
@@ -36,9 +37,9 @@ class LogDay
         return null;
     }
 
-    public function keep(CarbonImmutable $day): void
+    public function keep(CarbonImmutable $day, ?MealType $type = null): void
     {
-        session([self::KEY => ['day' => $day->toDateString(), 'until' => now()->addMinutes(self::KEEP_MINUTES)->timestamp]]);
+        session([self::KEY => ['day' => $day->toDateString(), 'type' => $type?->value, 'until' => now()->addMinutes(self::KEEP_MINUTES)->timestamp]]);
     }
 
     public function forget(): void
@@ -49,9 +50,20 @@ class LogDay
     /** The day kept, or today. */
     public function current(): CarbonImmutable
     {
-        $kept = session(self::KEY);
-        $day = is_array($kept) && $kept['until'] >= now()->timestamp ? self::parse($kept['day']) : null;
+        return self::parse($this->kept()['day'] ?? null) ?? self::open()[0];
+    }
 
-        return $day ?? self::open()[0];
+    /** The meal whose plate they came from, if any. */
+    public function type(): ?MealType
+    {
+        return MealType::tryFrom($this->kept()['type'] ?? '');
+    }
+
+    /** @return array{day: string, type: ?string, until: int}|null */
+    private function kept(): ?array
+    {
+        $kept = session(self::KEY);
+
+        return is_array($kept) && $kept['until'] >= now()->timestamp ? $kept : null;
     }
 }

@@ -20,9 +20,8 @@ return [
         'per_100g' => [1.0, 1.5, 2.0, 3.0, 4.0],
         // How many days back a meal may still be logged (the owner's decision).
         'log_back_days' => 7,
-        'suggestions' => 4,
-        // The weight: asked for again after this many days (a bell reminder, once), and how many
-        // weighings the little line on the day shows.
+        // The weight: asked for again after this many days (a bell reminder, once), and over how
+        // many weighings the day says how it moved.
         'weigh_every_days' => 7,
         'weight_points' => 8,
         'weight_kg' => ['min' => 30, 'max' => 300],

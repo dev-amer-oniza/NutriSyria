@@ -1,7 +1,7 @@
 {{--
     One-time messages after a redirect (the owner's request): a short see-through card that slides in
     at the side, under the header, stays a few seconds, and goes by itself. Done = TIMES['status'],
-    a problem stays a little longer to be read, and one with "تراجع" (session `undo`: where to post) longer still. Pointing at it or focusing it pauses it;
+    a problem stays a little longer to be read, and one with "تراجع" (session `undo`: url and method) longer still. Pointing at it or focusing it pauses it;
     the × closes it now. Without JavaScript it simply stays.
 --}}
 @php($messages = array_filter(['status' => session('status'), 'error' => session('error')]))
@@ -21,8 +21,8 @@
                 <span class="ns-alert__mark" aria-hidden="true">{{ $kind === 'status' ? '✓' : '!' }}</span>
                 <p class="ns-alert__text">{{ $message }}</p>
                 @if ($undo)
-                    <form method="post" action="{{ $undo }}">
-                        @csrf
+                    <form method="post" action="{{ $undo['url'] }}" data-swap>
+                        @csrf @method($undo['method'])
                         <button class="ns-alert__undo" type="submit">تراجع</button>
                     </form>
                 @endif

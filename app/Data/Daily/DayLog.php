@@ -17,7 +17,7 @@ final readonly class DayLog
      * @param  list<MealLog>  $entries  in the order eaten
      * @param  array<string, float>  $eaten  value => amount counted
      * @param  array<string, float>|null  $needs  value => daily need; null while the profile is incomplete
-     * @param  list<array{date: CarbonImmutable, logged: bool, today: bool, future: bool}>  $week  Saturday to Friday
+     * @param  list<array{date: CarbonImmutable, logged: bool, kcal: float, today: bool, future: bool}>  $week  Saturday to Friday
      */
     public function __construct(
         public CarbonImmutable $date,

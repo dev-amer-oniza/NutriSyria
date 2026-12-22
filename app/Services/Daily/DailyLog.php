@@ -17,7 +17,7 @@ use InvalidArgumentException;
 /**
  * "يومي": what a person ate, day by day. A meal is logged with the values of the part eaten,
  * kept as they were (a later recipe change never rewrites the past). Reading a day costs three
- * queries whatever is in it: the day's entries, the week's logged dates, and the first logged day
+ * queries whatever is in it: the day's entries, the week's calories by day, and the first logged day
  * (how far back "الأسبوع الماضي" goes).
  */
 class DailyLog
@@ -70,6 +70,18 @@ class DailyLog
             $amount >= 0.5 => 'نص الحصة',
             default => 'ربع الحصة',
         };
+    }
+
+    /** The same on a small counter: "½", "1½", "3", "150 غ". */
+    public static function amountShort(float $amount, bool $per100g): string
+    {
+        if ($per100g) {
+            return self::amountLabel($amount, true);
+        }
+        $whole = (int) $amount;
+        $part = ['0.25' => '¼', '0.5' => '½', '0.75' => '¾'][(string) round($amount - $whole, 2)] ?? '';
+
+        return ($whole || $part === '' ? $whole : '').$part;
     }
 
     public function log(User $user, MealFacts $meal, float $amount, MealType $type, ?CarbonImmutable $day = null): MealLog
@@ -193,7 +205,7 @@ class DailyLog
         return $needs;
     }
 
-    /** @return list<array{date: CarbonImmutable, logged: bool, today: bool, future: bool}> */
+    /** @return list<array{date: CarbonImmutable, logged: bool, kcal: float, today: bool, future: bool}> */
     private function week(User $user, CarbonImmutable $date, CarbonImmutable $today): array
     {
         // The week starts on Saturday, as in Syria.
@@ -203,15 +215,16 @@ class DailyLog
         $logged = MealLog::query()->whereBelongsTo($user)
             ->whereDate('eaten_on', '>=', $start->toDateString())
             ->whereDate('eaten_on', '<=', $end->toDateString())
-            ->distinct()->pluck('eaten_on')
-            ->map(fn ($d) => CarbonImmutable::parse($d)->toDateString())
-            ->flip();
+            ->groupBy('eaten_on')->selectRaw('eaten_on, sum(energy_kcal) as kcal')
+            ->toBase()->get()
+            ->mapWithKeys(fn ($d) => [CarbonImmutable::parse($d->eaten_on)->toDateString() => (float) $d->kcal]);
 
         $days = [];
         for ($day = $start; $day->lessThanOrEqualTo($end); $day = $day->addDay()) {
             $days[] = [
                 'date' => $day,
                 'logged' => $logged->has($day->toDateString()),
+                'kcal' => $logged->get($day->toDateString(), 0.0),
                 'today' => $day->equalTo($today),
                 'future' => $day->greaterThan($today),
             ];

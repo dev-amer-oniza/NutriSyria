@@ -184,6 +184,156 @@ Alpine.data('activityStep', (state) => withDraft({
     },
 }));
 
+/*
+ * The day (pages/account/daily). `state` is the day's numbers from the server; an amount changes
+ * here at once and is saved behind it. Every line is rounded and then summed, as DayLog::total does.
+ * Forms marked data-swap (remove, undo, log again, weigh) are sent without a reload, and the
+ * page that comes back replaces #day-body, so the open plate and the scroll stay where they are.
+ */
+const DAY_ARCS = { breakfast: 1, lunch: 0.74, dinner: 0.5, snack: 0.32 };
+const DAY_VALUES = {
+    energy_kcal: { unit: 'سعرة', colour: 'var(--leaf)' },
+    protein_g: { unit: 'غ بروتين', colour: 'var(--pine)' },
+    carbohydrate_g: { unit: 'غ كربوهيدرات', colour: 'var(--wheat)' },
+    fat_g: { unit: 'غ دهون', colour: 'var(--terracotta)' },
+};
+const DAY_NAMES = { breakfast: 'فطور', lunch: 'غدا', dinner: 'عشا', snack: 'سناك' };
+const SAVE_AFTER_MS = 500;
+
+Alpine.data('day', (sheet, askType, toWeight) => {
+    const waiting = new Map(); // line id => timer of an amount not saved yet
+    let counting = 0;
+
+    return {
+        sheet,
+        askType,
+        open: null, // the plate
+        show: 'energy_kcal',
+        part: null, // the arc pressed
+        state: { needs: null, lines: [] },
+        shown: 0, // the number in the middle, counting to middle.value
+        busy: false,
+
+        init() {
+            this.read(document);
+            this.shown = this.middle.value;
+            this.$watch('middle.value', (value) => this.countTo(value));
+            if (toWeight) this.$nextTick(() => document.getElementById('weight')?.scrollIntoView({ block: 'center' }));
+        },
+
+        read(page) {
+            this.state = JSON.parse(page.querySelector('[data-day-state]').textContent);
+        },
+
+        format: (n) => Math.round(n).toLocaleString('en-US'),
+
+        line(id) {
+            return this.state.lines.find((line) => line.id === id);
+        },
+        value(id, code) {
+            const line = this.line(id);
+            return line ? Math.round(line.per[code] * line.amount) : 0;
+        },
+        total(code, type = null) {
+            return this.state.lines.reduce((sum, line) => sum + (type && line.type !== type ? 0 : this.value(line.id, code)), 0);
+        },
+        get weekRing() {
+            const need = this.state.needs?.energy_kcal;
+            return `${need ? Math.max(4, Math.min(100, (this.total('energy_kcal') / need) * 100)) : 0} 200`;
+        },
+        get middle() {
+            const { unit } = DAY_VALUES[this.show];
+            if (this.part) return { title: DAY_NAMES[this.part], value: this.total(this.show, this.part), unit };
+            const left = Math.round(this.state.needs?.[this.show] ?? 0) - this.total(this.show);
+            return { title: left >= 0 ? 'باقيلك' : 'زدت', value: Math.abs(left), unit };
+        },
+        arc(type) {
+            const whole = Math.max(this.state.needs?.[this.show] ?? 0, this.total(this.show), 1);
+            const share = (t) => (this.total(this.show, t) / whole) * 100;
+            const types = Object.keys(DAY_ARCS);
+            const before = types.slice(0, types.indexOf(type)).reduce((sum, t) => sum + share(t), 0);
+            const own = share(type);
+            const faded = this.part && this.part !== type;
+            return `stroke: ${DAY_VALUES[this.show].colour}; stroke-dasharray: ${Math.max(0, own - 1)} 200; stroke-dashoffset: ${-before}; opacity: ${own ? (faded ? 0.15 : DAY_ARCS[type]) : 0}`;
+        },
+        countTo(value) {
+            cancelAnimationFrame(counting);
+            const from = this.shown;
+            if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                this.shown = value;
+                return;
+            }
+            const start = performance.now();
+            const tick = (time) => {
+                const done = Math.min(1, Math.max(0, time - start) / 500);
+                this.shown = done === 1 ? value : from + (value - from) * (1 - (1 - done) ** 3);
+                if (done < 1) counting = requestAnimationFrame(tick);
+            };
+            counting = requestAnimationFrame(tick);
+        },
+
+        now(id) {
+            const line = this.line(id);
+            return line?.steps.find((step) => step.amount === line.amount) ?? { short: '', label: '' };
+        },
+        next(id, by) {
+            const line = this.line(id);
+            return line?.steps[line.steps.findIndex((step) => step.amount === line.amount) + by];
+        },
+        step(id, by) {
+            const to = this.next(id, by);
+            if (!to) return;
+            this.line(id).amount = to.amount;
+            clearTimeout(waiting.get(id));
+            waiting.set(id, setTimeout(() => this.save(id), SAVE_AFTER_MS));
+        },
+        async save(id) {
+            clearTimeout(waiting.get(id));
+            waiting.delete(id);
+            const line = this.line(id);
+            if (!line) return;
+            const body = new FormData();
+            body.set('_token', document.querySelector('.ns-day [name=_token]').value);
+            body.set('_method', 'PATCH');
+            body.set('amount', line.amount);
+            const sent = await fetch(line.url, { method: 'POST', body, keepalive: true, headers: { Accept: 'application/json' } }).catch(() => null);
+            // Not saved: show what the server has.
+            if (!sent?.ok) location.reload();
+        },
+        flush() {
+            return Promise.all([...waiting.keys()].map((id) => this.save(id)));
+        },
+
+        async send(event) {
+            const form = event.target;
+            if (!form.matches('[data-swap]')) return;
+            event.preventDefault();
+            if (this.busy) return;
+            this.busy = true;
+            const body = new FormData(form);
+            await this.flush();
+            const answer = await fetch(form.action, { method: 'POST', body }).catch(() => null);
+            const page = answer?.ok ? new DOMParser().parseFromString(await answer.text(), 'text/html') : null;
+            const fresh = page?.getElementById('day-body');
+            if (!fresh) {
+                location.reload();
+                return;
+            }
+
+            history.replaceState(null, '', answer.url);
+            this.read(page);
+            document.getElementById('day-body').replaceChildren(...fresh.childNodes);
+            document.querySelector('.ns-toasts')?.remove();
+            const toasts = page.querySelector('.ns-toasts');
+            if (toasts) document.getElementById('main').prepend(toasts);
+            this.part = null;
+            this.busy = false;
+            // The pressed button is gone: keep the keyboard on its plate.
+            if (this.open) this.$nextTick(() => document.getElementById(`plate-${this.open}`)?.focus({ preventScroll: true }));
+        },
+    };
+});
+
 Alpine.data('flash', (timeout) => ({
     open: true,
     paused: false,
@@ -369,7 +519,7 @@ function typeHints() {
  * another, numbers count up and bars fill once they are seen. Only content that is already
  * on the page when it loads; nothing moves for people who ask for less motion.
  */
-const GRIDS = '.ns-dishes, .ns-rests, .ns-nutris, .ns-explore__strip, .ns-services__grid, .ns-road__stops, .ns-steps, .ns-levels, .ns-method__levels, .ns-partners__benefits, .ns-daily';
+const GRIDS = '.ns-dishes, .ns-rests, .ns-nutris, .ns-explore__strip, .ns-services__grid, .ns-road__stops, .ns-steps, .ns-levels, .ns-method__levels, .ns-partners__benefits';
 const STAGGER_MS = 70;
 const STAGGER_MAX = 6;
 const COUNT_MS = 900;

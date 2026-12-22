@@ -35,31 +35,4 @@ enum MealType: string
             self::Snack => 'سناك',
         };
     }
-
-    /** "شو بيناسبك على الفطور؟" */
-    public function onLabel(): string
-    {
-        return match ($this) {
-            self::Breakfast => 'الفطور',
-            self::Lunch => 'الغدا',
-            self::Dinner => 'العشا',
-            self::Snack => 'السناك',
-        };
-    }
-
-    /**
-     * Words a menu section's name holds when it is this meal ("الفطور"، "وجبات الغداء"),
-     * compared after ArabicNormalizer. A snack has none: any meal may be one.
-     *
-     * @return list<string>
-     */
-    public function sectionWords(): array
-    {
-        return match ($this) {
-            self::Breakfast => ['فطور', 'ترويقه', 'صباح'],
-            self::Lunch => ['غدا'],
-            self::Dinner => ['عشا'],
-            self::Snack => [],
-        };
-    }
 }
