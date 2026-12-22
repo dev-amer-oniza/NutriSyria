@@ -96,8 +96,7 @@ class MealSourcesTest extends TestCase
         $this->get(route('site.meals.show', $meal))->assertOk()
             ->assertSee('ماذا تستطيع أن تفعل')
             ->assertSee('بلا زيت زيتون على الوجه')
-            ->assertSee('اطبخها هكذا')
-            ->assertSee(e(route('site.calculator', ['from' => $meal->id]).'&'), false);
+            ->assertDontSee('اطبخها هكذا');   // the calculator it opened is gone
     }
 
     public function test_a_restaurant_dish_is_offered_only_what_can_be_asked_for_without_amounts(): void

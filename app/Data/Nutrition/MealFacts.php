@@ -56,17 +56,9 @@ final readonly class MealFacts
         public ?string $brandKind = null,
         /** What one serving is: a plate, a box, a piece… (the owner's decision 6a). */
         public ServingUnit $servingUnit = ServingUnit::Plate,
-        /** A person's own meal from the calculator: its recipe is theirs, so every change may be suggested. */
-        public bool $ownRecipe = false,
         /** The restaurant's English name in its page's address, if it has one (RestaurantSlug). */
         public ?string $brandSlug = null,
     ) {}
-
-    /** Its recipe may be shown and changed: our kitchen's, or the person's own (never a restaurant's). */
-    public function recipeOpen(): bool
-    {
-        return $this->platform || $this->ownRecipe;
-    }
 
     /**
      * The same meal with one ingredient cut to $keep of itself (0 = without it): its values and
@@ -88,7 +80,7 @@ final readonly class MealFacts
         return new self($this->id, $this->name, $this->brand, $this->description, $serving, $nutrients,
             $this->verification, $this->image, $this->allergens, $this->allergensChecked, $this->ingredients,
             $this->brandId, $this->categoryId, $this->platform, $this->withBread,
-            servingUnit: $this->servingUnit, ownRecipe: $this->ownRecipe, brandSlug: $this->brandSlug);
+            servingUnit: $this->servingUnit, brandSlug: $this->brandSlug);
     }
 
     /** @return list<array{label: string, amount: ?float, pct: ?int}> */

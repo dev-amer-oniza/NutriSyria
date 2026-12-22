@@ -41,12 +41,6 @@ final readonly class MealSuggestion
         return $keep <= 0 ? 'بلا '.$name : $name.' '.self::fraction($keep);
     }
 
-    /** What the page sends to "اطبخها على طريقتك" to apply it: c[n][i|a|k]. */
-    public function change(): array
-    {
-        return ['c' => array_map(fn (array $c) => ['i' => $c['ingredient'], 'a' => (int) $c['after'], 'k' => round($c['keep'], 4)], $this->changes)];
-    }
-
     public static function fraction(float $keep): string
     {
         return match (true) {

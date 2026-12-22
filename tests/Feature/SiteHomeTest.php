@@ -156,11 +156,11 @@ class SiteHomeTest extends TestCase
             ->assertDontSee('أكلة من المطبخ السوري');   // no kitchen dishes yet, so no "0"
     }
 
-    public function test_the_questions_answer_from_the_settings(): void
+    public function test_the_questions_are_answered(): void
     {
         $this->withoutVite()->get('/')->assertOk()
             ->assertSee('id="faq-title"', false)
-            ->assertSee((string) config('site.calculator.free_trials'))
+            ->assertSee('المنصة مجانية؟')
             ->assertSee(route('site.contact'), false);
     }
 }

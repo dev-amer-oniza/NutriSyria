@@ -85,7 +85,6 @@ class MealSuggestionsTest extends TestCase
         [, $suggestions] = $this->suggest($this->sheet(), $meal);
 
         $this->assertSame('بلا زيت زيتون على الوجه', $suggestions[0]->text(false));
-        $this->assertSame(['c' => [['i' => 'زيت زيتون', 'a' => 1, 'k' => 0.0]]], $suggestions[0]->change());
         foreach ($suggestions as $s) {
             foreach ($s->changes as $c) {
                 $this->assertContains($c['keep'], [0.0, ...MealSuggestions::KEEP]);

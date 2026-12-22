@@ -1,11 +1,9 @@
 {{--
     "ماذا تستطيع أن تفعل": changes tried on the meal and judged again, only those that
-    help. Params: $suggestions (list<MealSuggestion>), $meal (MealFacts), $editor (true inside
-    "حاسبة الوجبات": the button applies the change to the meal being edited).
+    help. Params: $suggestions (list<MealSuggestion>), $meal (MealFacts).
 --}}
 @php
-    $restaurant = ! $meal->recipeOpen();
-    $editor ??= false;
+    $restaurant = ! $meal->platform;
 @endphp
 @if ($suggestions)
     <div class="ns-suggest">
@@ -21,13 +19,6 @@
                     </div>
                     <div class="ns-suggest__then">
                         @include('site.components.fit-verdict', ['level' => $s->level, 'compact' => true])
-                        @if (! $restaurant)
-                            @if ($editor)
-                                <button type="button" class="ns-btn ns-btn--ghost ns-btn--sm" @click="apply(@js($s->change()))">جرّبها</button>
-                            @else
-                                <a class="ns-btn ns-btn--ghost ns-btn--sm" href="{{ route('site.calculator', ['from' => $meal->id] + $s->change()) }}">اطبخها هكذا</a>
-                            @endif
-                        @endif
                     </div>
                 </li>
             @endforeach

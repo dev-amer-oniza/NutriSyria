@@ -61,8 +61,7 @@ class DailyLog
         };
     }
 
-    /** @param  ?string  $name  shown on the day instead of the meal's name ("مجدرة (طبختك)") */
-    public function log(User $user, MealFacts $meal, float $amount, MealType $type, ?string $name = null): MealLog
+    public function log(User $user, MealFacts $meal, float $amount, MealType $type): MealLog
     {
         if (! in_array($amount, self::amountsFor($meal), true)) {
             throw new InvalidArgumentException('Not an amount one may log of this meal.');
@@ -80,9 +79,8 @@ class DailyLog
             'eaten_on' => $now->toDateString(),
             'eaten_at' => now(),
             'meal_type' => $type,
-            // A blank meal from the calculator is no product (id 0).
-            'product_id' => $meal->id ?: null,
-            'name' => $name ?? $meal->name,
+            'product_id' => $meal->id,
+            'name' => $meal->name,
             'amount' => $amount,
             'per_100g' => $meal->servingGrams === null,
             'serving_unit' => $meal->servingUnit->value,

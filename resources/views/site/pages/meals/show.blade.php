@@ -44,15 +44,6 @@
                  decision 2b); the Syrian kitchen's dishes keep every group. --}}
             <div class="ns-meal__values-area">
                 @include('site.components.meal-values', ['meal' => $meal, 'brief' => ! $meal->platform])
-                @if ($meal->platform)
-                    {{-- "اطبخها على طريقتك" lives in the meal calculator now: this opens it from this dish. --}}
-                    <div class="ns-cook">
-                        <p class="ns-cook__text">بتطبخها بطريقة تانية؟ زيت أقل، أو حصص أكتر؟</p>
-                        <a class="ns-btn ns-btn--secondary ns-btn--sm ns-cook__go" href="{{ route('site.calculator', ['from' => $meal->id]) }}">
-                            @include('site.partials.icon', ['name' => 'pot', 'size' => 'sm']) عدّلها بالحاسبة
-                        </a>
-                    </div>
-                @endif
             </div>
 
             {{-- 3. Its ingredients, on their own. --}}

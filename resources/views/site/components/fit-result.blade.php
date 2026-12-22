@@ -7,8 +7,7 @@
     ({steps, refs} or null), $reasons (list), $notes (list, optional), $share (energy, protein,
     carbs, fat: percent or null), $portion ({fraction, grams, kcal, whole} or null), $who
     (optional), $meal (MealFacts), $causes (reason index => nutrient), for "من أين الدهون؟"
-    under a reason; $fitSuggestions (MealSuggestion list) and $editor (inside "اطبخها على
-    طريقتك"), for "ماذا تستطيع أن تفعل".
+    under a reason; $fitSuggestions (MealSuggestion list), for "ماذا تستطيع أن تفعل".
 --}}
 @php
     $headline = ($headline ?? '') !== '' ? $headline : ($reasons[0] ?? '');
@@ -56,7 +55,7 @@
 </div>
 
 @if (($meal ?? null) instanceof \App\Data\Nutrition\MealFacts && ! empty($fitSuggestions))
-    @include('site.components.meal-suggestions', ['suggestions' => $fitSuggestions, 'meal' => $meal, 'editor' => $editor ?? false])
+    @include('site.components.meal-suggestions', ['suggestions' => $fitSuggestions, 'meal' => $meal])
 @endif
 
 @php

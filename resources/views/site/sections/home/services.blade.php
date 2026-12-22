@@ -1,12 +1,10 @@
 {{-- "شو فيك تعمل عنا؟": each service shows a small piece of the product itself (decorative, with
      example figures), then its name, one line and where it goes. A row to swipe on a phone. --}}
 @php
-    $trials = config('site.calculator.free_trials');
     $services = [
         ['key' => 'meals', 'tone' => 'pine', 'title' => 'الوجبات', 'text' => 'سعرات أي وجبة وبروتينها قبل ما تطلبها.', 'tag' => 'مجاناً', 'go' => 'تصفّح الوجبات', 'url' => route('site.meals')],
         ['key' => 'kitchen', 'tone' => 'terracotta', 'title' => 'المطبخ السوري', 'text' => 'أكلاتنا البيتية، بقيم كل صحن.', 'tag' => 'مجاناً', 'go' => 'شوف الأكلات', 'url' => route('site.kitchen')],
         ['key' => 'places', 'tone' => 'wheat', 'title' => 'المطاعم والبراندات', 'text' => 'منيو كل مطعم، وقيم وجباته المعتمدة.', 'tag' => 'مجاناً', 'go' => 'تصفّح المطاعم', 'url' => route('site.brands')],
-        ['key' => 'calculator', 'tone' => 'terracotta', 'title' => 'حاسبة الوجبات', 'text' => 'اكتب وصفتك، واعرف قيمها فوراً.', 'tag' => $trials.' تجارب مجانية', 'go' => 'جرّب الحاسبة', 'url' => route('site.calculator')],
         auth()->check()
             ? ['key' => 'daily', 'tone' => 'wheat', 'title' => 'احتياجك و«يومي»', 'text' => 'سجّل شو أكلت، وشوف شو باقيلك اليوم.', 'tag' => 'بحسابك', 'go' => 'افتح يومي', 'url' => route('site.daily')]
             : ['key' => 'daily', 'tone' => 'wheat', 'title' => 'احتياجك و«يومي»', 'text' => 'سجّل شو أكلت، وشوف شو باقيلك اليوم.', 'tag' => 'بحساب مجاني', 'go' => 'احسب احتياجك', 'url' => route('site.register')],
@@ -56,14 +54,6 @@
                                         <span class="ns-mini__row"><span class="ns-mini__dot"></span>مفتوح الآن · دمشق</span>
                                     </span>
                                 </span>
-                                @break
-                            @case('calculator')
-                                <span class="ns-mini ns-mini--recipe">
-                                    <span><b>عدس</b><span class="ns-num">250</span> غ</span>
-                                    <span><b>برغل</b><span class="ns-num">200</span> غ</span>
-                                    <span><b>زيت زيتون</b><span class="ns-num">2</span> ملعقة</span>
-                                </span>
-                                <span class="ns-mini ns-mini--chip ns-mini--result">= <span class="ns-num">520</span> سعرة للصحن</span>
                                 @break
                             @case('daily')
                                 <span class="ns-mini ns-mini--ring">
