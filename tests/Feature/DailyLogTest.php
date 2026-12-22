@@ -7,11 +7,13 @@ use App\Enums\FoodRequestStatus;
 use App\Enums\MealType;
 use App\Enums\ServingUnit;
 use App\Filament\Clusters\Kitchen\Resources\FoodRequests\Pages\ListFoodRequests;
+use App\Models\Brand;
 use App\Models\FoodRequest;
 use App\Models\MealLog;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\User;
+use App\Services\Daily\FoodRequests;
 use App\Services\Nutrition\Criteria\PersonalCriteria;
 use App\Services\Site\PublicCatalogCache;
 use Carbon\CarbonImmutable;
@@ -116,6 +118,27 @@ class DailyLogTest extends TestCase
             ->assertSee('مجدرة')
             ->assertSee('نص الصحن')
             ->assertSee('208');
+    }
+
+    /** The Syrian kitchen is general information: no button, no logging, no suggestion. */
+    public function test_a_syrian_kitchen_dish_is_not_logged(): void
+    {
+        $user = $this->person();
+        $dish = $this->approvedMeal('مسبّحة', ['brand_id' => Brand::platform()->id]);
+
+        $this->actingAs($user)->get(route('site.meals.show', $dish))->assertOk()
+            ->assertSee('مدى مناسبتها لك')
+            ->assertDontSee('أكلتها');
+        $this->post(route('site.daily.store', $dish), ['amount' => 1, 'meal_type' => 'dinner'])->assertNotFound();
+        $this->assertSame(0, MealLog::count());
+        $this->get(route('site.daily'))->assertOk()->assertDontSee('مسبّحة');
+
+        // Asked for and added to the kitchen: the notice does not promise it will be counted.
+        $this->post(route('site.daily.request'), ['food_name' => 'مسبحة', 'ingredients' => 'حمص وطحينة', 'meal_type' => 'dinner']);
+        app(FoodRequests::class)->resolve(FoodRequest::sole(), $dish->id, $user);
+        $body = $user->notifications()->where('data->format', 'site')->sole()->data['body'];
+        $this->assertStringContainsString('بالمطبخ السوري', $body);
+        $this->assertStringNotContainsString('بتنحسب', $body);
     }
 
     public function test_a_kept_value_does_not_change_when_the_recipe_does(): void

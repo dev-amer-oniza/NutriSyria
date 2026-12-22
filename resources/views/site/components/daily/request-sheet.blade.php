@@ -11,7 +11,7 @@
             <span class="ns-sheet__mark">@include('site.partials.icon', ['name' => 'pot'])</span>
             <div>
                 <h2 class="ns-sheet__title" id="request-title">أكلت شي مو موجود؟</h2>
-                <p class="ns-sheet__lead">ابعتلنا اسمها وشو فيها، ورح نشتغل على توافرها. لحد ما نضيفها بتبين بيومك بلا ما تنحسب.</p>
+                <p class="ns-sheet__lead">ابعتلنا اسمها وشو فيها، ورح نشتغل على توافرها. بيومك بتبين بلا ما تنحسب.</p>
             </div>
             <button class="ns-sheet__close" type="button" @click="sheet = null" aria-label="إغلاق">@include('site.partials.icon', ['name' => 'close'])</button>
         </div>

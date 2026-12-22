@@ -34,7 +34,8 @@ class DailyView
 
         $suggestions = [];
         if ($day->isToday && $day->needs !== null) {
-            $meals = $this->catalog->meals();
+            // Only what can be logged: the Syrian kitchen's dishes are general information.
+            $meals = array_values(array_filter($this->catalog->meals(), fn (MealFacts $m) => ! $m->platform));
             $verdicts = $this->fits->judgeAll($user, $meals);
             $picked = DailySuggestions::pick($meals, $verdicts, fn (MealFacts $m) => $this->periods->of($m),
                 $type, $day->left() ?? 0, (int) config('site.daily.suggestions'));

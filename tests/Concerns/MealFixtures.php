@@ -64,7 +64,7 @@ trait MealFixtures
      */
     protected function approvedMeal(string $name, array $attributes = [], FoodSourceRecord|array|null $ingredient = null, string $approvedAt = '2026-10-01', ?array $per100g = null): Product
     {
-        $product = Product::create(['brand_id' => $this->brand->id, 'name' => $name] + $attributes);
+        $product = Product::create($attributes + ['brand_id' => $this->brand->id, 'name' => $name]);
         $recipe = ProductRecipe::create(['product_id' => $product->id, 'servings' => 2, 'weight_after_cooking_g' => 500]);
 
         foreach (is_array($ingredient) ? $ingredient : [$ingredient ?? $this->lentils] as $i => $record) {

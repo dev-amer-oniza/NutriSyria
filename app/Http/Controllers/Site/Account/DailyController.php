@@ -41,6 +41,8 @@ class DailyController extends Controller
     public function store(LogMealRequest $request, int $meal, MealCatalog $catalog, DailyLog $log): RedirectResponse
     {
         $facts = $catalog->find($meal) ?? abort(404);
+        // The Syrian kitchen is general information: only restaurants' and brands' meals are logged.
+        abort_if($facts->platform, 404);
 
         try {
             $entry = $log->log($request->user(), $facts, $request->amount(), $request->mealType());

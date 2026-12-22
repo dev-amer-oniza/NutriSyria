@@ -52,10 +52,11 @@ class SiteNotification extends Notification
     }
 
     /** A dish the person asked for is on the platform now ("يومي", FoodRequests). */
-    public static function foodAdded(string $asked, string $meal, string $url): self
+    /** $counts: it can be logged on the day (a restaurant's meal, not a Syrian kitchen dish). */
+    public static function foodAdded(string $asked, string $meal, string $url, bool $counts): self
     {
         return new self('success', "صارت «{$meal}» موجودة",
-            "طلبت «{$asked}»، وأضفناها. من المرة الجاية بتنحسب من يومك.", $url);
+            "طلبت «{$asked}»، وأضفناها. ".($counts ? 'من المرة الجاية بتنحسب من يومك.' : 'بتلاقي قيمها ومكوّناتها بالمطبخ السوري.'), $url);
     }
 
     public static function foodDismissed(string $asked, ?string $note): self
