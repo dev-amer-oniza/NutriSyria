@@ -387,6 +387,149 @@ Alpine.data('finder', (url) => {
 /* "تقدّمي": which nutrient the bars show, and which day is under them. */
 Alpine.data('progress', (bars, day) => ({ bars, day, show: 'energy_kcal' }));
 
+/*
+ * "المطاعم": what is chosen lives in the address. Links marked data-swap-link, the order and the
+ * search only swap #food-body for the one the server sends; a meal opens its sheet instead of its page,
+ * and logging it stays here, with the server's message and its "تراجع".
+ */
+Alpine.data('food', () => {
+    let timer = 0;
+    let asked = 0; // a late answer is dropped
+
+    return {
+        busy: false,
+        sheet: '',
+        opener: null,
+
+        async page(url, options) {
+            const answer = await fetch(url, options).catch(() => null);
+            if (!answer?.ok) return null;
+            return new DOMParser().parseFromString(await answer.text(), 'text/html');
+        },
+        async swap(url) {
+            const mine = ++asked;
+            this.busy = true;
+            const fresh = (await this.page(url))?.getElementById('food-body');
+            if (mine !== asked) return;
+            if (!fresh) {
+                location.assign(url);
+                return;
+            }
+            const body = document.getElementById('food-body');
+            const held = body.contains(document.activeElement) ? document.activeElement : null;
+            const key = held?.dataset.swapLink;
+            const meals = body.querySelectorAll('.ns-eat__meal').length;
+            const scrolled = body.querySelector('.ns-eat__makers')?.scrollLeft;
+            history.replaceState(null, '', url);
+            body.replaceChildren(...fresh.childNodes);
+            const makers = body.querySelector('.ns-eat__makers');
+            if (makers && scrolled) makers.scrollLeft = scrolled;
+            // The pressed one is gone: keep the keyboard where it was, or on the first new meal.
+            const next = key === 'more' ? body.querySelectorAll('.ns-eat__meal')[meals]
+                : key ? body.querySelector(`[data-swap-link="${key}"]`) : held?.id ? document.getElementById(held.id) : null;
+            next?.focus({ preventScroll: true });
+            this.busy = false;
+        },
+        set(change) {
+            const url = new URL(location.href);
+            url.searchParams.delete('show');
+            for (const [name, value] of Object.entries(change)) {
+                if (value) url.searchParams.set(name, value);
+                else url.searchParams.delete(name);
+            }
+            return this.swap(url.href);
+        },
+        typed() {
+            clearTimeout(timer);
+            timer = setTimeout(() => this.set({ q: this.$refs.q.value.trim() }), FIND_AFTER_MS);
+        },
+
+        choose(event) {
+            if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+            const link = event.target.closest('[data-swap-link]');
+            const meal = event.target.closest('[data-sheet]');
+            if (!link && !meal) return;
+            event.preventDefault();
+            if (meal) {
+                this.openMeal(meal);
+                return;
+            }
+            clearTimeout(timer);
+            if (link.dataset.swapLink === 'all') this.$refs.q.value = '';
+            this.swap(link.href);
+        },
+        async openMeal(link) {
+            if (this.opener) return;
+            this.opener = link;
+            link.setAttribute('aria-busy', 'true');
+            const answer = await fetch(link.dataset.sheet).catch(() => null);
+            link.removeAttribute('aria-busy');
+            if (!answer?.ok || answer.redirected) {
+                location.assign(link.href);
+                return;
+            }
+            this.sheet = await answer.text();
+            this.$nextTick(() => document.getElementById('meal-sheet').showModal());
+        },
+        closed() {
+            this.sheet = '';
+            this.opener = null;
+        },
+
+        /* "أكلتها" in the sheet, and "تراجع" in the message it leaves. */
+        async send(event) {
+            const form = event.target;
+            if (!form.matches('[data-log], [data-swap]')) {
+                // The search and the order, sent by the keyboard: they are applied already.
+                if (form.method === 'get' && this.$root.contains(form)) event.preventDefault();
+                return;
+            }
+            event.preventDefault();
+            if (this.busy) return;
+            this.busy = true;
+            const toasts = (await this.page(form.action, { method: 'POST', body: new FormData(form) }))?.querySelector('.ns-toasts');
+            if (!toasts) {
+                location.reload();
+                return;
+            }
+            document.getElementById('meal-sheet').close();
+            document.querySelector('.ns-toasts')?.remove();
+            document.getElementById('main').prepend(toasts);
+            // The past day it was meant for is done with.
+            if (document.querySelector('.ns-eat__day')) await this.swap(location.href);
+            this.busy = false;
+        },
+    };
+});
+
+/* A meal's sheet: the amount picked, among those the server judged. */
+Alpine.data('amounts', ({ amounts, at, need, eaten }) => ({
+    amounts,
+    at,
+    need,
+    eaten,
+
+    format: (n) => Math.round(n).toLocaleString('en-US'),
+    get last() {
+        return this.amounts.length - 1;
+    },
+    get now() {
+        return this.amounts[this.at];
+    },
+    /** The largest smaller amount that suits very well, when this one does not. */
+    get better() {
+        if (this.now.level === null || this.now.level === 4) return null;
+        for (let i = this.at - 1; i >= 0; i--) if (this.amounts[i].level === 4) return i;
+        return null;
+    },
+    get left() {
+        return this.need - this.eaten - this.now.values.energy_kcal;
+    },
+    share(kcal) {
+        return (kcal / Math.max(this.need, this.eaten + this.now.values.energy_kcal, 1)) * 100;
+    },
+}));
+
 Alpine.data('flash', (timeout) => ({
     open: true,
     paused: false,

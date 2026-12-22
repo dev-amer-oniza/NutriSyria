@@ -253,7 +253,7 @@
         .ns-track__link { flex: 1; flex-direction: column; justify-content: center; gap: 2px; min-height: 54px; padding: 0; border-radius: 16px; font-size: 0.8125rem; line-height: 1.25rem; }
         .ns-track__link[aria-current] { box-shadow: none; }
         .ns-track__link[aria-current] .ns-icon { stroke-width: 2.4; }
-        .ns-track__link.is-after { order: 2; }
+        .ns-track__link.is-after { order: 2; flex-grow: var(--wide, 1); }
         .ns-track__add { order: 1; flex: none; flex-direction: column; gap: 0; width: 66px; height: 66px; margin: -30px 6px 0; padding: 0; border-radius: 50%; font-size: 0.8125rem; line-height: 1.25rem; box-shadow: 0 0 0 6px #eff4ef; }
     }
 
@@ -314,6 +314,84 @@
         .ns-prog__key { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     @media (max-width: 360px) { .ns-prog__pills button { padding: 0 10px; } .ns-prog__day { font-size: 0.8125rem; } }
+
+    /* "المطاعم". */
+    .ns-grade { display: inline-flex; align-items: center; gap: 5px; padding: 1px 10px; border-radius: 20px; font-size: 0.8125rem; line-height: 1.375rem; font-weight: 700; }
+    .ns-grade .ns-icon { flex: none; width: 15px; height: 15px; stroke-width: 2.4; }
+    .ns-grade.is-4 { background: var(--leaf-soft); color: var(--pine); }
+    .ns-grade.is-3 { background: #f5ecd9; color: var(--wheat-ink); }
+    .ns-grade.is-2, .ns-grade.is-1 { background: #fbe6de; color: var(--terracotta-ink); }
+    .ns-grade.is-allergen { background: var(--terracotta-ink); color: #fff; }
+
+    .ns-eat__search { max-width: 520px; margin-top: var(--space-4); }
+    .ns-eat__search .ns-add__find { background: #fff; }
+    .ns-eat__day { margin: 14px 0 0; }
+    .ns-eat__day a, .ns-eat__link { color: var(--pine); font: inherit; font-weight: 600; text-decoration: underline; text-decoration-color: #a9c4b4; text-underline-offset: 5px; }
+    .ns-eat__day a { display: inline-flex; align-items: center; min-height: 44px; }
+    .ns-eat__link { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0; border: 0; background: none; text-align: start; cursor: pointer; }
+
+    .ns-eat__makers { display: flex; gap: 6px; overflow-x: auto; margin: 12px -4px 4px; padding: 4px; scrollbar-width: none; }
+    @media (hover: hover) { .ns-eat__makers { scrollbar-width: thin; scrollbar-color: #b9c9be transparent; } }
+    .ns-eat__makers a { flex: 0 0 84px; display: grid; justify-items: center; align-content: start; gap: 5px; padding: 4px 0; border-radius: 16px; font-size: 0.8125rem; line-height: 1.125rem; text-align: center; color: var(--mute); text-decoration: none; overflow-wrap: anywhere; }
+    .ns-eat__makers i { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; overflow: hidden; background: #fff; color: var(--pine); font-size: 1.25rem; font-style: normal; font-weight: 700; transition: box-shadow .2s; }
+    .ns-eat__makers img { width: 100%; height: 100%; object-fit: cover; }
+    .ns-eat__makers a:hover i { box-shadow: 0 0 0 2px #a9c4b4; }
+    .ns-eat__makers [aria-current] { color: var(--ink); font-weight: 700; }
+    .ns-eat__makers [aria-current] i { box-shadow: 0 0 0 3px var(--leaf); }
+
+    .ns-eat__tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; margin-top: 8px; }
+    .ns-eat__tools form { display: flex; gap: 6px; }
+    .ns-eat__pill { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 18px; border: 0; border-radius: 44px; background: #fff; color: var(--ink); font: inherit; font-weight: 500; text-decoration: none; cursor: pointer; transition: background-color .2s, color .2s; }
+    .ns-eat__pill:hover { background: #e1ebe4; }
+    .ns-eat__pill[aria-pressed="true"] { background: var(--pine); color: #fff; font-weight: 600; }
+    .ns-eat__pill .ns-icon { width: 18px; height: 18px; }
+    .ns-eat__order { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border-radius: 44px; background: #fff; color: var(--mute); }
+    .ns-eat__order select { min-height: 44px; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+    .ns-eat__order:focus-within { box-shadow: inset 0 0 0 3px var(--leaf); }
+    .ns-eat__order select:focus { outline: none; }
+
+    .ns-eat__meals { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 12px; margin: 14px 0 0; padding: 0; list-style: none; }
+    .ns-eat__meal { height: 100%; display: grid; grid-template-columns: 64px minmax(0, 1fr); grid-template-rows: auto auto 1fr; gap: 2px 12px; align-items: center; padding: 12px; border-radius: 24px; background: #fff; box-shadow: 0 8px 28px -20px #0f3d3259; color: var(--ink); text-decoration: none; transition: box-shadow .2s, transform .2s var(--ease), opacity .2s; }
+    .ns-eat__meal:hover { box-shadow: 0 0 0 2px var(--leaf); }
+    .ns-eat__meal:active { transform: scale(.98); }
+    .ns-eat__meal[aria-busy] { opacity: .6; }
+    .ns-eat__meal .ns-food__photo { grid-row: 1 / 4; width: 64px; height: 64px; }
+    .ns-eat__meal strong { font-size: 1.0625rem; line-height: 1.4; font-weight: 600; }
+    .ns-eat__meal small { font-size: 0.9375rem; line-height: 1.375rem; color: var(--mute); }
+    .ns-eat__foot { align-self: end; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 8px; margin-top: 4px; }
+    .ns-eat__kcal { font-size: 0.9375rem; line-height: 1.625rem; color: var(--mute); white-space: nowrap; }
+    .ns-eat__kcal b { font-size: 1.125rem; font-weight: 700; color: var(--ink); }
+    .ns-eat__none { margin: 20px 0; }
+    .ns-eat__more { display: flex; align-items: center; justify-content: center; gap: 5px; width: fit-content; min-height: 48px; margin: 18px auto 0; padding: 0 24px; border-radius: 48px; background: var(--leaf-soft); color: var(--pine); font-weight: 600; text-decoration: none; }
+    .ns-eat__more:hover { background: #cbe4d7; }
+
+    .ns-eat__head { display: grid; grid-template-columns: 88px minmax(0, 1fr) auto; align-items: center; gap: 14px; }
+    .ns-eat__head .ns-food__photo { width: 88px; height: 88px; }
+    .ns-eat__head .ns-food__photo .ns-icon { width: 36px; height: 36px; }
+    .ns-eat__head .ns-day__round { align-self: start; }
+    .ns-eat__sheet p { margin: 0; }
+    .ns-eat__warn { display: flex; gap: 10px; padding: 10px 14px; border-radius: 20px; background: #f5ecd9; color: var(--wheat-ink); line-height: 1.5; }
+    .ns-eat__warn .ns-icon { flex: none; }
+    .ns-eat__warn.is-allergen { background: var(--terracotta-ink); color: #fff; }
+    .ns-eat__amount { display: flex; align-items: center; justify-content: space-between; padding: 6px; border-radius: 56px; background: var(--quiet); }
+    .ns-eat__amount b { font-size: 1.1875rem; font-weight: 700; }
+    .ns-eat__amount button { background: #fff; }
+    .ns-eat__amount button:disabled { opacity: .35; cursor: default; }
+    .ns-eat__values { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
+    .ns-eat__values > span > b { font-size: 1.625rem; line-height: 1.3; font-weight: 700; }
+    .ns-eat__bread { font-size: 0.9375rem; color: var(--mute); }
+    .ns-eat__part { display: grid; gap: 4px; padding-top: 12px; border-top: 1px solid var(--edge); }
+    .ns-eat__sheet p.ns-eat__part { display: block; }
+    .ns-eat__part > p { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; font-weight: 600; }
+    .ns-eat__part small { font-size: 0.9375rem; line-height: 1.5rem; color: var(--mute); }
+    .ns-eat__bar { display: flex; height: 12px; margin-top: 4px; border-radius: 12px; overflow: hidden; background: var(--track); }
+    .ns-eat__bar i { background: #9dbfac; transition: width .3s var(--ease); }
+    .ns-eat__bar i + i { background: var(--leaf); }
+    .ns-eat__bar.is-over i + i { background: repeating-linear-gradient(115deg, var(--terracotta) 0 4px, #ecc0b2 4px 8px); }
+    .ns-eat__types { min-width: 0; margin: 0; padding: 0; border: 0; }
+    .ns-eat__types legend { padding: 0 0 6px; font-weight: 600; }
+    .ns-eat__go { width: 100%; margin: 0; border: 0; font: inherit; font-weight: 700; cursor: pointer; }
+    .ns-eat__all { justify-self: center; }
 
     @media (prefers-reduced-motion: reduce) { .ns-day *, .ns-day { transition: none !important; animation: none !important; } }
 }

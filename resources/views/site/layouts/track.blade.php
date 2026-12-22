@@ -10,8 +10,11 @@
     $sections = [
         ['site.daily', 'home', 'اليوم'],
         ['site.progress', 'chart', 'تقدّمي'],
+        ['site.food', 'bowl', 'المطاعم'],
     ];
-    $half = intdiv(count($sections), 2);
+    // Both sides of "سجّل" take the same width, so it stays in the middle with an odd number too.
+    $half = (int) ceil(count($sections) / 2);
+    $wide = $half / max(1, count($sections) - $half);
 @endphp
 
 @section('bare', '1')
@@ -22,7 +25,7 @@
             <nav class="ns-track__nav" aria-label="متابعتي">
                 <b class="ns-track__title" aria-hidden="true">متابعتي</b>
                 @foreach ($sections as [$route, $icon, $label])
-                    <a @class(['ns-track__link', 'is-after' => $loop->index >= $half]) href="{{ route($route) }}" @if (request()->routeIs($route)) aria-current="page" @endif>
+                    <a @class(['ns-track__link', 'is-after' => $loop->index >= $half]) @if ($loop->index >= $half) style="--wide: {{ $wide }}" @endif href="{{ route($route) }}" @if (request()->routeIs($route)) aria-current="page" @endif>
                         @include('site.partials.icon', ['name' => $icon])<span>{{ $label }}</span>
                     </a>
                 @endforeach

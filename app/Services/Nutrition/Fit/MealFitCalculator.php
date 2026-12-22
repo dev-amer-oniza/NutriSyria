@@ -132,7 +132,7 @@ class MealFitCalculator
      *
      * @param  list<string>  $found  the person's allergens in the meal
      * @param  list<array{0: CriterionValue, 1: float, 2: float, 3: float, 4: int}>  $overs  sorted, worst first
-     * @return array{0: string, 1: ?array{steps: list<string>, refs: list<string>}, 2: ?array{code: string, name: string, unit: string, amount: float, limit: float, over: bool}}
+     * @return array{0: string, 1: ?array{steps: list<string>, refs: list<string>}, 2: ?array{code: string, name: string, unit: string, amount: float, limit: float, over: bool, scope: string}}
      */
     private function headline(CriteriaSheet $sheet, MealFacts $meal, array $found, array $overs): array
     {
@@ -171,7 +171,7 @@ class MealFitCalculator
      * The headline's figures, for one plain line under it: what the meal holds against the
      * person's share in a meal.
      *
-     * @return array{code: string, name: string, unit: string, amount: float, limit: float, over: bool}
+     * @return array{code: string, name: string, unit: string, amount: float, limit: float, over: bool, scope: string}
      */
     private function focus(CriterionValue $criterion, float $amount, float $limit, bool $over): array
     {
@@ -182,6 +182,8 @@ class MealFitCalculator
             'amount' => $amount,
             'limit' => $limit,
             'over' => $over,
+            // 'meal': a limit set for one meal, not a share of the day.
+            'scope' => $criterion->scope,
         ];
     }
 

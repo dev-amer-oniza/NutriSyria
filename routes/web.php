@@ -4,6 +4,7 @@ use App\Http\Controllers\BrandQrController;
 use App\Http\Controllers\Site\Account\ConsultationController;
 use App\Http\Controllers\Site\Account\CriteriaController;
 use App\Http\Controllers\Site\Account\DailyController;
+use App\Http\Controllers\Site\Account\FoodController;
 use App\Http\Controllers\Site\Account\NotificationController;
 use App\Http\Controllers\Site\Account\OnboardingController;
 use App\Http\Controllers\Site\Account\ProgressController;
@@ -116,6 +117,8 @@ Route::name('site.')->group(function () {
         // and a dish they could not find, sent to the team (FoodRequests).
         Route::get('/account/daily', [DailyController::class, 'show'])->name('daily');
         Route::get('/account/progress', ProgressController::class)->name('progress');
+        Route::get('/account/food', [FoodController::class, 'index'])->name('food');
+        Route::get('/account/food/{meal}', [FoodController::class, 'meal'])->whereNumber('meal')->name('food.meal');
         Route::post('/meals/{meal}/eaten', [DailyController::class, 'store'])->whereNumber('meal')
             ->middleware('throttle:daily')->name('daily.store');
         Route::get('/account/daily/search', [DailyController::class, 'search'])->middleware('throttle:120,1')->name('daily.search');
