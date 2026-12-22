@@ -6,7 +6,8 @@
        A Syrian table (the owner's photo) under the whole hero: the food on the card's side, the linen
        under the copy, with a soft wash there so the words stay clear. */
     .ns-hero::before { content: ""; position: absolute; inset: 0; background: var(--hero-photo) left center / cover no-repeat; }
-    .ns-hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to left, rgb(247 243 235 / .94) 0, rgb(247 243 235 / .86) 42%, rgb(247 243 235 / 0) 70%); }
+    /* Solid at the far right: the photo has the cloth's slanted hem and the dark table under it there. */
+    .ns-hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to left, rgb(247 243 235) 0, rgb(247 243 235) 8%, rgb(247 243 235 / .93) 24%, rgb(247 243 235 / .86) 42%, rgb(247 243 235 / 0) 70%); }
     .ns-hero__in { position: relative; z-index: 1; width: 100%; }
     .ns-hero__copy { max-width: 640px; }
     .ns-hero__copy { padding-block: var(--space-6); }
@@ -378,7 +379,6 @@
         /* Numbers: separate tiles, two a row, under the hero rather than over it. */
         .ns-tally { margin-top: 0; padding-top: var(--space-5); }
         .ns-tally__card { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; }
-        .ns-tally__card::after { display: none; }
         .ns-tally__item { flex-direction: column; align-items: flex-start; justify-content: flex-start; text-align: start; gap: var(--space-3); padding: var(--space-4); background: var(--surface-raised); border-radius: 18px; box-shadow: 0 1px 2px rgb(20 30 25 / .06), 0 8px 22px -14px rgb(20 30 25 / .3); }
         .ns-tally__item + .ns-tally__item { border-inline-start: 0; }
         .ns-tally__item p { align-items: flex-start; }
