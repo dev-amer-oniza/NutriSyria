@@ -9,10 +9,12 @@ use App\Models\UserCriterionChange;
 use App\Services\Nutrition\Criteria\PersonalCriteria;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Tests\Concerns\ConsultationFixtures;
 use Tests\TestCase;
 
 class OnboardingTest extends TestCase
 {
+    use ConsultationFixtures;
     use RefreshDatabase;
 
     private User $user;
@@ -280,10 +282,12 @@ class OnboardingTest extends TestCase
     {
         $this->completeSetUp();
 
-        $this->get('/account/criteria')->assertOk()
-            ->assertSee('احتياجك اليومي')
-            ->assertSee('الصوديوم')
-            ->assertSee('عدّل بياناتي')
+        // Without a nutritionist the old address leads to "ملفي".
+        $this->get('/account/criteria')->assertRedirect(route('site.profile'));
+        $this->get('/account/profile')->assertOk()
+            ->assertSee('احتياجك باليوم')
+            ->assertSee('صوديوم')
+            ->assertSee('جسمك ونشاطك')
             ->assertDontSee('هذا الرقم حدّده لي طبيبي')
             ->assertDontSee('تغيير القالب');
         $this->put('/account/criteria/sodium_mg', ['value' => '1800'])->assertNotFound();
@@ -293,7 +297,8 @@ class OnboardingTest extends TestCase
     public function test_a_nutritionist_value_wins_until_the_link_ends(): void
     {
         $this->completeSetUp();
-        $nutritionist = User::forceCreate(['name' => 'د. ريم', 'email' => 'reem@example.com', 'password' => 'x-secret-1', 'is_active' => true]);
+        $this->linked($this->user->fresh(), $profile = $this->nutritionist());
+        $nutritionist = $profile->user;
         $criteria = app(PersonalCriteria::class);
 
         $criteria->setByNutritionist($this->user, 'protein_g', 120, $nutritionist, 'حسب تحاليلك');
@@ -327,7 +332,8 @@ class OnboardingTest extends TestCase
     public function test_a_nutritionist_template_is_locked_for_the_person(): void
     {
         $this->completeSetUp();
-        $nutritionist = User::forceCreate(['name' => 'د. ريم', 'email' => 'reem2@example.com', 'password' => 'x-secret-1', 'is_active' => true]);
+        $this->linked($this->user->fresh(), $profile = $this->nutritionist());
+        $nutritionist = $profile->user;
         $criteria = app(PersonalCriteria::class);
 
         config(['nutrition_criteria.templates.gain.label' => 'قالب الأخصائي']);

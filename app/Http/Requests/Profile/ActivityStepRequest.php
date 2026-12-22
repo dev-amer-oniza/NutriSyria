@@ -81,7 +81,7 @@ class ActivityStepRequest extends ProfileFormRequest
     /**
      * What UserProfileService::saveActivity keeps: the rows and the days in all.
      *
-     * @return array{daily_life: string, work_days: ?int, goal: string, exercises: list<array{type: string, times: int, minutes: int}>, training_days: ?int}
+     * @return array{daily_life?: ?string, work_days?: ?int, goal?: ?string, exercises?: list<array{type: string, times: int, minutes: int}>, training_days?: ?int}
      */
     public function activity(): array
     {
@@ -92,11 +92,11 @@ class ActivityStepRequest extends ProfileFormRequest
         }
 
         return [
-            'daily_life' => $data['daily_life'],
+            'daily_life' => $data['daily_life'] ?? null,
             'work_days' => isset($data['work_days']) ? (int) $data['work_days'] : null,
-            'goal' => $data['goal'],
+            'goal' => $data['goal'] ?? null,
             'exercises' => SportAnswers::toRows($sports),
-            'training_days' => (int) $data['training_days'] ?: null,
+            'training_days' => (int) ($data['training_days'] ?? 0) ?: null,
         ];
     }
 

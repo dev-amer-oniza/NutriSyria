@@ -200,9 +200,29 @@ const DAY_VALUES = {
 const DAY_NAMES = { breakfast: 'فطور', lunch: 'غدا', dinner: 'عشا', snack: 'سناك' };
 const SAVE_AFTER_MS = 500;
 
+/** A number that runs to its new value in half a second (at once with reduced motion). */
+const counter = () => {
+    let frame = 0;
+
+    return (from, to, show) => {
+        cancelAnimationFrame(frame);
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            show(to);
+            return;
+        }
+        const start = performance.now();
+        const tick = (time) => {
+            const done = Math.min(1, Math.max(0, time - start) / 500);
+            show(done === 1 ? to : from + (to - from) * (1 - (1 - done) ** 3));
+            if (done < 1) frame = requestAnimationFrame(tick);
+        };
+        frame = requestAnimationFrame(tick);
+    };
+};
+
 Alpine.data('day', (sheet, askType, toWeight) => {
     const waiting = new Map(); // line id => timer of an amount not saved yet
-    let counting = 0;
+    const count = counter();
 
     return {
         sheet,
@@ -262,19 +282,7 @@ Alpine.data('day', (sheet, askType, toWeight) => {
             return `stroke: ${DAY_VALUES[this.show].colour}; stroke-dasharray: ${Math.max(0, own - 1)} 200; stroke-dashoffset: ${-before}; opacity: ${own ? (faded ? 0.15 : DAY_ARCS[type]) : 0}`;
         },
         countTo(value) {
-            cancelAnimationFrame(counting);
-            const from = this.shown;
-            if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-                this.shown = value;
-                return;
-            }
-            const start = performance.now();
-            const tick = (time) => {
-                const done = Math.min(1, Math.max(0, time - start) / 500);
-                this.shown = done === 1 ? value : from + (value - from) * (1 - (1 - done) ** 3);
-                if (done < 1) counting = requestAnimationFrame(tick);
-            };
-            counting = requestAnimationFrame(tick);
+            count(this.shown, value, (n) => { this.shown = n; });
         },
 
         add(type) {
@@ -529,6 +537,105 @@ Alpine.data('amounts', ({ amounts, at, need, eaten }) => ({
         return (kcal / Math.max(this.need, this.eaten + this.now.values.energy_kcal, 1)) * 100;
     },
 }));
+
+/*
+ * "ملفي": a line opens its question in the dialog, and every form (data-swap) is saved without a
+ * reload: the page that comes back replaces #profile-body, with its message and "تراجع". An answer
+ * the server refuses stays open with the reason (`problem`).
+ */
+Alpine.data('profile', () => ({
+    busy: false,
+    asked: null, // the question in the dialog
+    problem: '',
+
+    press(event) {
+        const line = event.target.closest('[data-ask]');
+        const dialog = document.getElementById('ask');
+        if (!line || !dialog || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        event.preventDefault();
+        this.problem = '';
+        this.asked = line.dataset.ask;
+        this.$nextTick(() => dialog.showModal());
+    },
+    async send(event) {
+        const form = event.target;
+        if (event.defaultPrevented || !form.matches('[data-swap]')) return;
+        event.preventDefault();
+        if (this.busy) return;
+        this.busy = true;
+        this.problem = '';
+        const from = this.asked ?? (this.$root.contains(form) ? form.querySelector('[name=goal]:checked')?.value : null);
+        const answer = await fetch(form.action, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json, text/html' } }).catch(() => null);
+        if (answer?.status === 422) {
+            this.problem = Object.values((await answer.json()).errors)[0][0];
+            this.busy = false;
+            return;
+        }
+        const page = answer?.ok ? new DOMParser().parseFromString(await answer.text(), 'text/html') : null;
+        const fresh = page?.getElementById('profile-body');
+        if (!fresh) {
+            location.reload();
+            return;
+        }
+
+        const how = document.querySelector('.ns-prof__how')?.open;
+        document.getElementById('ask')?.close();
+        this.asked = null;
+        document.getElementById('profile-body').replaceChildren(...fresh.childNodes);
+        if (how) document.querySelector('.ns-prof__how')?.setAttribute('open', '');
+        document.querySelector('.ns-toasts')?.remove();
+        const toasts = page.querySelector('.ns-toasts');
+        if (toasts) document.getElementById('main').prepend(toasts);
+        this.busy = false;
+        // The pressed button is gone: keep the keyboard on its line, or on the goal.
+        this.$nextTick(() => (document.querySelector(`[data-ask="${from}"]`) ?? document.querySelector(`[name=goal][value="${from}"]`))?.focus({ preventScroll: true }));
+    },
+}));
+
+/* "شو هدفك؟": what each goal makes of the day, from the server; nothing is saved until it is sent. */
+Alpine.data('goal', ({ goals, saved, aim }) => {
+    const count = counter();
+
+    return {
+        goals,
+        saved,
+        aim, // the weight to head for, or null
+        pick: saved,
+        shown: goals[saved].kcal,
+
+        init() {
+            this.$watch('pick', () => {
+                this.aim = this.same ? aim : null;
+                count(this.shown, this.day.kcal, (n) => { this.shown = n; });
+            });
+        },
+        format: (n) => Math.round(n).toLocaleString('en-US'),
+        get day() {
+            return this.goals[this.pick];
+        },
+        get same() {
+            return this.pick === this.saved;
+        },
+        get change() {
+            return this.day.kcal - this.goals[this.saved].kcal;
+        },
+        get dirty() {
+            return !this.same || this.aim !== aim;
+        },
+        move(by) {
+            const { low, high } = this.day.weights;
+            this.aim = Math.max(low, Math.min(high, this.aim + by));
+        },
+        start() {
+            this.aim = this.day.weights.first;
+            this.$nextTick(() => this.$refs.more.focus());
+        },
+        clear() {
+            this.aim = null;
+            this.$nextTick(() => this.$refs.start.focus());
+        },
+    };
+});
 
 Alpine.data('flash', (timeout) => ({
     open: true,

@@ -6,6 +6,7 @@ use App\Data\Nutrition\CriteriaSheet;
 use App\Data\Nutrition\CriterionValue;
 use App\Enums\ConsultationStatus;
 use App\Enums\CriterionSource;
+use App\Enums\Goal;
 use App\Models\NutritionPlan;
 use App\Models\User;
 use App\Models\UserCriterion;
@@ -62,6 +63,17 @@ class PersonalCriteria
         $meal = $this->planMeal($user, $sheet);
 
         return $meal ? $sheet->withMeal($meal) : $sheet;
+    }
+
+    /**
+     * What another goal would give the same person ("ملفي", before they choose it): the plain
+     * calculation, so only for someone with no nutritionist's values.
+     */
+    public function withGoal(UserProfile $profile, Goal $goal): ?CriteriaSheet
+    {
+        return $profile->canCalculate()
+            ? (new CriteriaCalculator(config('nutrition_criteria')))->calculate(['goal' => $goal->value] + $this->asArray($profile))
+            : null;
     }
 
     /** The lunch of the plan of the person's current (accepted) nutritionist link, if any (4a). */

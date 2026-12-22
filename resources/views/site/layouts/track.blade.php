@@ -3,7 +3,7 @@
 {{--
     "متابعتي": the person's own sections under the site's header (the owner's decision 1a). On a
     laptop the sections stand at the side; on a phone they are a bar at the bottom with "سجّل" in
-    its middle. Only sections that are built are listed. A page gives `track`, and `track-data`
+    its middle. A page gives `track`, and `track-data`
     for Alpine attributes on the whole area.
 --}}
 @php
@@ -11,6 +11,7 @@
         ['site.daily', 'home', 'اليوم'],
         ['site.progress', 'chart', 'تقدّمي'],
         ['site.food', 'bowl', 'المطاعم'],
+        ['site.profile', 'user', 'ملفي'],
     ];
     // Both sides of "سجّل" take the same width, so it stays in the middle with an odd number too.
     $half = (int) ceil(count($sections) / 2);

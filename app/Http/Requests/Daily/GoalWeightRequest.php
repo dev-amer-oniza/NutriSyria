@@ -25,16 +25,23 @@ class GoalWeightRequest extends WeightRequest
             function (string $attribute, mixed $value, Closure $fail) {
                 $profile = $this->user()->profile;
                 $now = app(Weighing::class)->card($this->user())->current;
-                if (! $profile?->hasBody() || ! $profile->goal || $profile->goal === Goal::Maintain || $now === null) {
+                $goal = $this->goal();
+                if (! $profile?->hasBody() || ! $goal || $goal === Goal::Maintain || $now === null) {
                     $fail('وزن الهدف بيشتغل لما يكون هدفك تنزيل الوزن أو زيادته.');
-                } elseif ($profile->goal === Goal::Gain && $value <= $now) {
+                } elseif ($goal === Goal::Gain && $value <= $now) {
                     $fail('هدفك زيادة الوزن، فاكتب وزن أعلى من وزنك هلّق.');
-                } elseif ($profile->goal === Goal::Lose && $value >= $now) {
+                } elseif ($goal === Goal::Lose && $value >= $now) {
                     $fail('هدفك تنزيل الوزن، فاكتب وزن أقل من وزنك هلّق.');
-                } elseif ($profile->goal === Goal::Lose && $value < $profile->bmi()->healthyMinKg) {
+                } elseif ($goal === Goal::Lose && $value < $profile->bmi()->healthyMinKg) {
                     $fail("أقل وزن صحي لطولك {$profile->bmi()->healthyMinKg} كغ، فاختار هدف فوقه.");
                 }
             }]];
+    }
+
+    /** The goal the weight has to agree with. */
+    public function goal(): ?Goal
+    {
+        return $this->user()->profile?->goal;
     }
 
     public function messages(): array

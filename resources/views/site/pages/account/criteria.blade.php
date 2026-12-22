@@ -1,5 +1,7 @@
 @extends('site.layouts.app')
 
+{{-- "احتياجك اليومي" for someone with a nutritionist: their numbers and plan, read only. Everyone else has "ملفي". --}}
+
 @section('title', 'احتياجك اليومي')
 
 @section('content')
@@ -11,9 +13,7 @@
             $n === 2 => 'يومين بالأسبوع',
             default => $n.' أيام بالأسبوع',
         };
-        $editUrl = $managed ? null : route('site.onboarding.show', \App\Enums\OnboardingStep::Body);
         $allergies = collect($profile->allergies ?? [])->map(fn ($a) => \App\Enums\Allergen::from($a)->label());
-        $aside = $plan ? 'plan' : ($consultation ? null : 'advice');
     @endphp
     <section class="ns-section">
         <div class="ns-wrap ns-cp">
@@ -25,21 +25,13 @@
                 </div>
             </div>
 
-            @if ($managed)
-                <p class="ns-alert ns-alert--ok ns-managed">{{ \App\Http\Middleware\EnsureProfileUnlocked::MESSAGE }}</p>
-            @endif
+            <p class="ns-alert ns-alert--ok ns-managed">{{ \App\Http\Middleware\EnsureProfileUnlocked::MESSAGE }}</p>
 
-            <div @class(['ns-cp__top', 'ns-cp__top--solo' => ! $aside])>
+            <div @class(['ns-cp__top', 'ns-cp__top--solo' => ! $plan])>
                 {{-- 1. You and your goal --}}
                 <section class="ns-card ns-me" aria-labelledby="me-title">
                     <div class="ns-me__head">
                         <h2 class="ns-cp__title" id="me-title">جسمك وهدفك</h2>
-                        @if ($editUrl)
-                            <a class="ns-btn ns-btn--secondary ns-btn--sm ns-me__edit" href="{{ $editUrl }}">
-                                @include('site.partials.activity-icon', ['name' => 'pencil'])
-                                عدّل بياناتي
-                            </a>
-                        @endif
                     </div>
 
                     <dl class="ns-me__facts">
@@ -65,7 +57,7 @@
 
                     @if ($bmi)
                         <div class="ns-me__part">
-                            @include('site.components.bmi-card', ['bmi' => $bmi, 'goalUrl' => $managed ? null : route('site.onboarding.show', \App\Enums\OnboardingStep::Activity)])
+                            @include('site.components.bmi-card', ['bmi' => $bmi, 'goalUrl' => null])
                         </div>
                     @endif
 
@@ -100,31 +92,17 @@
                     <div class="ns-me__part">
                         <h3 class="ns-me__subtitle">الحساسية</h3>
                         @if ($allergies->isEmpty())
-                            <p class="ns-muted">ما حدّدت حساسية.
-                                @unless ($managed)<a class="ns-link" href="{{ route('site.onboarding.show', \App\Enums\OnboardingStep::Health) }}">ضيفها</a>@endunless
-                            </p>
+                            <p class="ns-muted">ما حدّدت حساسية.</p>
                         @else
                             <ul class="ns-me__tags">
                                 @foreach ($allergies as $allergy)<li>{{ $allergy }}</li>@endforeach
                             </ul>
-                            @unless ($managed)
-                                <div class="ns-form__row ns-me__health-actions">
-                                    <a class="ns-link" href="{{ route('site.onboarding.show', \App\Enums\OnboardingStep::Health) }}">عدّل الحساسية</a>
-                                    <form method="post" action="{{ route('site.health.destroy') }}" x-data
-                                          @submit="if (! confirm('رح تنحذف حساسياتك نهائياً. متأكد؟')) $event.preventDefault()">
-                                        @csrf @method('delete')
-                                        <button class="ns-btn ns-btn--ghost ns-btn--sm" type="submit">احذف بياناتي الصحية</button>
-                                    </form>
-                                </div>
-                            @endunless
                         @endif
                     </div>
                 </section>
 
-                @if ($aside === 'plan')
+                @if ($plan)
                     <div class="ns-cp__aside">@include('site.components.plan-card', ['plan' => $plan, 'by' => $planBy])</div>
-                @elseif ($aside === 'advice')
-                    <div class="ns-cp__aside">@include('site.components.nutritionist-cta')</div>
                 @endif
             </div>
 

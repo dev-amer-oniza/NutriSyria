@@ -7,6 +7,7 @@ use App\Http\Controllers\Site\Account\DailyController;
 use App\Http\Controllers\Site\Account\FoodController;
 use App\Http\Controllers\Site\Account\NotificationController;
 use App\Http\Controllers\Site\Account\OnboardingController;
+use App\Http\Controllers\Site\Account\ProfileController;
 use App\Http\Controllers\Site\Account\ProgressController;
 use App\Http\Controllers\Site\Auth\EmailVerificationController;
 use App\Http\Controllers\Site\Auth\GoogleAuthController;
@@ -22,6 +23,8 @@ use App\Http\Controllers\Site\NutritionistController;
 use App\Http\Controllers\Site\PartnersController;
 use App\Http\Controllers\Site\RestaurantController;
 use App\Http\Controllers\Site\SourcesController;
+use App\Http\Requests\Profile\ActivityPartRequest;
+use App\Http\Requests\Profile\BodyPartRequest;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -111,7 +114,7 @@ Route::name('site.')->group(function () {
     */
     Route::middleware('auth')->group(function () {
         Route::get('/onboarding/done', [OnboardingController::class, 'done'])->name('onboarding.done');
-        Route::get('/account/criteria', [CriteriaController::class, 'index'])->name('criteria');
+        Route::get('/account/criteria', CriteriaController::class)->name('criteria');
 
         // "يومي": what the person ate today and what is left (DailyLog), "أكلتها" from a meal's page,
         // and a dish they could not find, sent to the team (FoodRequests).
@@ -142,7 +145,18 @@ Route::name('site.')->group(function () {
             Route::post('/onboarding/activity', [OnboardingController::class, 'storeActivity'])->name('onboarding.activity');
             Route::post('/onboarding/health', [OnboardingController::class, 'storeHealth'])->name('onboarding.health');
 
-            Route::delete('/account/health', [CriteriaController::class, 'destroyHealth'])->name('health.destroy');
+            Route::delete('/account/health', [ProfileController::class, 'destroyHealth'])->name('health.destroy');
+        });
+
+        // "ملفي" (ProfileView): a question at a time, each change with its "تراجع" (ProfileUndo).
+        Route::get('/account/profile', [ProfileController::class, 'show'])->name('profile');
+        Route::middleware(['profile.unlocked', 'throttle:daily'])->group(function () {
+            Route::post('/account/profile/body/{part}', [ProfileController::class, 'body'])->whereIn('part', array_keys(BodyPartRequest::PARTS))->name('profile.body');
+            Route::post('/account/profile/activity/{part}', [ProfileController::class, 'activity'])->whereIn('part', array_keys(ActivityPartRequest::PARTS))->name('profile.activity');
+            Route::post('/account/profile/weight', [ProfileController::class, 'weight'])->name('profile.weight');
+            Route::post('/account/profile/goal', [ProfileController::class, 'goal'])->name('profile.goal');
+            Route::post('/account/profile/allergies', [ProfileController::class, 'allergies'])->name('profile.allergies');
+            Route::post('/account/profile/undo', [ProfileController::class, 'undo'])->name('profile.undo');
         });
 
         // The bell (SiteNotifications): polled by the header, a notice opens its page.

@@ -50,8 +50,8 @@ class BmiCalculatorTest extends TestCase
 
     public function test_a_goal_against_the_class_is_warned_about_never_blocked(): void
     {
-        $this->assertStringContainsString('لا ننصحك بإنقاص الوزن', $this->at(17.5, Goal::Lose)->warning);
-        $this->assertStringContainsString('قد لا تناسبك زيادة الوزن', $this->at(31, Goal::Gain)->warning);
+        $this->assertStringContainsString('مننصحك تنزّل وزنك', $this->at(17.5, Goal::Lose)->warning);
+        $this->assertStringContainsString('ممكن ما تناسبك زيادة الوزن', $this->at(31, Goal::Gain)->warning);
         $this->assertNull($this->at(17.5, Goal::Gain)->warning);
         $this->assertNull($this->at(27, Goal::Gain)->warning);       // overweight: no warning
         $this->assertNull($this->at(22, Goal::Maintain)->warning);

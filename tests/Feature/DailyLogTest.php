@@ -623,7 +623,7 @@ class DailyLogTest extends TestCase
         $this->actingAs($user)->get(route('home'))->assertOk()
             ->assertSee('aria-label="حسابي: سامر"', false)
             ->assertSee(route('site.daily'))
-            ->assertSee(route('site.criteria'))
+            ->assertDontSee('احتياجي اليومي</a>', false)
             ->assertSee(route('site.my-nutritionist'))
             ->assertSee('تسجيل الخروج')
             ->assertDontSee('معلومات الحساب');

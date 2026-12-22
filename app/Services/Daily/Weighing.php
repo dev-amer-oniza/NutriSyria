@@ -62,6 +62,22 @@ class Weighing
         return true;
     }
 
+    /** Today's weighing, if there is one. */
+    public function today(User $user): ?float
+    {
+        $kg = WeightLog::query()->whereBelongsTo($user)
+            ->where('weighed_on', DailyLog::now()->toDateString())->value('weight_kg');
+
+        return $kg === null ? null : (float) $kg;
+    }
+
+    /** "تراجع" of a weighing: the day's log as it was (null = there was none). */
+    public function putBack(User $user, string $day, ?float $kg): void
+    {
+        $log = WeightLog::query()->whereBelongsTo($user)->where('weighed_on', $day);
+        $kg === null ? $log->delete() : $log->update(['weight_kg' => $kg]);
+    }
+
     /** The card on the day: one query. */
     public function card(User $user): WeightCard
     {
