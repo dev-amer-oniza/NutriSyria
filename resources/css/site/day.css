@@ -195,6 +195,8 @@
         .ns-day__grid { grid-template-columns: minmax(0, 1fr) 290px; }
         .ns-dial__tile > b { font-size: 1.1875rem; }
     }
+    /* Beside the pine column four tiles a row are too narrow for "كربوهيدرات". */
+    @media (min-width: 941px) and (max-width: 1100px) { .ns-dial__tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (max-width: 940px) {
         .ns-day__grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "dial" "plates" "weight"; grid-template-rows: none; }
         .ns-day__top { flex-direction: column; align-items: stretch; }
@@ -234,24 +236,29 @@
         .ns-food__pcf { gap: 5px; }
         .ns-food__foot button { width: 32px; }
     }
-    /* "متابعتي" (layouts/track): its sections at the side, or a bar at the bottom of a phone. */
-    .ns-track__in { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: clamp(16px, 2vw, 32px); align-items: start; max-width: 1560px; }
-    .ns-track__nav { position: sticky; top: calc(76px + var(--space-6)); display: grid; gap: 4px; }
-    .ns-track__title { padding: 0 16px 8px; font-size: 1.1875rem; line-height: 1.75rem; color: var(--pine); }
+    /* "متابعتي" (layouts/track): its sections in a pine column on the screen's edge, or a white bar at the bottom of a phone. */
     .ns-track__link { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 16px; border-radius: 48px; font-weight: 500; color: var(--mute); text-decoration: none; transition: background-color .2s, color .2s; }
-    .ns-track__link:hover { background: #e3ece5; }
-    .ns-track__link[aria-current] { background: #fff; color: var(--pine); font-weight: 700; box-shadow: 0 4px 16px -8px #0f3d3240; }
+    .ns-track__link[aria-current] { color: var(--pine); font-weight: 700; }
     .ns-track { min-height: calc(100svh - 77px); }
     .ns-track__add, .ns-prog__go { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; margin-top: 14px; padding: 0 20px; border-radius: 52px; background: #b9553a; color: #fff; font-weight: 700; text-decoration: none; transition: transform .2s var(--ease), background-color .2s; }
     .ns-track__add:hover, .ns-prog__go:hover { background: var(--terracotta-ink); }
     .ns-track__add:active, .ns-prog__go:active { transform: scale(.96); }
+    @media (min-width: 941px) {
+        .ns-track { padding: 0; }
+        .ns-track__in { display: grid; grid-template-columns: clamp(208px, 16.5vw, 248px) minmax(0, 1fr); align-items: start; max-width: none; padding-inline: 0; }
+        .ns-track__nav { position: sticky; top: 77px; display: grid; align-content: start; gap: 6px; height: calc(100svh - 77px); overflow-y: auto; padding: var(--space-6) clamp(12px, 1.4vw, 20px); background: var(--pine); }
+        .ns-track__title { padding: 0 16px 8px; font-size: 1.1875rem; line-height: 1.75rem; color: var(--on-pine); }
+        .ns-track__link { color: rgb(244 240 233 / .82); }
+        .ns-track__link:not([aria-current]):hover { background: rgb(244 240 233 / .1); color: var(--on-pine); }
+        .ns-track__link[aria-current] { background: var(--on-pine); }
+        .ns-day .ns-track__nav a:focus-visible { outline-color: var(--on-pine); }
+        .ns-track__main { width: 100%; max-width: 1440px; margin-inline: auto; padding: var(--space-6) clamp(16px, 2.6vw, 48px) var(--space-10); }
+    }
     @media (max-width: 940px) {
         .ns-track { padding-bottom: 120px; }
-        .ns-track__in { display: block; }
         .ns-track__title, .ns-track__wide { display: none; }
         .ns-track__nav { position: fixed; top: auto; bottom: 0; inset-inline: 0; z-index: 9; display: flex; align-items: center; gap: 0; padding: 6px 6px calc(8px + env(safe-area-inset-bottom, 0px)); border-radius: 26px 26px 0 0; background: #fff; box-shadow: 0 -8px 28px -18px #0f3d3280; }
         .ns-track__link { flex: 1; flex-direction: column; justify-content: center; gap: 2px; min-height: 54px; padding: 0; border-radius: 16px; font-size: 0.8125rem; line-height: 1.25rem; }
-        .ns-track__link[aria-current] { box-shadow: none; }
         .ns-track__link[aria-current] .ns-icon { stroke-width: 2.4; }
         .ns-track__link.is-after { order: 2; flex-grow: var(--wide, 1); }
         .ns-track__add { order: 1; flex: none; flex-direction: column; gap: 0; width: 66px; height: 66px; margin: -30px 6px 0; padding: 0; border-radius: 50%; font-size: 0.8125rem; line-height: 1.25rem; box-shadow: 0 0 0 6px #eff4ef; }
