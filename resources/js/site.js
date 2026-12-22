@@ -822,7 +822,7 @@ function typeHints() {
  * another, numbers count up and bars fill once they are seen. Only content that is already
  * on the page when it loads; nothing moves for people who ask for less motion.
  */
-const GRIDS = '.ns-dishes, .ns-rests, .ns-nutris, .ns-explore__strip, .ns-services__grid, .ns-road__stops, .ns-steps, .ns-levels, .ns-method__levels, .ns-partners__benefits';
+const GRIDS = '.ns-dishes, .ns-rests, .ns-nutris, .ns-explore__strip, .ns-services__grid, .ns-road__stops, .ns-levels, .ns-method__levels, .ns-partners__benefits';
 const STAGGER_MS = 70;
 const STAGGER_MAX = 6;
 const COUNT_MS = 900;

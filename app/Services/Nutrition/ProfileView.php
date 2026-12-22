@@ -45,7 +45,7 @@ class ProfileView
         $sheet = $full ? $this->fits->sheetFor($user) : null;
         if ($sheet) {
             // The needs changed here: from today, and the days before keep theirs.
-            $this->needs->open($user);
+            $this->needs->open($user, $sheet);
         }
         $weight = $this->weighing->card($user);
 

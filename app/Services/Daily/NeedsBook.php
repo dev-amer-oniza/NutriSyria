@@ -4,6 +4,7 @@ namespace App\Services\Daily;
 
 use App\Data\Daily\DayLog;
 use App\Data\Daily\KeptNeeds;
+use App\Data\Nutrition\CriteriaSheet;
 use App\Models\User;
 use App\Services\Nutrition\Fit\MealFitService;
 use Illuminate\Support\Facades\DB;
@@ -18,12 +19,16 @@ class NeedsBook
 
     public function __construct(private readonly MealFitService $fits) {}
 
-    /** The person's own visit: one query, and one write on a day the needs changed. */
-    public function open(User $user): KeptNeeds
+    /**
+     * The person's own visit: one query, and one write on a day the needs changed.
+     *
+     * @param  CriteriaSheet|null  $sheet  their sheet, when the page has already worked it out
+     */
+    public function open(User $user, ?CriteriaSheet $sheet = null): KeptNeeds
     {
         $rows = $this->rows($user);
         $today = DailyLog::now()->toDateString();
-        $now = $this->current($user);
+        $now = $this->current($sheet ?? $this->fits->sheetFor($user));
 
         if ($now !== null && $now !== end($rows)) {
             DB::table('daily_needs')->upsert(
@@ -46,10 +51,9 @@ class NeedsBook
             )])->all();
     }
 
-    /** @return array<string, float>|null the four daily needs from the person's criteria sheet */
-    private function current(User $user): ?array
+    /** @return array<string, float>|null the four daily needs of a criteria sheet */
+    private function current(?CriteriaSheet $sheet): ?array
     {
-        $sheet = $this->fits->sheetFor($user);
         if (! $sheet) {
             return null;
         }

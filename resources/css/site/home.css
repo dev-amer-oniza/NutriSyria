@@ -108,14 +108,6 @@
 
     .ns-xtile__brand { position: relative; z-index: 1; color: inherit; text-decoration: underline; text-underline-offset: 3px; }   /* above the tile's stretched link */
 
-    /* ---------- Steps ---------- */
-    .ns-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-6); }
-    .ns-step { position: relative; display: flex; flex-direction: column; align-items: flex-start; }
-    .ns-step__art { height: 96px; margin-bottom: var(--space-5); }
-    .ns-step:not(:last-child)::after { content: ""; position: absolute; top: 48px; inset-inline-start: 120px; inset-inline-end: calc(-1 * var(--space-4)); height: 1px; background: var(--line-strong); }
-    .ns-step__n { font-size: 0.9375rem; line-height: 1.375rem; font-weight: 600; color: var(--ink-muted); }
-    .ns-step__title { margin: var(--space-1) 0 var(--space-2); font-size: 1.375rem; line-height: 2.125rem; font-weight: 600; color: var(--ink); }
-    .ns-step__text { margin: 0; font-size: 1.0625rem; line-height: 1.75rem; color: var(--ink-muted); max-width: 260px; }
 
     /* ---------- Trust band ---------- */
     .ns-trust { background: var(--pine); color: var(--on-pine); overflow: hidden; }
@@ -145,18 +137,15 @@
         .ns-hero .ns-search { box-shadow: 0 10px 30px -12px rgb(0 0 0 / .6); }
         .ns-explore__in { grid-template-columns: minmax(0, 1fr); }
         .ns-explore__strip { grid-template-columns: repeat(5, 180px); overflow-x: auto; padding-bottom: var(--space-2); }
-        .ns-steps { grid-template-columns: repeat(2, 1fr); }
         .ns-dishes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-        .ns-step::after { display: none; }
         .ns-trust__in { grid-template-columns: 1fr; }
         .ns-levels { grid-template-columns: 1fr; }
     }
     @media (max-width: 640px) {
-        .ns-steps { grid-template-columns: 1fr; }
         /* Two meal cards a row on a phone (the owner's design). */
         .ns-dishes { gap: var(--space-3); }
         .ns-panel { margin-top: 0; padding: var(--space-5) var(--space-4) var(--space-4); }
-        .ns-panel__stats, .ns-share { grid-template-columns: repeat(2, 1fr); }
+        .ns-panel__stats { grid-template-columns: repeat(2, 1fr); }
         .ns-panel__main { grid-template-columns: minmax(0, 1fr) 112px; }
         .ns-panel__plate { width: 112px; height: 112px; }
         .ns-panel__stats .ns-stat + .ns-stat { padding-inline-start: 0; border: 0; }

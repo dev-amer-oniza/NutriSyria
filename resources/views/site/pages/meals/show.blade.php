@@ -79,7 +79,7 @@
                     @unless ($meal->platform)
                         @include('site.components.daily.eaten-sheet', ['meal' => $meal])
                     @endunless
-                    <a class="ns-link" href="{{ route('site.criteria') }}">احتياجي اليومي</a>
+                    <a class="ns-link" href="{{ route('site.profile') }}">ملفي وهدفي</a>
                 @elseif (auth()->check())
                     <p class="t-body">أكمل بياناتك (العمر والطول والوزن والنشاط والهدف) لنقيّم كل وجبة على جسمك وهدفك.</p>
                     <a class="ns-btn ns-btn--primary" href="{{ route('site.criteria') }}">أكمل ملفك</a>
@@ -87,7 +87,7 @@
                         @include('site.components.daily.eaten-sheet', ['meal' => $meal])
                     @endunless
                 @else
-                    <p class="t-body">سجّل الدخول، وأخبرنا عن جسمك وهدفك وحالتك، لنقول لك إن كانت تناسبك وما الحصة المناسبة لك.</p>
+                    <p class="t-body">سجّل الدخول، وأخبرنا عن جسمك وهدفك وحساسيتك، لنقول لك إن كانت تناسبك وما الحصة المناسبة لك.</p>
                     <div class="ns-book__actions">
                         <a class="ns-btn ns-btn--primary" href="{{ route('site.register') }}">أنشئ حسابك</a>
                         <a class="ns-btn ns-btn--ghost" href="{{ route('site.login') }}">سجّل الدخول</a>

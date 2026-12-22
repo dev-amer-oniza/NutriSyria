@@ -5,7 +5,7 @@
  * wins over each page's own radius. Buttons, inputs, chips and menus keep their radii.
  */
 @layer components {
-    :is(.ns-feature, .ns-nutri, .ns-panel, .ns-cta, .ns-empty, .ns-banner, .ns-xtile, .ns-how__steps,
+    :is(.ns-nutri, .ns-panel, .ns-cta, .ns-empty, .ns-banner, .ns-xtile, .ns-how__steps,
         .ns-needs, .ns-me, .ns-advice, .ns-criteria, .ns-health, .ns-template, .ns-bmi, .ns-plan,
         .ns-goal, .ns-method__step, .ns-method__sum, .ns-method__source, .ns-method__levels li,
         .ns-about__offer, .ns-person-card, .ns-photo__frame,
@@ -16,7 +16,7 @@
     }
 
     /* The origin arc drawn in terracotta on cards (not on images and covers). */
-    :is(.ns-feature, .ns-nutri, .ns-panel, .ns-empty,
+    :is(.ns-nutri, .ns-panel, .ns-empty,
         .ns-needs, .ns-me, .ns-advice, .ns-criteria, .ns-health, .ns-template, .ns-bmi, .ns-plan,
         .ns-goal, .ns-method__step, .ns-method__sum, .ns-method__source, .ns-method__levels li,
         .ns-about__offer, .ns-person-card,
@@ -24,7 +24,7 @@
         .ns-restaurant__info, .ns-book__card, .ns-tally__card) {
         position: relative;   /* .ns-meal__fit and .ns-nutri-page__book are sticky, which also holds the arc */
     }
-    :is(.ns-feature, .ns-nutri, .ns-panel, .ns-empty,
+    :is(.ns-nutri, .ns-panel, .ns-empty,
         .ns-needs, .ns-me, .ns-advice, .ns-criteria, .ns-health, .ns-template, .ns-bmi, .ns-plan,
         .ns-goal, .ns-method__step, .ns-method__sum, .ns-method__source, .ns-method__levels li,
         .ns-about__offer, .ns-person-card,
@@ -45,17 +45,17 @@
     }
 
     /* Interactive cards answer in terracotta. */
-    :is(.ns-feature, .ns-nutri):hover { border-color: var(--terracotta); }
+    :is(.ns-nutri):hover { border-color: var(--terracotta); }
 
     /* Feature icons alternate pine and terracotta (2a). */
-    :is(.ns-feature, .ns-method__step, .ns-goal, .ns-about__offer):nth-child(even) .ns-feature__icon {
+    :is(.ns-method__step, .ns-goal, .ns-about__offer):nth-child(even) .ns-feature__icon {
         background: var(--terracotta-soft);
         color: var(--terracotta-ink);
     }
 
     /* Accents: the eyebrow's tile, step numbers, link underlines and chip hovers. */
     .ns-eyebrow::before, .ns-eyebrow--on-pine::before { background: var(--terracotta); }
-    .ns-step__n, .ns-method__step .ns-num { color: var(--terracotta-ink); }
+    .ns-method__step .ns-num { color: var(--terracotta-ink); }
     .ns-link:hover, .ns-brand-link:hover { text-decoration-color: var(--terracotta); text-decoration-thickness: 2px; }
     .ns-chip:hover { border-color: var(--terracotta); }
 }

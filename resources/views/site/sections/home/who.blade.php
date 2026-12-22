@@ -13,7 +13,7 @@
                 ['check', 'درجة لكل وجبة', 'مع السبب، وقديش تاكل منها.'],
                 ['drop', 'تنبيه الحساسية', 'إذا بالوجبة شي بيحسّسك.'],
             ],
-            'primary' => $guest ? ['أنشئ حسابك', route('site.register')] : ['احتياجي اليومي', route('site.criteria')],
+            'primary' => $guest ? ['أنشئ حسابك', route('site.register')] : ['ملفي وهدفي', route('site.profile')],
             'secondary' => ['ابدأ من هدفك', route('site.goals')],
             'photo' => 'for-people', 'alt' => 'إيدين عم تتصفّح NutriSyria على تابلت، جنب صحن فواكه وصحن مشمش ولوز',
         ],

@@ -165,13 +165,8 @@
     }
 
     /* ---------- Feature tile (components/feature-tile) ---------- */
-    .ns-feature { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-5); background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-lg); color: inherit; text-decoration: none; transition: border-color .15s ease, box-shadow .2s ease; }
-    .ns-feature:hover { border-color: var(--pine); }
-    .ns-feature:focus-visible { outline: none; box-shadow: var(--focus-ring); }
     .ns-feature__icon { width: 48px; height: 48px; display: grid; place-items: center; border-radius: var(--radius-md); background: var(--pine-soft); color: var(--pine); }
     .ns-feature__title { margin: 0; font-size: 1.125rem; line-height: 1.75rem; font-weight: 600; color: var(--ink); display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
-    .ns-feature__title .ns-icon { color: var(--ink-muted); width: 18px; height: 18px; transition: transform .2s ease; }
-    .ns-feature:hover .ns-feature__title .ns-icon { transform: translateX(-4px); color: var(--pine); }
     .ns-feature__text { margin: 0; font-size: 1rem; line-height: 1.625rem; color: var(--ink-muted); }
 
     /* ---------- Chain-reaction tiles (components/chain-tiles) ---------- */
@@ -183,9 +178,6 @@
     .ns-figure--pine { max-width: 340px; padding: var(--space-5); background: var(--pine); border-radius: var(--radius-lg); border-start-start-radius: var(--radius-origin); }
     .ns-empty__mark { flex: none; display: grid; place-items: center; width: 72px; height: 72px; border-radius: var(--radius-md); overflow: hidden; background: var(--pine-soft); color: var(--pine); object-fit: cover; }
     .ns-empty__mark .ns-icon { width: 32px; height: 32px; }
-    .ns-step__icon { display: grid; place-items: center; width: 96px; height: 96px; border-radius: var(--radius-lg); border-start-start-radius: var(--radius-origin); background: var(--pine-soft); color: var(--pine); }
-    .ns-step:nth-child(even) .ns-step__icon { background: var(--terracotta-soft); color: var(--terracotta-ink); }
-    .ns-step__icon .ns-icon { width: 40px; height: 40px; }
     .ns-chain--1 { background-image: var(--tiles-cover-1); }
     .ns-chain--2 { background-image: var(--tiles-cover-2); }
     .ns-chain--3 { background-image: var(--tiles-cover-3); }
@@ -207,14 +199,6 @@
     .ns-verdict[data-level="2"] .ns-verdict__meter i:nth-child(-n+2),
     .ns-verdict[data-level="1"] .ns-verdict__meter i:nth-child(-n+1) { background: currentColor; }
 
-    /* ---------- Share of daily needs (components/daily-share) ---------- */
-    .ns-share { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-3); margin: 0; }
-    .ns-share div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-    .ns-share dt { display: inline-flex; align-items: center; gap: 6px; font-size: 0.875rem; line-height: 1.25rem; color: var(--ink-muted); }
-    .ns-share dd { margin: 0; display: flex; flex-direction: column; gap: 6px; }
-    .ns-share dd .ns-num { font-size: 1.125rem; line-height: 1.5rem; font-weight: 600; color: var(--ink); }
-    .ns-share__track { height: 6px; border-radius: var(--radius-full); background: var(--sand); overflow: hidden; }
-    .ns-share__fill { display: block; height: 100%; border-radius: inherit; transition: width .5s cubic-bezier(.2,.7,.2,1); }
 
     /* ---------- Messages (partials/flash) ---------- */
     /* Panels that say something in place (معاييري) share the colours. */
