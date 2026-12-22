@@ -32,7 +32,7 @@ final class ActivityAnswers
 
         return [
             'day' => old('daily_life', $profile->daily_life?->value),
-            'workDays' => (int) old('work_days', $profile->work_days ?? 0) ?: null,
+            'workDays' => (int) (old('work_days') ?? $profile->work_days) ?: null,
             'days' => $sent ? (blank(old('training_days')) ? null : (int) old('training_days')) : ($profile->daily_life ? $saved['days'] : null),
             'chosen' => $chosen,
             'sports' => $sports,
