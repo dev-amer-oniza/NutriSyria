@@ -56,9 +56,6 @@ Route::name('site.')->group(function () {
     // The restaurants (active brands), each with its details and menu (RestaurantDirectory).
     // The platform's own dishes (المطبخ السوري).
     Route::get('/syrian-kitchen', KitchenController::class)->name('kitchen');
-    // Addresses of the removed meal calculator, still in old links and bell notices.
-    Route::get('/calculator/{rest?}', fn () => redirect()->route('site.meals', status: 301))->where('rest', '.*');
-    Route::get('/syrian-kitchen/{dish}/my-recipe', fn (int $dish) => redirect()->route('site.meals.show', $dish, 301))->whereNumber('dish');
 
     Route::get('/restaurants', [RestaurantController::class, 'index'])->name('brands');
     // By id or by its English name (RestaurantSlug); the id address sends on to the name one.

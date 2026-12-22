@@ -15,14 +15,11 @@ class CalculatorRemovedTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_old_addresses_lead_to_the_meals(): void
+    public function test_its_pages_are_gone(): void
     {
-        foreach (['/calculator', '/calculator/subscribe', '/calculator?from=3'] as $old) {
-            $this->get($old)->assertRedirect(route('site.meals'));
+        foreach (['/calculator', '/calculator/subscribe', '/syrian-kitchen/7/my-recipe', '/account/meals'] as $old) {
+            $this->get($old)->assertNotFound();
         }
-        $this->get('/syrian-kitchen/7/my-recipe')->assertRedirect(route('site.meals.show', 7));
-        $this->post('/calculator')->assertStatus(405);
-        $this->get('/account/meals')->assertNotFound();
     }
 
     public function test_no_page_offers_it_any_more(): void
