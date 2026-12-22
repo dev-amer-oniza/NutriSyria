@@ -6,7 +6,7 @@ use App\Models\MealLog;
 use Carbon\CarbonImmutable;
 
 /**
- * One day of "يومي": what was eaten, the totals, and what is left of the person's daily
+ * One day of "متابعتي": what was eaten, the totals, and what is left of the person's daily
  * needs (their criteria sheet). The four values are energy_kcal, protein_g, carbohydrate_g, fat_g.
  */
 final readonly class DayLog
@@ -16,8 +16,8 @@ final readonly class DayLog
     /**
      * @param  list<MealLog>  $entries  in the order eaten
      * @param  array<string, float>  $eaten  value => amount counted
-     * @param  array<string, float>|null  $needs  value => daily need; null while the profile is incomplete
-     * @param  list<array{date: CarbonImmutable, logged: bool, kcal: float, today: bool, future: bool}>  $week  Saturday to Friday
+     * @param  array<string, float>|null  $needs  value => what they needed that day; null while the profile is incomplete
+     * @param  list<array{date: CarbonImmutable, logged: bool, kcal: float, need: float, today: bool, future: bool}>  $week  Saturday to Friday
      */
     public function __construct(
         public CarbonImmutable $date,

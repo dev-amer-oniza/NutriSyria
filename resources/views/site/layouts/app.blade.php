@@ -36,7 +36,11 @@
         @yield('content')
     </main>
 
-    @include('site.partials.footer')
+    {{-- "متابعتي" (layouts/track) has its own way around, so no long footer under it. --}}
+    @hasSection('bare')
+    @else
+        @include('site.partials.footer')
+    @endif
 
     @stack('scripts')
 </body>

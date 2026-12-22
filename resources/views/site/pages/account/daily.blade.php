@@ -1,6 +1,6 @@
-@extends('site.layouts.app')
+@extends('site.layouts.track')
 
-@section('title', 'يومي')
+@section('title', 'متابعتي: اليوم')
 
 {{--
     The day (DailyView), as designed in docs/design/yawmi.html: the week on top, the dial of what is
@@ -15,14 +15,16 @@
     $asking = $errors->hasAny(['food_name', 'ingredients', 'day']) || request('sheet') === 'request';
     $requested = session('requested');
     $need = $day->needs['energy_kcal'] ?? 0;
-    $ring = fn (float $kcal) => $need > 0 ? max(4, min(100, round($kcal / $need * 100))) : 100;
+    $ring = fn (array $d) => $d['need'] > 0 ? max(4, min(100, round($d['kcal'] / $d['need'] * 100))) : 100;
 @endphp
 
-@section('content')
-    <section class="ns-day"
-             x-data="day(@js($asking && $day->open ? 'request' : null), @js(old('meal_type', $type->value)), @js(request('sheet') === 'weight' || $errors->hasAny(['weight_kg', 'goal_weight_kg'])))"
-             @submit.window="send($event)" @pagehide.window="flush()">
-        <div class="ns-wrap ns-day__in" id="day-body" :class="busy && 'is-busy'">
+@section('track-data')
+    x-data="day(@js($asking && $day->open ? 'request' : null), @js(old('meal_type', $type->value)), @js(request('sheet') === 'weight' || $errors->hasAny(['weight_kg', 'goal_weight_kg'])))"
+    @submit.window="send($event)" @pagehide.window="flush()" @click.window="fromNav($event)"
+@endsection
+
+@section('track')
+        <div class="ns-day__in" id="day-body" :class="busy && 'is-busy'">
             <script type="application/json" data-day-state>@json($state)</script>
 
             <div class="ns-day__top">
@@ -48,7 +50,7 @@
                                     <circle cx="20" cy="20" r="17"/>
                                     @if ($d['logged'])
                                         <circle class="is-eaten" cx="20" cy="20" r="17" pathLength="100" transform="rotate(-90 20 20)"
-                                                stroke-dasharray="{{ $ring($d['kcal']) }} 200" @if ($current && $need > 0) :stroke-dasharray="weekRing" @endif/>
+                                                stroke-dasharray="{{ $ring($d) }} 200" @if ($current && $need > 0) :stroke-dasharray="weekRing" @endif/>
                                     @endif
                                     <text class="ns-num" x="20" y="25" text-anchor="middle">{{ $d['date']->day }}</text>
                                 </svg>
@@ -86,5 +88,4 @@
         @if ($day->open)
             @include('site.components.daily.request-sheet', ['type' => $type, 'day' => $day])
         @endif
-    </section>
 @endsection

@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Cache;
 use InvalidArgumentException;
 
 /**
- * The weekly weight on "يومي". A weighing is kept by day, and becomes the profile's weight so
+ * The weekly weight on "متابعتي". A weighing is kept by day, and becomes the profile's weight so
  * the daily needs follow it, unless a nutritionist manages the profile: then it is only kept,
  * and the nutritionist hears of it (they update the file, as the profile lock requires).
  * A week after the last weighing the site bell reminds the person, once.

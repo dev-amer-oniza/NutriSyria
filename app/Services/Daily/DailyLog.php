@@ -3,6 +3,7 @@
 namespace App\Services\Daily;
 
 use App\Data\Daily\DayLog;
+use App\Data\Daily\KeptNeeds;
 use App\Data\Nutrition\MealFacts;
 use App\Enums\BrandKind;
 use App\Enums\MealSource;
@@ -10,27 +11,33 @@ use App\Enums\MealType;
 use App\Enums\ServingUnit;
 use App\Models\MealLog;
 use App\Models\User;
-use App\Services\Nutrition\Fit\MealFitService;
 use Carbon\CarbonImmutable;
 use InvalidArgumentException;
 
 /**
- * "يومي": what a person ate, day by day. A meal is logged with the values of the part eaten,
- * kept as they were (a later recipe change never rewrites the past). Reading a day costs three
- * queries whatever is in it: the day's entries, the week's calories by day, and the first logged day
- * (how far back "الأسبوع الماضي" goes).
+ * "اليوم" of "متابعتي": what a person ate, day by day. A meal is logged with the values of the part eaten,
+ * kept as they were (a later recipe change never rewrites the past), and measured against what the
+ * person needed that day (NeedsBook). Reading a day costs the same queries whatever is in it.
  */
 class DailyLog
 {
     /** Kept finely (meal_logs): the day rounds once, to the same number as the meal's page. */
     private const DECIMALS = 4;
 
-    public function __construct(private readonly MealFitService $fits) {}
+    public function __construct(private readonly NeedsBook $needs) {}
 
     /** "Now" on the person's clock (config site.daily.timezone). */
     public static function now(): CarbonImmutable
     {
         return CarbonImmutable::now(config('site.daily.timezone'));
+    }
+
+    /** ?date=2026-11-24 in a link to a past day; anything odd is null (today). */
+    public static function dateOf(mixed $text): ?CarbonImmutable
+    {
+        return is_string($text) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $text)
+            ? (rescue(fn () => CarbonImmutable::createFromFormat('Y-m-d', $text, config('site.daily.timezone')), null, false) ?: null)
+            : null;
     }
 
     /** @return list<float> the amounts one may log of this meal */
@@ -176,12 +183,13 @@ class DailyLog
             ->orderBy('eaten_at')->orderBy('id')
             ->get()->all();
 
-        $week = $this->week($user, $date, $today);
+        $needs = $this->needs->open($user);
+        $week = $this->week($user, $date, $today, $needs);
         $weekStart = $week[0]['date'];
         $first = MealLog::query()->whereBelongsTo($user)->min('eaten_on');
 
         return new DayLog(
-            $date, $date->equalTo($today), $entries, DayLog::total($entries), $this->needs($user), $week,
+            $date, $date->equalTo($today), $entries, DayLog::total($entries), $needs->on($date), $week,
             // Back a week at a time, as far as the week of the first logged meal.
             previousWeek: $first !== null && CarbonImmutable::parse($first)->lessThan($weekStart) ? $date->subWeek() : null,
             nextWeek: $weekStart->addWeek()->lessThanOrEqualTo($today) ? $date->addWeek()->min($today) : null,
@@ -189,27 +197,16 @@ class DailyLog
         );
     }
 
-    /** @return array<string, float>|null the four daily needs from the person's criteria sheet */
-    private function needs(User $user): ?array
+    /** The week starts on Saturday, as in Syria. */
+    public static function weekStart(CarbonImmutable $date): CarbonImmutable
     {
-        $sheet = $this->fits->sheetFor($user);
-        if (! $sheet) {
-            return null;
-        }
-
-        $needs = [];
-        foreach (DayLog::VALUES as $value) {
-            $needs[$value] = (float) ($sheet->get($value)->value ?? 0);
-        }
-
-        return $needs;
+        return $date->subDays(($date->dayOfWeek + 1) % 7);
     }
 
-    /** @return list<array{date: CarbonImmutable, logged: bool, kcal: float, today: bool, future: bool}> */
-    private function week(User $user, CarbonImmutable $date, CarbonImmutable $today): array
+    /** @return list<array{date: CarbonImmutable, logged: bool, kcal: float, need: float, today: bool, future: bool}> */
+    private function week(User $user, CarbonImmutable $date, CarbonImmutable $today, KeptNeeds $needs): array
     {
-        // The week starts on Saturday, as in Syria.
-        $start = $date->subDays(($date->dayOfWeek + 1) % 7);
+        $start = self::weekStart($date);
         $end = $start->addDays(6);
 
         $logged = MealLog::query()->whereBelongsTo($user)
@@ -225,6 +222,7 @@ class DailyLog
                 'date' => $day,
                 'logged' => $logged->has($day->toDateString()),
                 'kcal' => $logged->get($day->toDateString(), 0.0),
+                'need' => $needs->on($day)['energy_kcal'] ?? 0.0,
                 'today' => $day->equalTo($today),
                 'future' => $day->greaterThan($today),
             ];

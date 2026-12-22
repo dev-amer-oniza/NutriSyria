@@ -6,8 +6,8 @@
         ['key' => 'kitchen', 'tone' => 'terracotta', 'title' => 'المطبخ السوري', 'text' => 'أكلاتنا البيتية، بقيم كل صحن.', 'tag' => 'مجاناً', 'go' => 'شوف الأكلات', 'url' => route('site.kitchen')],
         ['key' => 'places', 'tone' => 'wheat', 'title' => 'المطاعم والبراندات', 'text' => 'منيو كل مطعم، وقيم وجباته المعتمدة.', 'tag' => 'مجاناً', 'go' => 'تصفّح المطاعم', 'url' => route('site.brands')],
         auth()->check()
-            ? ['key' => 'daily', 'tone' => 'wheat', 'title' => 'احتياجك و«يومي»', 'text' => 'سجّل شو أكلت، وشوف شو باقيلك اليوم.', 'tag' => 'بحسابك', 'go' => 'افتح يومي', 'url' => route('site.daily')]
-            : ['key' => 'daily', 'tone' => 'wheat', 'title' => 'احتياجك و«يومي»', 'text' => 'سجّل شو أكلت، وشوف شو باقيلك اليوم.', 'tag' => 'بحساب مجاني', 'go' => 'احسب احتياجك', 'url' => route('site.register')],
+            ? ['key' => 'daily', 'tone' => 'wheat', 'title' => 'متابعتي', 'text' => 'احتياجك اليومي، وشو أكلت، وشو باقيلك.', 'tag' => 'بحسابك', 'go' => 'افتح متابعتي', 'url' => route('site.daily')]
+            : ['key' => 'daily', 'tone' => 'wheat', 'title' => 'متابعتي', 'text' => 'احتياجك اليومي، وشو أكلت، وشو باقيلك.', 'tag' => 'بحساب مجاني', 'go' => 'احسب احتياجك', 'url' => route('site.register')],
         ['key' => 'experts', 'tone' => 'pine', 'title' => 'أخصائيو التغذية', 'text' => 'أخصائي يتابعك ويعملك خطة.', 'tag' => 'أول استشارة مجانية', 'go' => 'اختار أخصائي', 'url' => route('site.nutritionists')],
     ];
     $photo = fn (string $name) => asset('images/site/photos/dish-'.$name.'.webp');

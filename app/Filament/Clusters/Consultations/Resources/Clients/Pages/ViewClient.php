@@ -73,7 +73,7 @@ class ViewClient extends Page
         return app(NutritionPlans::class)->current($this->record);
     }
 
-    /** The client's "يومي": the last two weeks of meals and the last weighings (read only). */
+    /** The client's "متابعتي": the last two weeks of meals and the last weighings (read only). */
     public function diary(): Diary
     {
         return app(ClientDiary::class)->for($this->record->user);

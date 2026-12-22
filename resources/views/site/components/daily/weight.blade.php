@@ -6,11 +6,9 @@
 --}}
 @php
     $kg = fn (float $n) => rtrim(rtrim(number_format($n, 1), '0'), '.');
-    $at = $weight->goal !== null ? $weight->percent() : null;
     $value = (float) (is_numeric(old('weight_kg')) ? old('weight_kg') : ($weight->current ?? 70));
     $goal = auth()->user()->profile?->goal;
     $sets = ! $managed && $weight->current !== null && in_array($goal, [\App\Enums\Goal::Lose, \App\Enums\Goal::Gain], true);
-    $weeks = $weight->changeWeeks.' '.($weight->changeWeeks <= 10 ? 'أسابيع' : 'أسبوع');
 @endphp
 <section class="ns-day__card ns-way" id="weight" aria-labelledby="weight-title">
     <div class="ns-way__head">
@@ -20,38 +18,7 @@
         @endif
     </div>
 
-    <p class="ns-way__text">
-        @if ($weight->goal !== null)
-            @if ($weight->left() <= 0)
-                وصلت لهدفك
-            @else
-                @if ($weight->done() > 0)
-                    {{ $weight->goal < $weight->start ? 'نزلت' : 'زدت' }} <b class="ns-num">{{ $kg($weight->done()) }}</b> كغ،
-                @endif
-                باقيلك <b class="ns-num">{{ $kg($weight->left()) }}</b> كغ
-            @endif
-        @elseif ($weight->change !== null)
-            @if ($weight->change == 0)
-                ثابت
-            @else
-                {{ $weight->change < 0 ? 'نزلت' : 'زدت' }} <b class="ns-num">{{ $kg(abs($weight->change)) }}</b> كغ
-            @endif
-            {{ $weight->changeWeeks === 1 ? 'بأسبوع' : ($weight->changeWeeks === 2 ? 'بأسبوعين' : 'بـ'.$weeks) }}
-        @elseif ($weight->daysSince === null)
-            سجّله مرة بالأسبوع، ومنحدّث احتياجك عليه لحاله.
-        @endif
-    </p>
-
-    @if ($at !== null)
-        <div class="ns-way__road" role="img" aria-label="من {{ $kg($weight->start) }} لـ{{ $kg($weight->goal) }} كغ، وصلت {{ $at }}%">
-            <i style="width: {{ $at }}%"></i>
-            <b style="inset-inline-start: {{ max(14, min(86, $at)) }}%">هلّق <span class="ns-num">{{ $kg($weight->current) }}</span></b>
-        </div>
-        <p class="ns-way__ends">
-            <span>بلّشت <b class="ns-num">{{ $kg($weight->start) }}</b></span>
-            <span>هدفك <b class="ns-num">{{ $kg($weight->goal) }}</b> كغ</span>
-        </p>
-    @endif
+    @include('site.components.daily.way')
 
     <form class="ns-way__form" method="post" action="{{ route('site.daily.weight') }}" data-swap
           x-data="{ kg: {{ $value }}, low: {{ max(30, floor($value) - 5) }}, high: {{ min(300, ceil($value) + 5) }}, move(d) { this.kg = Math.min(300, Math.max(30, Math.round((Number(this.kg) + d) * 10) / 10)); } }">

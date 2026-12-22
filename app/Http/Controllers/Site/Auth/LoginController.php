@@ -7,6 +7,7 @@ use App\Exceptions\CodeDeliveryFailed;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Services\Auth\LoginService;
+use App\Support\Site\AfterSignIn;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -60,7 +61,7 @@ class LoginController extends Controller
         $request->succeeded();
         $request->session()->regenerate();
 
-        return redirect()->intended(route('home'))
+        return redirect()->intended(AfterSignIn::url($request->user()))
             ->with('status', 'تم تسجيل الدخول. أهلاً بعودتك، '.$request->user()->name.'.');
     }
 }

@@ -51,7 +51,7 @@ class SiteNotification extends Notification
             $request->end_reason ?: 'عادت معاييرك إلى قيمك أنت، ويمكنك تعديل بياناتك من جديد.', route('site.my-nutritionist', absolute: false));
     }
 
-    /** A dish the person asked for is on the platform now ("يومي", FoodRequests). */
+    /** A dish the person asked for is on the platform now ("متابعتي", FoodRequests). */
     /** $counts: it can be logged on the day (a restaurant's meal, not a Syrian kitchen dish). */
     public static function foodAdded(string $asked, string $meal, string $url, bool $counts): self
     {
@@ -69,7 +69,7 @@ class SiteNotification extends Notification
     public static function weighReminder(): self
     {
         return new self('info', 'صار وقت توزن',
-            'سجّل وزنك بـ«يومي»، لنحدّث احتياجك على وزنك الجديد.', route('site.daily', ['sheet' => 'weight'], absolute: false), 'weight');
+            'سجّل وزنك بـ«متابعتي»، لنحدّث احتياجك على وزنك الجديد.', route('site.daily', ['sheet' => 'weight'], absolute: false), 'weight');
     }
 
     /** The admin granted the role asked for at sign-up: the panel opens to them now. */

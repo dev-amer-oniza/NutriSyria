@@ -7,6 +7,7 @@ use App\Enums\OnboardingStep;
 use App\Http\Controllers\Controller;
 use App\Services\Auth\GoogleAuthService;
 use App\Services\Auth\RegistrationService;
+use App\Support\Site\AfterSignIn;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\RedirectResponse as SymfonyRedirect;
@@ -60,6 +61,6 @@ class GoogleAuthController extends Controller
     {
         $request->session()->regenerate();
 
-        return redirect()->intended(route('home'))->with('status', $message);
+        return redirect()->intended(AfterSignIn::url($request->user()))->with('status', $message);
     }
 }
