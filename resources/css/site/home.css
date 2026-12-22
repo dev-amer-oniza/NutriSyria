@@ -216,11 +216,6 @@
     .ns-mini--plates img + img { margin-inline-start: -14px; }
     .ns-mini--place { width: 236px; }
     .ns-mini--place img { flex: none; width: 52px; height: 52px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 3px var(--sage-soft); }
-    .ns-mini--recipe { flex-direction: column; align-items: stretch; gap: 6px; width: 220px; transform: rotate(-1.5deg); }
-    .ns-mini--recipe > span { display: flex; align-items: baseline; gap: 4px; padding-bottom: 6px; border-bottom: 1px dashed var(--line); }
-    .ns-mini--recipe > span:last-child { padding-bottom: 0; border-bottom: 0; }
-    .ns-mini--recipe b { margin-inline-end: auto; font-size: 0.875rem; line-height: 1.25rem; }
-    .ns-mini--recipe .ns-num { font-weight: 700; color: var(--ink); }
     .ns-mini--result { background: var(--terracotta); color: #fff; margin-inline-start: 56px; transform: rotate(1.5deg); }
     .ns-mini--ring { gap: var(--space-4); padding: 12px 16px; }
     .ns-mini__donut { flex: none; display: grid; place-items: center; width: 80px; height: 80px; border-radius: 50%; background: conic-gradient(var(--pine) var(--fill), var(--pine-soft) 0); }
@@ -235,7 +230,10 @@
 
     /* ---------- Services: a tinted window with a piece of the product, then the name and where it goes ---------- */
     .ns-services { padding-top: var(--space-12); }
-    .ns-services__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-6); }
+    /* Five services: three over two, the last row centred. */
+    .ns-services__grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-6); }
+    .ns-services__grid > * { grid-column: span 2; }
+    .ns-services__grid > :nth-child(4) { grid-column: 2 / span 2; }
     .ns-svc { --tone: var(--pine); --tone-soft: var(--pine-soft); --tone-ink: var(--pine);
         position: relative; display: flex; flex-direction: column; overflow: hidden; background: var(--surface-raised); border-radius: 22px; color: inherit; text-decoration: none;
         box-shadow: 0 1px 2px rgb(20 30 25 / .06), 0 10px 28px -14px rgb(20 30 25 / .28); transition: box-shadow .25s ease, transform .25s ease; }
@@ -365,7 +363,9 @@
     @media (max-width: 1080px) {
         .ns-tally__item { flex-direction: column; text-align: center; gap: var(--space-2); }
         .ns-tally__item p { align-items: center; }
-        .ns-services__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .ns-services__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        .ns-services__grid > :nth-child(4) { grid-column: span 2; }
+        .ns-services__grid > :nth-child(5) { grid-column: 2 / span 2; }
         .ns-who__panel, .ns-faqs__in { grid-template-columns: 1fr; gap: var(--space-6); }
         .ns-who__panel .ns-scene { order: -1; width: 100%; max-width: 640px; margin-inline: auto; }
         .ns-scene--trust { order: -1; width: 100%; max-width: 560px; }

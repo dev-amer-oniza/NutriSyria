@@ -1,19 +1,16 @@
 <?php
 
 use App\Http\Controllers\BrandQrController;
-use App\Http\Controllers\ReceiptController;
 use App\Http\Controllers\Site\Account\ConsultationController;
 use App\Http\Controllers\Site\Account\CriteriaController;
 use App\Http\Controllers\Site\Account\DailyController;
 use App\Http\Controllers\Site\Account\NotificationController;
 use App\Http\Controllers\Site\Account\OnboardingController;
-use App\Http\Controllers\Site\Account\SavedMealController;
 use App\Http\Controllers\Site\Auth\EmailVerificationController;
 use App\Http\Controllers\Site\Auth\GoogleAuthController;
 use App\Http\Controllers\Site\Auth\LoginController;
 use App\Http\Controllers\Site\Auth\PasswordResetController;
 use App\Http\Controllers\Site\Auth\RegisterController;
-use App\Http\Controllers\Site\CalculatorController;
 use App\Http\Controllers\Site\GoalsController;
 use App\Http\Controllers\Site\HomeController;
 use App\Http\Controllers\Site\KitchenController;
@@ -23,7 +20,6 @@ use App\Http\Controllers\Site\NutritionistController;
 use App\Http\Controllers\Site\PartnersController;
 use App\Http\Controllers\Site\RestaurantController;
 use App\Http\Controllers\Site\SourcesController;
-use App\Http\Controllers\Site\SubscriptionController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -60,13 +56,6 @@ Route::name('site.')->group(function () {
     // The restaurants (active brands), each with its details and menu (RestaurantDirectory).
     // The platform's own dishes (المطبخ السوري).
     Route::get('/syrian-kitchen', KitchenController::class)->name('kitchen');
-    // "حاسبة الوجبات": a meal of one's own, blank or from a kitchen dish, analysed and never stored.
-    // Anyone sees it; analysing takes an account (the owner's decision 1a).
-    Route::get('/calculator', [CalculatorController::class, 'show'])->name('calculator');
-    Route::get('/calculator/ingredients', [CalculatorController::class, 'ingredients'])->name('calculator.ingredients');
-    Route::get('/calculator/dishes/{dish}', [CalculatorController::class, 'dish'])->whereNumber('dish')->name('calculator.dish');
-    // The old "اطبخها على طريقتك" address of a dish opens the calculator from it.
-    Route::get('/syrian-kitchen/{dish}/my-recipe', [CalculatorController::class, 'legacy'])->whereNumber('dish');
 
     Route::get('/restaurants', [RestaurantController::class, 'index'])->name('brands');
     // By id or by its English name (RestaurantSlug); the id address sends on to the name one.
@@ -127,32 +116,11 @@ Route::name('site.')->group(function () {
         Route::get('/account/daily', [DailyController::class, 'show'])->name('daily');
         Route::post('/meals/{meal}/eaten', [DailyController::class, 'store'])->whereNumber('meal')
             ->middleware('throttle:daily')->name('daily.store');
-        Route::post('/calculator/eaten', [DailyController::class, 'storeCustom'])
-            ->middleware('throttle:daily')->name('daily.custom');
         Route::delete('/account/daily/{entry}', [DailyController::class, 'destroy'])->whereNumber('entry')->name('daily.destroy');
         Route::post('/account/daily/weight', [DailyController::class, 'weigh'])
             ->middleware('throttle:daily')->name('daily.weight');
         Route::post('/account/daily/request', [DailyController::class, 'requestFood'])
             ->middleware('throttle:auth-forms')->name('daily.request');
-
-        // The meal calculator's analysis, and "ما لقيت المكوّن؟" (IngredientRequests).
-        Route::post('/calculator', [CalculatorController::class, 'analyze'])
-            ->middleware('throttle:recipe-analyze')->name('calculator.analyze');
-        Route::post('/calculator/ingredient-request', [CalculatorController::class, 'requestIngredient'])
-            ->middleware('throttle:auth-forms')->name('calculator.request');
-        // "وجباتي": the person's own meals from the calculator (SavedMeals).
-        Route::get('/account/meals', [SavedMealController::class, 'index'])->name('my-meals');
-        Route::post('/calculator/meals', [SavedMealController::class, 'store'])
-            ->middleware('throttle:recipe-analyze')->name('my-meals.store');
-        Route::get('/account/meals/{meal}/photo', [SavedMealController::class, 'photo'])->whereNumber('meal')->name('my-meals.photo');
-        Route::post('/account/meals/{meal}/eaten', [SavedMealController::class, 'eaten'])->whereNumber('meal')
-            ->middleware('throttle:daily')->name('my-meals.eaten');
-        Route::delete('/account/meals/{meal}', [SavedMealController::class, 'destroy'])->whereNumber('meal')->name('my-meals.destroy');
-
-        // "اشتراك الحاسبة": how to pay on Sham Cash, and the receipt (CalculatorSubscriptions).
-        Route::get('/calculator/subscribe', [SubscriptionController::class, 'show'])->name('calculator.subscribe');
-        Route::post('/calculator/subscribe', [SubscriptionController::class, 'store'])
-            ->middleware('throttle:auth-forms')->name('calculator.subscribe.store');
 
         // Everything that changes the profile or criteria is locked while a nutritionist is linked.
         Route::middleware('profile.unlocked')->group(function () {
@@ -185,10 +153,6 @@ Route::name('site.')->group(function () {
             ->whereNumber('consultation')->name('consultations.end');
     });
 });
-
-// A calculator receipt, for the admin only (private file; 404 for anyone else).
-Route::get('/admin-files/receipts/{subscription}', [ReceiptController::class, 'show'])
-    ->middleware(['web', 'auth'])->whereNumber('subscription')->name('receipts.show');
 
 // A restaurant's QR code and its printable card, for whoever runs it (BrandPolicy::qr; 404 otherwise).
 Route::middleware(['web', 'auth'])->whereNumber('brand')->group(function () {

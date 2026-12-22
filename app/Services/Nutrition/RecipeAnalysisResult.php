@@ -31,13 +31,6 @@ final readonly class RecipeAnalysisResult
         public array $lineGrams = [],
     ) {}
 
-    /** The same totals with a cooked weight given afterwards (a visitor's estimate): no new calculation. */
-    public function withWeightAfterCooking(float $grams): self
-    {
-        return new self($this->totals, $this->gramsBeforeCooking, $this->gramsTotal, $this->weightBeforeCookingG,
-            $grams, $this->servings, $this->weightWarning, $this->unconvertedIngredients, $this->lineGrams);
-    }
-
     /** Grams added after cooking (garnish, oil on top): weighed as they are, never cooked. */
     public function gramsAddedAfterCooking(): float
     {
