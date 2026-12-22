@@ -5,7 +5,7 @@
             <div>
                 <p class="ns-eyebrow">لك أنت</p>
                 <h2 class="t-title" id="suits-title">وجبات تناسبك</h2>
-                <p class="t-lead ns-muted">مختارة من معاييرك أنت: الأنسب أولاً.</p>
+                <p class="t-lead ns-muted">مختارة على احتياجك إنت: الأنسب أولاً.</p>
             </div>
             @if ($suits)
                 <a class="ns-btn ns-btn--secondary ns-btn--sm ns-more-btn" href="{{ route('site.meals', ['suits' => 1]) }}">كل ما يناسبك@include('site.partials.icon', ['name' => 'arrow', 'size' => 'sm'])</a>
@@ -29,7 +29,7 @@
                         <p class="t-body">أكمل ملفك (العمر والطول والوزن والنشاط والهدف) لنقترح عليك الوجبات التي تناسبك.</p>
                         <a class="ns-btn ns-btn--primary" href="{{ route('site.criteria') }}">أكمل ملفك</a>
                     @else
-                        <p class="t-body ns-muted">لا وجبات معتمدة تناسب معاييرك الآن. نضيف وجبات جديدة باستمرار.</p>
+                        <p class="t-body ns-muted">لا وجبات معتمدة تناسب احتياجك الآن. نضيف وجبات جديدة باستمرار.</p>
                         <a class="ns-btn ns-btn--secondary" href="{{ route('site.meals') }}">اعرض كل الوجبات</a>
                     @endif
                 </div>

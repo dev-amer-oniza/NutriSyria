@@ -21,7 +21,7 @@ class GoalsController extends Controller
             'next' => match (true) {
                 $user === null => ['label' => 'أنشئ حسابك', 'url' => route('site.register'), 'text' => 'أدخل بياناتك وهدفك مرة واحدة، فنقيّم لك كل وجبة.'],
                 $fits->sheetFor($user) === null => ['label' => 'أكمل ملفك', 'url' => route('site.onboarding.show', 'body'), 'text' => 'أكمل بياناتك وهدفك، فنقيّم لك كل وجبة.'],
-                default => ['label' => 'الوجبات المناسبة لي', 'url' => route('site.meals', ['suits' => 1]), 'text' => 'نقيّم كل وجبة على معاييرك أنت.'],
+                default => ['label' => 'الوجبات المناسبة لي', 'url' => route('site.meals', ['suits' => 1]), 'text' => 'نقيّم كل وجبة على احتياجك أنت.'],
             },
         ]);
     }

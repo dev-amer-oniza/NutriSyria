@@ -24,7 +24,7 @@ class CriteriaController extends Controller
 
         if (! $profile?->hasBody() || ! $profile->hasActivity()) {
             return redirect()->route('site.onboarding.show', $profile?->nextStep() ?? OnboardingStep::Body)
-                ->with('status', 'أكمل ملفك أولاً لنحسب معاييرك.');
+                ->with('status', 'كمّل ملفك أول، لنحسب احتياجك.');
         }
         $consultation = $consultations->current($user);
         if (! $consultation?->isAccepted()) {

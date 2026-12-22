@@ -18,8 +18,10 @@ use App\Services\Nutrition\Criteria\PersonalCriteria;
 use App\Services\Site\PublicCatalogCache;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Testing\TestAction;
+use Illuminate\Cache\Events\CacheHit;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Livewire\Livewire;
 use Tests\Concerns\MealFixtures;
 use Tests\TestCase;
@@ -637,5 +639,26 @@ class DailyLogTest extends TestCase
         $this->assertSame(MealType::Lunch, MealType::forHour(16));
         $this->assertSame(MealType::Dinner, MealType::forHour(17));
         $this->assertSame(MealType::Dinner, MealType::forHour(23));
+    }
+
+    /** Reading it opens the whole list of meals, so a day of many meals must not read it for each. */
+    public function test_the_day_reads_the_meals_from_the_cache_once(): void
+    {
+        $user = $this->person();
+        foreach (['مجدرة', 'فول', 'عجة'] as $name) {
+            $meal = $this->approvedMeal($name);
+            foreach (['breakfast', 'lunch'] as $type) {
+                $this->actingAs($user)->post(route('site.daily.store', $meal), ['amount' => 1, 'meal_type' => $type]);
+            }
+        }
+        $this->get(route('site.daily'));
+
+        $this->app->forgetScopedInstances();
+        $read = 0;
+        Event::listen(CacheHit::class, function (CacheHit $hit) use (&$read) {
+            $read += str_ends_with($hit->key, '.meals') ? 1 : 0;
+        });
+        $this->get(route('site.daily'))->assertOk()->assertSee('عجة');
+        $this->assertSame(1, $read);
     }
 }

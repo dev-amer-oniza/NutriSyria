@@ -17,6 +17,7 @@
     @endphp
     <section class="ns-section">
         <div class="ns-wrap ns-cp">
+            @include('site.partials.back', ['href' => route('site.daily'), 'label' => 'رجوع لمتابعتي'])
             <div class="ns-section__head">
                 <div>
                     <p class="ns-eyebrow">حسابي</p>

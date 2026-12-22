@@ -43,7 +43,7 @@
                         @foreach ($day->week as $d)
                             @php($current = $d['date']->equalTo($day->date))
                             <a @class(['ns-day__d', 'is-current' => $current])
-                               @unless ($d['future']) href="{{ $d['today'] ? route('site.daily') : route('site.daily', ['date' => $d['date']->toDateString()]) }}" @else aria-disabled="true" @endunless
+                               @unless ($d['future']) href="{{ $d['today'] ? route('site.daily') : route('site.daily', ['date' => $d['date']->toDateString()]) }}" @else role="link" aria-disabled="true" @endunless
                                @if ($current) aria-current="date" @endif
                                aria-label="{{ SyrianDate::long($d['date']) }}{{ $d['logged'] ? '، سجّلت فيه' : '' }}">
                                 <svg viewBox="0 0 40 40" aria-hidden="true">

@@ -87,7 +87,7 @@
 
                 <div class="ns-form__row ns-needs__actions">
                     <a class="ns-btn ns-btn--secondary" href="{{ route('site.profile') }}">كل تفاصيل احتياجي</a>
-                    <a class="ns-btn ns-btn--primary" href="{{ route('site.meals', ['suits' => 1]) }}">شوف الوجبات اللي بتناسبك</a>
+                    <a class="ns-btn ns-btn--primary" href="{{ route('site.daily') }}">ابدأ متابعتي</a>
                 </div>
 
                 @include('site.components.nutritionist-cta')

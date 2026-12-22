@@ -34,7 +34,7 @@
                 <div>
                     <label class="ns-check ns-consent">
                         <input type="checkbox" name="consent" value="1" @checked(old('consent'))>
-                        <span>أوافق على أن يرى هذا الأخصائي سجلي الصحي (حالاتي وحساسياتي) بعد قبوله طلبي، ليحدد معاييري. يتوقف وصوله حين أنهي الارتباط.</span>
+                        <span>أوافق أن يرى هذا الأخصائي بياناتي وحساسياتي وسجل أكلي ووزني بعد قبوله طلبي. يتوقف وصوله حين أنهي الارتباط.</span>
                     </label>
                     @error('consent')<p class="ns-field__error">{{ $message }}</p>@enderror
                 </div>

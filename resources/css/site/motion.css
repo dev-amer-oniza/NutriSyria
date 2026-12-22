@@ -24,8 +24,8 @@
         :is(.ns-back, .ns-pager__step):hover .ns-icon--back { transform: translateX(4px); }
 
         /* Cards lift; their pictures lean in. */
-        :is(.ns-dish, .ns-rest, .ns-nutri, .ns-feature, .ns-xtile) { transition: transform .25s var(--ease-out), box-shadow .25s ease, border-color .2s ease; }
-        :is(.ns-dish, .ns-rest, .ns-nutri, .ns-feature, .ns-xtile):hover { box-shadow: var(--shadow-lift); transform: translateY(-5px); }
+        :is(.ns-dish, .ns-rest, .ns-nutri, .ns-xtile) { transition: transform .25s var(--ease-out), box-shadow .25s ease, border-color .2s ease; }
+        :is(.ns-dish, .ns-rest, .ns-nutri, .ns-xtile):hover { box-shadow: var(--shadow-lift); transform: translateY(-5px); }
         :is(.ns-dish, .ns-xtile, .ns-rest, .ns-nutri) :is(img, .ns-chain) { transition: transform .5s var(--ease-out); }
         :is(.ns-dish, .ns-xtile, .ns-rest, .ns-nutri):hover :is(img, .ns-chain) { transform: scale(1.05); }
     }
@@ -38,11 +38,9 @@
 
     /* Bars and the plate fill once they are seen. */
     .ns-macrobar.ns-fill:not(.is-filled) span { flex-grow: 0 !important; }
-    .ns-share.ns-fill:not(.is-filled) .ns-share__fill { width: 0 !important; }
     .ns-plate.ns-fill:not(.is-filled) .ns-plate__pie { --fill: 0% !important; }
     .ns-plate__pie { transition: --fill .9s var(--ease-out) .15s; }
     .ns-macrobar span { transition: flex-grow .9s var(--ease-out); }
-    .ns-share__fill { transition: width .9s var(--ease-out); }
 
     /* Tinted sections, with a corner of the identity's tiles. */
     .ns-tint { position: relative; isolation: isolate; overflow: hidden; }
@@ -65,8 +63,8 @@
 
     @media (prefers-reduced-motion: reduce) {
         .ns-btn, .ns-back, .ns-pager__step, .ns-pager__n, .ns-chip, .ns-icon,
-        .ns-dish, .ns-rest, .ns-nutri, .ns-feature, .ns-xtile, .ns-dish img, .ns-xtile img, .ns-chain,
-        .ns-plate__pie, .ns-macrobar span, .ns-share__fill { transition: none !important; transform: none !important; }
+        .ns-dish, .ns-rest, .ns-nutri, .ns-xtile, .ns-dish img, .ns-xtile img, .ns-chain,
+        .ns-plate__pie, .ns-macrobar span { transition: none !important; transform: none !important; }
     }
 }
 
