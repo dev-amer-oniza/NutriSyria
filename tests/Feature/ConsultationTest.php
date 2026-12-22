@@ -54,7 +54,9 @@ class ConsultationTest extends TestCase
 
         $this->actingAs($client)->get(route('site.nutritionists.show', $profile))
             ->assertOk()->assertSee('اطلب استشارة');
-        $this->get(route('site.consultations.create', $profile))->assertOk()->assertSee('لماذا تريد الاستشارة؟');
+        $this->get(route('site.consultations.create', $profile))->assertOk()
+            ->assertSee('لماذا تريد الاستشارة؟')
+            ->assertSee('بياناتي وحساسياتي وسجل أكلي ووزني');
 
         $this->send($client, $profile)->assertRedirect(route('site.my-nutritionist'));
 

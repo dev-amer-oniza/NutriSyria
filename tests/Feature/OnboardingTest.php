@@ -117,7 +117,8 @@ class OnboardingTest extends TestCase
 
         // Amer: 2339 kcal (CriteriaCalculatorTest).
         $this->post('/onboarding/health', []);
-        $this->get('/onboarding/done')->assertOk()->assertSee('2,339');
+        $this->get('/onboarding/done')->assertOk()->assertSee('2,339')
+            ->assertSee('href="'.route('site.daily').'">ابدأ متابعتي<', false);
     }
 
     /** One picture style for every sport, a picture each, and the verb its days question uses. */
