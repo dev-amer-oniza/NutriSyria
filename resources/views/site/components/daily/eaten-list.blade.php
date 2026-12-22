@@ -52,14 +52,14 @@
             <span class="ns-eaten__empty-mark">@include('site.partials.icon', ['name' => 'bowl'])</span>
             <p>{{ $day->isToday ? 'لسا ما سجّلت شي اليوم.' : 'ما سجّلت شي بهاليوم.' }}</p>
             @if ($day->isToday)
-                <small>افتح أي وجبة واكبس «أكلتها»، أو اكتبلنا أكلتك إذا ما لقيتها.</small>
+                <small>افتح وجبة من مطعم أو براند واكبس «أكلتها»، أو اكتبلنا أكلتك إذا ما لقيتها.</small>
             @endif
         </div>
     @endif
 
     @if ($day->isToday)
         <div class="ns-eaten__actions">
-            <a class="ns-btn ns-btn--primary" href="{{ route('site.meals') }}">@include('site.partials.icon', ['name' => 'search'])دوّر على وجبة</a>
+            <a class="ns-btn ns-btn--primary" href="{{ route('site.brands') }}">@include('site.partials.icon', ['name' => 'search'])المطاعم والبراندات</a>
             <button class="ns-btn ns-btn--secondary ns-eaten__add" type="button" @click="sheet = 'request'">@include('site.partials.icon', ['name' => 'plus'])أكلت شي مو موجود</button>
         </div>
     @endif

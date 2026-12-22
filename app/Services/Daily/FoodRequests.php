@@ -72,7 +72,7 @@ class FoodRequests
                 'resolved_by' => $admin->getKey(),
                 'resolved_at' => now(),
             ])->save();
-            $one->user->notify(SiteNotification::foodAdded($one->name, $meal->name, route('site.meals.show', $meal->id, absolute: false)));
+            $one->user->notify(SiteNotification::foodAdded($one->name, $meal->name, route('site.meals.show', $meal->id, absolute: false), counts: ! $meal->platform));
         }
 
         return $same->count();

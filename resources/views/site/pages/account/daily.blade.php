@@ -70,7 +70,7 @@
                     <span class="ns-requested__mark">@include('site.partials.icon', ['name' => 'leaf'])</span>
                     <div>
                         <p class="ns-requested__title">وصلنا طلبك: «{{ $requested }}»</p>
-                        <p class="ns-requested__text">رح نشتغل على توافرها، ونخبّرك بالجرس لما تصير موجودة. لحد هداك الوقت بتبين بيومك بلا ما تنحسب.</p>
+                        <p class="ns-requested__text">رح نشتغل على توافرها، ونخبّرك بالجرس لما تصير موجودة. بيومك بتبين بلا ما تنحسب.</p>
                     </div>
                 </div>
             @endif
@@ -107,7 +107,7 @@
                                 @endif
                             </p>
                         </div>
-                        <a class="ns-btn ns-btn--secondary ns-btn--sm ns-more-btn" href="{{ route('site.meals', ['suits' => 1]) }}">كل ما يناسبك @include('site.partials.icon', ['name' => 'arrow'])</a>
+                        <a class="ns-btn ns-btn--secondary ns-btn--sm ns-more-btn" href="{{ route('site.brands') }}">كل المطاعم والبراندات @include('site.partials.icon', ['name' => 'arrow'])</a>
                     </div>
 
                     @if ($suggestions)
