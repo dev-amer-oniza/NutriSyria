@@ -1,6 +1,6 @@
 {{--
     "أكلت اليوم": each meal logged, in the order eaten; a dish asked for shows with no value
-    (it is not counted until we add it). Param $day (DayLog). The add button opens the
+    (it is not counted until we add it). A counted line's amount opens its amount-sheet. Param $day (DayLog). The add button opens the
     page's "شو أكلت؟" sheet (Alpine `sheet`).
 --}}
 <section class="ns-eaten" aria-labelledby="eaten-title">
@@ -24,11 +24,16 @@
                         @endif
                         <small>
                             @if ($entry->counted())
-                                {{ \App\Services\Daily\DailyLog::amountLabel($entry->amount, $entry->per_100g, $entry->serving_unit) }}
+                                <button class="ns-eaten__amount" type="button" @click="sheet = 'amount-{{ $entry->id }}'" aria-label="عدّل الكمية: {{ $entry->name }}">{{ \App\Services\Daily\DailyLog::amountLabel($entry->amount, $entry->per_100g, $entry->serving_unit) }}@include('site.partials.icon', ['name' => 'pencil'])</button>
+                                @if ($entry->source)
+                                    <span class="ns-eaten__source">· {{ $entry->source->label() }}</span>
+                                @endif
                             @else
                                 <span class="ns-eaten__asked">طلبنا إضافتها، ما انحسبت لسا</span>
                             @endif
-                            · <span class="ns-num">{{ $entry->eaten_at->setTimezone(config('site.daily.timezone'))->format('G:i') }}</span>
+                            @if ($entry->loggedThatDay())
+                                · <span class="ns-num">{{ $entry->eaten_at->setTimezone(config('site.daily.timezone'))->format('G:i') }}</span>
+                            @endif
                         </small>
                     </span>
                     <span class="ns-eaten__kcal">
@@ -51,16 +56,18 @@
         <div class="ns-eaten__empty">
             <span class="ns-eaten__empty-mark">@include('site.partials.icon', ['name' => 'bowl'])</span>
             <p>{{ $day->isToday ? 'لسا ما سجّلت شي اليوم.' : 'ما سجّلت شي بهاليوم.' }}</p>
-            @if ($day->isToday)
+            @if ($day->open)
                 <small>افتح وجبة من مطعم أو براند واكبس «أكلتها»، أو اكتبلنا أكلتك إذا ما لقيتها.</small>
             @endif
         </div>
     @endif
 
-    @if ($day->isToday)
+    @if ($day->open)
         <div class="ns-eaten__actions">
-            <a class="ns-btn ns-btn--primary" href="{{ route('site.brands') }}">@include('site.partials.icon', ['name' => 'search'])المطاعم والبراندات</a>
+            <a class="ns-btn ns-btn--primary" href="{{ $day->isToday ? route('site.brands') : route('site.daily.add', $day->date->toDateString()) }}">@include('site.partials.icon', ['name' => 'search'])المطاعم والبراندات</a>
             <button class="ns-btn ns-btn--secondary ns-eaten__add" type="button" @click="sheet = 'request'">@include('site.partials.icon', ['name' => 'plus'])أكلت شي مو موجود</button>
         </div>
+    @else
+        <p class="ns-eaten__closed">فيك تضيف أكل لآخر {{ config('site.daily.log_back_days') }} أيام بس.</p>
     @endif
 </section>

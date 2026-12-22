@@ -18,6 +18,8 @@ return [
         // A meal sold by the piece (cookies): counted, not shared out (the owner's decision 6a).
         'pieces' => [1.0, 2.0, 3.0, 4.0, 5.0, 6.0],
         'per_100g' => [1.0, 1.5, 2.0, 3.0, 4.0],
+        // How many days back a meal may still be logged (the owner's decision).
+        'log_back_days' => 7,
         'suggestions' => 4,
         // The weight: asked for again after this many days (a bell reminder, once), and how many
         // weighings the little line on the day shows.

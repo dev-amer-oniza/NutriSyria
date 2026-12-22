@@ -17,6 +17,7 @@
     .ns-weeknav__go { white-space: nowrap; }
     .ns-weeknav__go { gap: var(--space-1); }
     @media (max-width: 520px) { .ns-weeknav__word { display: none; } .ns-weeknav__bar { gap: var(--space-2); } }
+    @media (max-width: 360px) { .ns-weeknav__bar { grid-template-columns: auto minmax(0, 1fr) auto; } .ns-weeknav__range { text-align: center; } }
     @media (max-width: 400px) { .ns-weeknav__go { padding: 0 var(--space-3); font-size: 0.875rem; } .ns-weeknav__range { font-size: 0.875rem; } }
     .ns-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-2); }
     .ns-week__day { min-width: 0; overflow: hidden; white-space: nowrap; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: var(--space-2) 0; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-raised); color: var(--ink-muted); font-size: 0.875rem; line-height: 1.25rem; text-decoration: none; transition: border-color .15s ease, transform .2s var(--ease-out), box-shadow .2s ease; }
@@ -132,6 +133,12 @@
     .ns-eaten__what a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 4px; }
     .ns-eaten__what a:hover { text-decoration-color: var(--terracotta); }
     .ns-eaten__what small { display: block; font-size: 0.875rem; line-height: 1.375rem; font-weight: 400; color: var(--ink-muted); }
+    .ns-eaten__amount { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0 var(--space-2); margin-inline-start: calc(var(--space-2) * -1); border: 0; border-radius: var(--radius-full); background: none; font: inherit; font-weight: 600; color: var(--pine); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 4px; cursor: pointer; }
+    .ns-eaten__amount .ns-icon { width: 15px; height: 15px; }
+    .ns-eaten__amount:hover { background: var(--pine-soft); }
+    .ns-eaten__amount:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+    .ns-eaten__source { white-space: nowrap; }
+    .ns-eaten__closed { margin: auto 0 0; padding-top: var(--space-4); text-align: center; font-size: 0.9375rem; line-height: 1.375rem; color: var(--ink-muted); }
     .ns-eaten__asked { color: var(--terracotta-ink); font-weight: 600; }
     .ns-eaten__kcal { text-align: end; line-height: 1.25rem; }
     .ns-eaten__kcal b { display: block; font-size: 1.25rem; line-height: 1.75rem; color: var(--pine); }
@@ -192,6 +199,10 @@
     .ns-sheet__close:focus-visible { outline: none; box-shadow: var(--focus-ring); }
     .ns-sheet__form { display: flex; flex-direction: column; gap: var(--space-5); }
     .ns-sheet__form fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+    .ns-sheet__day { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-2) var(--space-4); }
+    .ns-sheet__day .ns-field__label { margin: 0; }
+    .ns-sheet__day .ns-input { height: 44px; padding: 0 var(--space-3); }
+    .ns-sheet__day .ns-field__error { grid-column: 1 / -1; }
     .ns-sheet__submit { width: 100%; justify-content: center; min-height: 52px; font-size: 1.125rem; }
 
     /* How much: pies of the plate, or weights. */
@@ -210,6 +221,8 @@
     /* Which meal. */
     .ns-choice-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
     .ns-choice-chip span { display: inline-flex; align-items: center; height: 44px; padding: 0 var(--space-5); border: 1.5px solid var(--line); border-radius: var(--radius-full); background: #fff; font-size: 1rem; font-weight: 600; color: var(--ink); cursor: pointer; transition: border-color .15s ease, background-color .15s ease; }
+    /* On a phone the four meals share one row, so the sheet ends with its button in sight. */
+    @media (max-width: 480px) { .ns-choice-chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); } .ns-choice-chip span { width: 100%; justify-content: center; padding: 0 var(--space-1); } }
     .ns-choice-chip span:hover { border-color: var(--pine); }
     .ns-choice-chip input:checked + span { background: var(--pine); border-color: var(--pine); color: var(--on-pine); }
     .ns-choice-chip input:focus-visible + span { box-shadow: var(--focus-ring); }

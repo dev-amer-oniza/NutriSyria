@@ -18,6 +18,16 @@ final class SyrianDate
         return self::DAYS[$date->dayOfWeek].' '.$date->day.' '.self::MONTHS[$date->month];
     }
 
+    /** "اليوم", "مبارح", else the day itself. $today is the reader's own. */
+    public static function near(CarbonInterface $date, CarbonInterface $today): string
+    {
+        return match (true) {
+            $date->isSameDay($today) => 'اليوم',
+            $date->isSameDay($today->copy()->subDay()) => 'مبارح',
+            default => self::long($date),
+        };
+    }
+
     /** "21 – 27 تشرين التاني", or "29 تشرين التاني – 5 كانون الأول" across two months. */
     public static function range(CarbonInterface $from, CarbonInterface $to): string
     {

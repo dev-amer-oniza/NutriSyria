@@ -14,7 +14,7 @@
         </span>
     </div>
     <div class="ns-today__main">
-        <h2 class="ns-today__label" id="today-title">{{ $over > 0 ? 'زدت اليوم' : ($day->isToday ? 'باقيلك اليوم' : 'باقيلك بهاليوم') }}</h2>
+        <h2 class="ns-today__label" id="today-title">{{ $over > 0 ? ($day->isToday ? 'زدت اليوم' : 'زدت بهاليوم') : ($day->isToday ? 'باقيلك اليوم' : 'باقيلك بهاليوم') }}</h2>
         <p class="ns-today__value">
             <span class="ns-num" data-count>{{ number_format($over > 0 ? $over : $day->left()) }}</span>
             <small>سعرة</small>

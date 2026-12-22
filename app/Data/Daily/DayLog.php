@@ -30,7 +30,28 @@ final readonly class DayLog
         public ?CarbonImmutable $previousWeek = null,
         /** A day of the week after, or null in this week (capped at today). */
         public ?CarbonImmutable $nextWeek = null,
+        /** Today or one of the last days: a meal may still be logged to it (LogDay). */
+        public bool $open = true,
     ) {}
+
+    /**
+     * The day's totals from the whole numbers its lines show, so adding them by hand gives the
+     * same total.
+     *
+     * @param  iterable<MealLog>  $entries
+     * @return array<string, float>
+     */
+    public static function total(iterable $entries): array
+    {
+        $eaten = array_fill_keys(self::VALUES, 0.0);
+        foreach ($entries as $entry) {
+            foreach (self::VALUES as $value) {
+                $eaten[$value] += round((float) $entry->{$value});
+            }
+        }
+
+        return $eaten;
+    }
 
     /** What is left of a daily need (never below zero), or null with no needs. */
     public function left(string $value = 'energy_kcal'): ?float

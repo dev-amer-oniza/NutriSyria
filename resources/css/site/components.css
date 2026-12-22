@@ -230,6 +230,9 @@
     .ns-alert__mark { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: var(--radius-full); font-size: 0.8125rem; font-weight: 700; color: #fff; }
     .ns-alert--ok .ns-alert__mark { background: var(--pine); }
     .ns-alert--error .ns-alert__mark { background: var(--terracotta-ink); }
+    .ns-alert__undo { height: 36px; padding: 0 var(--space-3); border: 1.5px solid currentColor; border-radius: var(--radius-full); background: transparent; color: var(--pine); font: inherit; font-size: 0.9375rem; font-weight: 700; cursor: pointer; }
+    .ns-alert__undo:hover { background: var(--pine); color: var(--on-pine); }
+    .ns-alert__undo:focus-visible { outline: none; box-shadow: var(--focus-ring); }
     .ns-alert__close { flex: none; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--radius-full); background: transparent; color: var(--ink-muted); cursor: pointer; }
     .ns-alert__close:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
     .ns-alert__close:focus-visible { outline: none; box-shadow: var(--focus-ring); }

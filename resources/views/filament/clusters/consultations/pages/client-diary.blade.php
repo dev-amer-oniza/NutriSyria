@@ -60,7 +60,7 @@
                                     @foreach ($d['entries'] as $entry)
                                         <li class="flex flex-wrap gap-x-3">
                                             <span class="w-14 font-semibold">{{ $entry->meal_type->label() }}</span>
-                                            <span class="text-gray-500 dark:text-gray-400">{{ $entry->eaten_at->setTimezone($tz)->format('G:i') }}</span>
+                                            <span class="text-gray-500 dark:text-gray-400">{{ $entry->loggedThatDay() ? $entry->eaten_at->setTimezone($tz)->format('G:i') : 'سجّلها بعدين' }}</span>
                                             <span class="flex-1">{{ $entry->name }}
                                                 <span class="text-gray-500 dark:text-gray-400">· {{ $entry->counted() ? \App\Services\Daily\DailyLog::amountLabel($entry->amount, $entry->per_100g, $entry->serving_unit) : 'طلبها للإضافة، غير محسوبة' }}</span>
                                             </span>

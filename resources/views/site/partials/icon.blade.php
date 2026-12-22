@@ -10,6 +10,9 @@
         @case('user')
             <circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c.9-3.6 4-5.6 7.5-5.6s6.6 2 7.5 5.6"/>
             @break
+        @case('pencil')
+            <path d="M5 19l1-4L16.5 4.5l3 3L9 18Z"/><path d="M14 7l3 3"/>
+            @break
         @case('plus')
             <path d="M12 5v14M5 12h14"/>
             @break

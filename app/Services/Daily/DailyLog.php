@@ -4,6 +4,8 @@ namespace App\Services\Daily;
 
 use App\Data\Daily\DayLog;
 use App\Data\Nutrition\MealFacts;
+use App\Enums\BrandKind;
+use App\Enums\MealSource;
 use App\Enums\MealType;
 use App\Enums\ServingUnit;
 use App\Models\MealLog;
@@ -20,6 +22,9 @@ use InvalidArgumentException;
  */
 class DailyLog
 {
+    /** Kept finely (meal_logs): the day rounds once, to the same number as the meal's page. */
+    private const DECIMALS = 4;
+
     public function __construct(private readonly MealFitService $fits) {}
 
     /** "Now" on the person's clock (config site.daily.timezone). */
@@ -31,9 +36,15 @@ class DailyLog
     /** @return list<float> the amounts one may log of this meal */
     public static function amountsFor(MealFacts $meal): array
     {
+        return self::amountsOf($meal->servingGrams === null, $meal->servingUnit);
+    }
+
+    /** @return list<float> the same for a line already logged (a unit is null in the oldest) */
+    public static function amountsOf(bool $per100g, ?ServingUnit $unit): array
+    {
         return config(match (true) {
-            $meal->servingGrams === null => 'site.daily.per_100g',
-            $meal->servingUnit->countable() => 'site.daily.pieces',
+            $per100g => 'site.daily.per_100g',
+            $unit?->countable() => 'site.daily.pieces',
             default => 'site.daily.plates',
         });
     }
@@ -61,25 +72,25 @@ class DailyLog
         };
     }
 
-    public function log(User $user, MealFacts $meal, float $amount, MealType $type): MealLog
+    public function log(User $user, MealFacts $meal, float $amount, MealType $type, ?CarbonImmutable $day = null): MealLog
     {
         if (! in_array($amount, self::amountsFor($meal), true)) {
             throw new InvalidArgumentException('Not an amount one may log of this meal.');
         }
 
-        $now = self::now();
         $values = [];
         foreach (DayLog::VALUES as $value) {
-            $values[$value] = isset($meal->nutrients[$value]) ? round($meal->nutrients[$value] * $amount, 1) : 0.0;
+            $values[$value] = isset($meal->nutrients[$value]) ? round($meal->nutrients[$value] * $amount, self::DECIMALS) : 0.0;
         }
 
         $log = new MealLog;
         $log->forceFill([
             'user_id' => $user->getKey(),
-            'eaten_on' => $now->toDateString(),
+            'eaten_on' => ($day ?? self::now())->toDateString(),
             'eaten_at' => now(),
             'meal_type' => $type,
             'product_id' => $meal->id,
+            'source' => self::sourceOf($meal),
             'name' => $meal->name,
             'amount' => $amount,
             'per_100g' => $meal->servingGrams === null,
@@ -90,10 +101,54 @@ class DailyLog
         return $log;
     }
 
-    /** Takes one of the person's own entries off their day (someone else's is "not found"). */
-    public function remove(User $user, int $id): void
+    /** Changes how much of a counted line was eaten; its values follow, from those it was logged with. */
+    public function changeAmount(User $user, int $id, float $amount): MealLog
     {
-        MealLog::query()->whereBelongsTo($user)->findOrFail($id)->delete();
+        $entry = MealLog::query()->whereBelongsTo($user)->findOrFail($id);
+        if (! $entry->counted() || ! in_array($amount, self::amountsOf($entry->per_100g, $entry->serving_unit), true)) {
+            throw new InvalidArgumentException('Not an amount one may log of this meal.');
+        }
+
+        $values = [];
+        foreach (DayLog::VALUES as $value) {
+            $values[$value] = round((float) $entry->{$value} / $entry->amount * $amount, self::DECIMALS);
+        }
+        $entry->forceFill(['amount' => $amount, ...$values])->save();
+
+        return $entry;
+    }
+
+    /**
+     * Takes one of the person's own entries off their day (someone else's is "not found"). It can
+     * be brought back until their next removal: only the last one removed is kept.
+     */
+    public function remove(User $user, int $id): MealLog
+    {
+        $entry = MealLog::withTrashed()->whereBelongsTo($user)->findOrFail($id);
+        if (! $entry->trashed()) { // a double press finds it removed already
+            MealLog::onlyTrashed()->whereBelongsTo($user)->forceDelete();
+            $entry->delete();
+        }
+
+        return $entry;
+    }
+
+    /** "تراجع": the line just removed, back on its day. */
+    public function restore(User $user, int $id): MealLog
+    {
+        $entry = MealLog::withTrashed()->whereBelongsTo($user)->findOrFail($id);
+        $entry->restore();
+
+        return $entry;
+    }
+
+    private static function sourceOf(MealFacts $meal): MealSource
+    {
+        return match (true) {
+            $meal->platform => MealSource::Kitchen,
+            $meal->brandKind === BrandKind::Brand->getLabel() => MealSource::Brand,
+            default => MealSource::Restaurant,
+        };
     }
 
     public function day(User $user, ?CarbonImmutable $date = null): DayLog
@@ -109,22 +164,16 @@ class DailyLog
             ->orderBy('eaten_at')->orderBy('id')
             ->get()->all();
 
-        $eaten = array_fill_keys(DayLog::VALUES, 0.0);
-        foreach ($entries as $entry) {
-            foreach (DayLog::VALUES as $value) {
-                $eaten[$value] += (float) ($entry->{$value} ?? 0);
-            }
-        }
-
         $week = $this->week($user, $date, $today);
         $weekStart = $week[0]['date'];
         $first = MealLog::query()->whereBelongsTo($user)->min('eaten_on');
 
         return new DayLog(
-            $date, $date->equalTo($today), $entries, $eaten, $this->needs($user), $week,
+            $date, $date->equalTo($today), $entries, DayLog::total($entries), $this->needs($user), $week,
             // Back a week at a time, as far as the week of the first logged meal.
             previousWeek: $first !== null && CarbonImmutable::parse($first)->lessThan($weekStart) ? $date->subWeek() : null,
             nextWeek: $weekStart->addWeek()->lessThanOrEqualTo($today) ? $date->addWeek()->min($today) : null,
+            open: LogDay::parse($date->toDateString()) !== null,
         );
     }
 

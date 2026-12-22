@@ -2,15 +2,18 @@
 
 namespace App\Models;
 
+use App\Enums\MealSource;
 use App\Enums\MealType;
 use App\Enums\ServingUnit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
 /**
  * One thing a person ate on one day, with the values it had then (App\Services\Daily\DailyLog;
  * nothing fillable). Values are null for a dish they asked us to add: it is shown, not counted.
+ * A removed line stays, hidden, until the person's next removal, to be brought back ("تراجع").
  *
  * @property int $id
  * @property int $user_id
@@ -19,6 +22,8 @@ use Illuminate\Support\Carbon;
  * @property MealType $meal_type
  * @property int|null $product_id
  * @property int|null $food_request_id
+ * @property MealSource|null $source
+ * @property ServingUnit|null $serving_unit
  * @property string $name
  * @property float $amount
  * @property bool $per_100g
@@ -29,6 +34,8 @@ use Illuminate\Support\Carbon;
  */
 class MealLog extends Model
 {
+    use SoftDeletes;
+
     protected $guarded = ['*'];
 
     protected function casts(): array
@@ -37,6 +44,7 @@ class MealLog extends Model
             'eaten_on' => 'date',
             'eaten_at' => 'datetime',
             'meal_type' => MealType::class,
+            'source' => MealSource::class,
             'amount' => 'float',
             'per_100g' => 'boolean',
             'serving_unit' => ServingUnit::class,
@@ -51,6 +59,12 @@ class MealLog extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** Logged on the day it was eaten: its hour means something (a past day's does not). */
+    public function loggedThatDay(): bool
+    {
+        return $this->eaten_at->copy()->setTimezone(config('site.daily.timezone'))->toDateString() === $this->eaten_on->toDateString();
     }
 
     public function counted(): bool

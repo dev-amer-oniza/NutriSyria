@@ -1,6 +1,6 @@
 {{--
     "ما لقيتها؟": the dish's name and what is in it, sent to the team (FoodRequests). Opened by
-    the page's Alpine `sheet` = 'request'. Param $type: the meal of this hour, chosen first.
+    the page's Alpine `sheet` = 'request'. Params $type: the meal of this hour, chosen first; $day (DayLog): the day it is for.
 --}}
 @php($types = \App\Enums\MealType::cases())
 <div class="ns-sheet-wrap" x-show="sheet === 'request'" x-cloak @keydown.escape.window="sheet = null">
@@ -19,6 +19,7 @@
         <form class="ns-form ns-sheet__form" method="post" action="{{ route('site.daily.request') }}">
             @csrf
             @include('site.components.form.honeypot')
+            <input type="hidden" name="day" value="{{ $day->date->toDateString() }}">
 
             <div class="ns-field">
                 <label class="ns-field__label" for="food_name">اسم الأكلة</label>

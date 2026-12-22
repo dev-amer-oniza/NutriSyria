@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Notifications\SiteNotification;
 use App\Services\Import\ArabicNormalizer;
 use App\Services\Site\MealCatalog;
+use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Illuminate\Database\Eloquent\Collection;
@@ -28,11 +29,11 @@ class FoodRequests
 {
     public function __construct(private readonly MealCatalog $catalog) {}
 
-    public function request(User $user, string $name, string $ingredients, MealType $type): FoodRequest
+    public function request(User $user, string $name, string $ingredients, MealType $type, ?CarbonImmutable $day = null): FoodRequest
     {
         $name = trim(preg_replace('/\s+/u', ' ', $name) ?? $name);
 
-        return DB::transaction(function () use ($user, $name, $ingredients, $type) {
+        return DB::transaction(function () use ($user, $name, $ingredients, $type, $day) {
             $request = new FoodRequest;
             $request->forceFill([
                 'user_id' => $user->getKey(),
@@ -45,7 +46,7 @@ class FoodRequests
             $log = new MealLog;
             $log->forceFill([
                 'user_id' => $user->getKey(),
-                'eaten_on' => DailyLog::now()->toDateString(),
+                'eaten_on' => ($day ?? DailyLog::now())->toDateString(),
                 'eaten_at' => now(),
                 'meal_type' => $type,
                 'food_request_id' => $request->getKey(),
@@ -105,7 +106,8 @@ class FoodRequests
     public function delete(array $ids): int
     {
         return DB::transaction(function () use ($ids) {
-            MealLog::query()->whereIn('food_request_id', $ids)->update(['food_request_id' => null]);
+            // Removed lines too: one may still be brought back.
+            MealLog::withTrashed()->whereIn('food_request_id', $ids)->update(['food_request_id' => null]);
 
             return FoodRequest::query()->whereKey($ids)->delete();
         });

@@ -9,7 +9,7 @@
     form error, or with ?sheet=request&name=… from the meals search.
 --}}
 @php
-    $openSheet = ($errors->has('food_name') || $errors->has('ingredients') || request('sheet') === 'request') && $day->isToday ? 'request' : null;
+    $openSheet = ($errors->has('food_name') || $errors->has('ingredients') || $errors->has('day') || request('sheet') === 'request') && $day->open ? 'request' : null;
     $openSheet ??= $errors->has('weight_kg') || request('sheet') === 'weight' ? 'weight' : null;
     $requested = session('requested');
 @endphp
@@ -119,16 +119,21 @@
                     @else
                         <div class="ns-daily__none">
                             <span class="ns-eaten__empty-mark">@include('site.partials.icon', ['name' => 'bowl'])</span>
-                            <p>ما لقينا وجبة على {{ $type->onLabel() }} بتلحق بالباقيلك اليوم. شوف <a class="ns-link" href="{{ route('site.meals', ['suits' => 1]) }}">كل الوجبات اللي بتناسبك</a>.</p>
+                            <p>ما لقينا وجبة على {{ $type->onLabel() }} بتلحق بالباقيلك اليوم. شوف <a class="ns-link" href="{{ route('site.brands') }}">كل المطاعم والبراندات</a>.</p>
                         </div>
                     @endif
                 </section>
             @endif
         </div>
 
-        @if ($day->isToday)
-            @include('site.components.daily.request-sheet', ['type' => $type])
+        @if ($day->open)
+            @include('site.components.daily.request-sheet', ['type' => $type, 'day' => $day])
         @endif
+        @foreach ($day->entries as $entry)
+            @if ($entry->counted())
+                @include('site.components.daily.amount-sheet', ['entry' => $entry])
+            @endif
+        @endforeach
         @include('site.components.daily.weight-sheet', ['weight' => $weight, 'managed' => $managed])
     </section>
 @endsection
