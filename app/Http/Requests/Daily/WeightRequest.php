@@ -14,11 +14,18 @@ class WeightRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $kg = strtr(trim((string) $this->input('weight_kg')), [
+        $this->merge(['weight_kg' => self::number($this->input('weight_kg'))]);
+    }
+
+    /** "٧١٫٥" and "71,5" as 71.5; empty as null. */
+    protected static function number(mixed $text): ?string
+    {
+        $text = strtr(trim(is_scalar($text) ? (string) $text : ''), [
             '٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4',
             '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9', '٫' => '.', ',' => '.',
         ]);
-        $this->merge(['weight_kg' => $kg]);
+
+        return $text === '' ? null : $text;
     }
 
     public function rules(): array

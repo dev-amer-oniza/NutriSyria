@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Auth\Access;
 use App\Enums\FoodRequestStatus;
+use App\Enums\MealSource;
 use App\Enums\MealType;
 use App\Enums\ServingUnit;
 use App\Filament\Clusters\Kitchen\Resources\FoodRequests\Pages\ListFoodRequests;
@@ -11,7 +12,6 @@ use App\Models\Brand;
 use App\Models\FoodRequest;
 use App\Models\MealLog;
 use App\Models\Product;
-use App\Models\ProductCategory;
 use App\Models\User;
 use App\Services\Daily\FoodRequests;
 use App\Services\Nutrition\Criteria\PersonalCriteria;
@@ -26,7 +26,7 @@ use Tests\TestCase;
 
 /**
  * "يومي": "أكلتها" from a meal's page, what is left of the day, "ما لقيتها؟" sent to the
- * admin and answered, and the dishes that suit this hour's meal. The mujaddara plate (250 g)
+ * admin and answered, the four plates and the person's usual meals. The mujaddara plate (250 g)
  * is 415 kcal.
  */
 class DailyLogTest extends TestCase
@@ -100,7 +100,8 @@ class DailyLogTest extends TestCase
             ->assertSee('قديش أكلت من مجدرة؟')
             ->assertSee('نص الصحن')
             // The hour's meal is chosen first: dinner at 20:30.
-            ->assertSee('value="dinner" checked', false);
+            ->assertSeeInOrder(['value="dinner"', 'checked', 'value="snack"'], false)
+            ->assertSee("type: 'dinner'", false);
 
         $this->post(route('site.daily.store', $meal), ['amount' => 0.5, 'meal_type' => 'dinner'])
             ->assertRedirect(route('site.daily'));
@@ -111,9 +112,9 @@ class DailyLogTest extends TestCase
         $this->assertEqualsWithDelta(207.5, $entry->energy_kcal, 0.1);
         $this->assertEqualsWithDelta(7.5, $entry->protein_g, 0.1);
 
-        $left = (int) round($this->need($user) - 207.5);
+        $left = (int) round($this->need($user) - 208);
         $this->get(route('site.daily'))->assertOk()
-            ->assertSee('باقيلك اليوم')
+            ->assertSee('باقيلك')
             ->assertSee(number_format($left))
             ->assertSee('مجدرة')
             ->assertSee('نص الصحن')
@@ -182,6 +183,146 @@ class DailyLogTest extends TestCase
         $this->assertSame(0, MealLog::count());
     }
 
+    public function test_a_meal_is_logged_to_a_day_of_the_last_seven_and_no_further(): void
+    {
+        $user = $this->person();
+        $meal = $this->approvedMeal('مجدرة');
+        $post = fn (?string $day) => $this->actingAs($user)->post(route('site.daily.store', $meal), ['amount' => 1, 'meal_type' => 'lunch', 'day' => $day]);
+
+        $post('2026-11-18')->assertRedirect(route('site.daily', ['date' => '2026-11-18']));
+        $post('2026-11-17')->assertSessionHasErrors('day');
+        $post('2026-11-26')->assertSessionHasErrors('day');
+        $post('أمس')->assertSessionHasErrors('day');
+        $this->assertSame('2026-11-18', MealLog::sole()->eaten_on->toDateString());
+
+        // The hour it was written down is not the hour it was eaten.
+        $this->get(route('site.daily', ['date' => '2026-11-18']))->assertOk()->assertSee('مجدرة')->assertSee('أكلت شي مو موجود')->assertDontSee('20:30');
+        // Eight days back: read only.
+        $this->get(route('site.daily', ['date' => '2026-11-17']))->assertOk()->assertDontSee('أكلت شي مو موجود')->assertSee('آخر 7 أيام');
+    }
+
+    public function test_a_past_day_is_kept_until_the_meal_is_logged(): void
+    {
+        $user = $this->person();
+        $meal = $this->approvedMeal('مجدرة');
+        $this->actingAs($user)->get(route('site.daily', ['date' => '2026-11-24']))->assertSee(route('site.daily.add', ['day' => '2026-11-24', 'meal' => 'dinner']), false);
+
+        $this->get(route('site.daily.add', '2026-11-24'))->assertRedirect(route('site.brands'));
+        $page = $this->get(route('site.meals.show', $meal))->assertSee('رح تتسجّل على');
+        // Which meal it was yesterday is not guessed from this hour.
+        $page->assertSee("day: '2026-11-24', type: ''", false);
+
+        $this->post(route('site.daily.store', $meal), ['amount' => 1, 'meal_type' => 'lunch', 'day' => '2026-11-24']);
+        $this->get(route('site.meals.show', $meal))->assertSee("day: '2026-11-25', type: 'dinner'", false);
+
+        // Opening today forgets it too, and so does half an hour.
+        $this->get(route('site.daily.add', '2026-11-24'));
+        $this->get(route('site.daily'));
+        $this->get(route('site.meals.show', $meal))->assertDontSee('رح تتسجّل على');
+        $this->get(route('site.daily.add', '2026-11-24'));
+        $this->travel(31)->minutes();
+        $this->get(route('site.meals.show', $meal))->assertDontSee('رح تتسجّل على');
+
+        $this->get(route('site.daily.add', '2026-11-10'))->assertNotFound();
+    }
+
+    public function test_a_dish_we_lack_is_asked_for_on_a_past_day(): void
+    {
+        $this->actingAs($this->person())->post(route('site.daily.request'), [
+            'food_name' => 'شاورما', 'ingredients' => 'دجاج وخبز وثوم', 'meal_type' => 'lunch', 'day' => '2026-11-24',
+        ])->assertRedirect(route('site.daily', ['date' => '2026-11-24']));
+        $this->assertSame('2026-11-24', MealLog::sole()->eaten_on->toDateString());
+    }
+
+    public function test_the_amount_is_changed_from_the_values_it_was_logged_with(): void
+    {
+        $user = $this->person();
+        $meal = $this->approvedMeal('مجدرة');
+        $this->actingAs($user)->post(route('site.daily.store', $meal), ['amount' => 0.25, 'meal_type' => 'lunch']);
+        $entry = MealLog::sole();
+        // The recipe changes later: the line keeps what was eaten.
+        DB::table('food_nutrient_values')->where('product_id', $meal->id)->update(['amount_per_100g' => 999]);
+        app(PublicCatalogCache::class)->flush();
+
+        foreach ([2, 0.75, 1.5, 1] as $amount) {
+            $this->patch(route('site.daily.update', $entry->id), ['amount' => $amount])->assertRedirect(route('site.daily'));
+            $this->assertEqualsWithDelta(415 * $amount, $entry->refresh()->energy_kcal, 0.01);
+            $this->assertEqualsWithDelta(62 * $amount, $entry->carbohydrate_g, 0.01);
+        }
+
+        $this->patch(route('site.daily.update', $entry->id), ['amount' => 5])->assertSessionHas('error');
+        $this->patch(route('site.daily.update', $entry->id), ['amount' => 'كتير'])->assertSessionHasErrors('amount');
+        $this->assertSame(1.0, $entry->refresh()->amount);
+    }
+
+    public function test_someone_elses_line_or_an_uncounted_one_has_no_amount_to_change(): void
+    {
+        $meal = $this->approvedMeal('مجدرة');
+        $other = $this->person('ليلى');
+        $this->actingAs($other)->post(route('site.daily.store', $meal), ['amount' => 1, 'meal_type' => 'lunch']);
+        $theirs = MealLog::sole();
+
+        $this->actingAs($me = $this->person())->patch(route('site.daily.update', $theirs->id), ['amount' => 2])->assertNotFound();
+        app(FoodRequests::class)->request($me, 'شاورما', 'دجاج وخبز', MealType::Lunch);
+        $asked = MealLog::whereBelongsTo($me)->sole();
+        $this->patch(route('site.daily.update', $asked->id), ['amount' => 2])->assertSessionHas('error');
+        $this->assertNull($asked->refresh()->energy_kcal);
+    }
+
+    public function test_a_removed_line_comes_back_and_only_the_last_one_is_kept(): void
+    {
+        $user = $this->person();
+        $meal = $this->approvedMeal('مجدرة');
+        foreach ([1, 0.5] as $amount) {
+            $this->actingAs($user)->post(route('site.daily.store', $meal), ['amount' => $amount, 'meal_type' => 'lunch', 'day' => '2026-11-24']);
+        }
+        [$first, $second] = MealLog::orderBy('id')->get()->all();
+        $day = route('site.daily', ['date' => '2026-11-24']);
+
+        // Pressed twice, removing and undoing each do the same thing once.
+        $this->delete(route('site.daily.destroy', $first->id))->assertRedirect($day);
+        $this->delete(route('site.daily.destroy', $first->id))->assertRedirect($day);
+        $this->get($day)->assertSee('تراجع')->assertSee(route('site.daily.restore', $first->id, false), false);
+        $this->assertSame(1, MealLog::count());
+
+        $this->actingAs($this->person('ليلى'))->post(route('site.daily.restore', $first->id))->assertNotFound();
+        $this->actingAs($user)->post(route('site.daily.restore', $first->id))->assertRedirect($day);
+        $this->post(route('site.daily.restore', $first->id))->assertRedirect($day);
+        $this->assertSame(2, MealLog::count());
+
+        $this->delete(route('site.daily.destroy', $first->id));
+        $this->delete(route('site.daily.destroy', $second->id));
+        $this->post(route('site.daily.restore', $first->id))->assertNotFound();
+        $this->assertSame(1, MealLog::withTrashed()->count());
+    }
+
+    /** 545.45 is 545 on the card, the sheet and the day; and the total is what its lines add up to. */
+    public function test_the_same_meal_is_the_same_number_everywhere(): void
+    {
+        $user = $this->person();
+        $meal = $this->approvedMeal('رز بدجاج', per100g: ['energy_kcal' => 218.18, 'protein_g' => 10, 'carbohydrate_g' => 20, 'fat_g' => 10]);
+        $this->actingAs($user)->get(route('site.meals.show', $meal))->assertSee('545')->assertDontSee('546');
+        foreach ([1, 2] as $i) {
+            $this->post(route('site.daily.store', $meal), ['amount' => 1, 'meal_type' => 'lunch']);
+        }
+
+        $page = $this->get(route('site.daily'))->assertSee('545')->assertDontSee('546');
+        $this->assertSame(1090.0, $page->viewData('day')->eaten['energy_kcal']);
+    }
+
+    public function test_a_line_says_where_it_came_from(): void
+    {
+        $user = $this->person();
+        $brand = Brand::create(['name' => 'كرالا', 'kind' => 'brand']);
+        $this->actingAs($user);
+        foreach ([$this->approvedMeal('مجدرة'), $this->approvedMeal('سلطة', ['brand_id' => $brand->id])] as $meal) {
+            $this->post(route('site.daily.store', $meal), ['amount' => 1, 'meal_type' => 'lunch']);
+        }
+
+        $this->assertSame([MealSource::Restaurant, MealSource::Brand], MealLog::orderBy('id')->get()->pluck('source')->all());
+        $this->get(route('site.daily'))->assertSeeInOrder(['مجدرة', 'مطعم', 'سلطة', 'براند']);
+    }
+
     public function test_a_past_day_of_the_week_shows_its_own_meals_and_a_future_one_is_today(): void
     {
         $user = $this->person();
@@ -190,11 +331,11 @@ class DailyLogTest extends TestCase
 
         $this->travelTo(CarbonImmutable::parse('2026-11-26 09:00', 'Asia/Damascus'));
 
-        $this->get(route('site.daily'))->assertOk()->assertSee('لسا ما سجّلت شي اليوم')
-            ->assertSee('الخميس 26 تشرين التاني');
+        $this->get(route('site.daily'))->assertOk()->assertSee('فاضي')
+            ->assertSee('اليوم، الخميس 26 تشرين التاني');
         $this->get(route('site.daily', ['date' => '2026-11-25']))->assertOk()
-            ->assertSee('مجدرة')->assertSee('رجوع لليوم')->assertDontSee('شو بيناسبك');
-        $this->get(route('site.daily', ['date' => '2026-12-30']))->assertOk()->assertSee('لسا ما سجّلت شي اليوم');
+            ->assertSee('مجدرة')->assertSee('رجوع لليوم');
+        $this->get(route('site.daily', ['date' => '2026-12-30']))->assertOk()->assertSee('اليوم، الخميس 26 تشرين التاني');
         $this->get(route('site.daily', ['date' => 'garbage']))->assertOk();
     }
 
@@ -237,8 +378,7 @@ class DailyLogTest extends TestCase
         $user = User::forceCreate(['name' => 'جديد', 'email' => 'n@example.com', 'password' => 'x-secret-1', 'is_active' => true, 'email_verified_at' => now()]);
 
         $this->actingAs($user)->get(route('site.daily'))->assertOk()
-            ->assertSee('كمّل ملفك')
-            ->assertDontSee('شو بيناسبك');
+            ->assertSee('كمّل ملفك');
     }
 
     public function test_a_missing_dish_goes_to_the_admin_and_shows_on_the_day_without_values(): void
@@ -340,38 +480,81 @@ class DailyLogTest extends TestCase
         $this->get(ListFoodRequests::getUrl())->assertForbidden();
     }
 
-    public function test_the_dishes_that_suit_this_hours_meal_fit_in_what_is_left(): void
+    public function test_the_four_plates_hold_the_days_meals(): void
     {
         $user = $this->person();
-        $breakfast = ProductCategory::forceCreate(['brand_id' => $this->brand->id, 'name' => 'الفطور']);
-        $dinner = ProductCategory::forceCreate(['brand_id' => $this->brand->id, 'name' => 'وجبات العشاء']);
-        $this->approvedMeal('فول مدمس', ['category_id' => $breakfast->id]);
-        $this->approvedMeal('متبل', ['category_id' => $dinner->id]);
-        $this->approvedMeal('مجدرة بلا قسم');
+        $meal = $this->approvedMeal('مجدرة');
+        foreach (['lunch', 'lunch', 'snack'] as $type) {
+            $this->actingAs($user)->post(route('site.daily.store', $meal), ['amount' => 1, 'meal_type' => $type]);
+        }
 
-        $this->actingAs($user)->get(route('site.daily'))->assertOk()
-            ->assertSee('شو بيناسبك على العشا؟')
-            ->assertSee('متبل')
-            ->assertSee('مجدرة بلا قسم')
-            ->assertDontSee('فول مدمس');
+        $page = $this->get(route('site.daily'))->assertOk()
+            ->assertSeeInOrder(['شو أكلت؟', 'فطور', 'فاضي', 'غدا', '830', 'عشا', 'فاضي', 'سناك', '415'])
+            // Adding from a plate keeps the plate's meal.
+            ->assertSee(route('site.daily.add', ['day' => '2026-11-25', 'meal' => 'snack']), false);
+        $this->assertSame([0, 2, 0, 1], array_map('count', array_values($page->viewData('plates'))));
 
-        $this->travelTo(CarbonImmutable::parse('2026-11-25 08:00', 'Asia/Damascus'));
-        $this->get(route('site.daily'))->assertSee('شو بيناسبك على الفطور؟')
-            ->assertSee('فول مدمس')->assertDontSee('متبل');
+        $this->get(route('site.daily.add', ['day' => '2026-11-25', 'meal' => 'snack']))->assertRedirect(route('site.brands'));
+        $this->get(route('site.meals.show', $meal))->assertSee("day: '2026-11-25', type: 'snack'", false);
     }
 
-    public function test_a_dish_bigger_than_what_is_left_is_not_suggested(): void
+    /** The page's script adds up the lines itself: its values are the ones each line was logged with. */
+    public function test_the_page_hands_its_script_each_line_and_its_amounts(): void
     {
         $user = $this->person();
-        $this->approvedMeal('مجدرة');
+        $this->actingAs($user)->post(route('site.daily.store', $this->approvedMeal('مجدرة')), ['amount' => 0.5, 'meal_type' => 'lunch']);
+
+        $state = $this->get(route('site.daily'))->viewData('state');
+        $this->assertCount(1, $state['lines']);
+        $this->assertEqualsWithDelta(415, $state['lines'][0]['per']['energy_kcal'], 0.001);
+        $this->assertSame(['¼', '½', '¾', '1', '1½', '2'], array_column($state['lines'][0]['steps'], 'short'));
+        $this->assertSame($this->need($user), $state['needs']['energy_kcal']);
+
+        $this->patchJson($state['lines'][0]['url'], ['amount' => 0.75])->assertNoContent();
+        $this->assertSame(0.75, MealLog::sole()->amount);
+        $this->patchJson($state['lines'][0]['url'], ['amount' => 9])->assertStatus(422);
+    }
+
+    public function test_a_meal_eaten_twice_at_breakfast_is_offered_there_with_its_usual_amount(): void
+    {
+        $user = $this->person();
+        $usual = $this->approvedMeal('فول');
+        $once = $this->approvedMeal('عجة');
+        $log = fn ($meal, float $amount, string $day) => $this->actingAs($user)->post(route('site.daily.store', $meal), ['amount' => $amount, 'meal_type' => 'breakfast', 'day' => $day]);
+        $log($usual, 0.5, '2026-11-22');
+        $log($usual, 0.5, '2026-11-23');
+        $log($usual, 1, '2026-11-24');
+        $log($once, 1, '2026-11-24');
+
+        $offered = fn (string $type) => array_map(fn ($u) => [$u['meal']->name, $u['amount']], $this->get(route('site.daily'))->viewData('usual')[$type]);
+        $this->assertSame([['فول', 0.5]], $offered('breakfast'));
+        $this->assertSame([], $offered('lunch'));
+
+        // On the plate already, or no longer on the site: not offered.
+        $log($usual, 0.5, '2026-11-25');
+        $this->assertSame([], $offered('breakfast'));
+        MealLog::whereDate('eaten_on', '2026-11-25')->forceDelete();
+        $usual->update(['is_active' => false]);
+        $this->assertSame([], $offered('breakfast'));
+    }
+
+    public function test_logging_can_be_undone_too(): void
+    {
+        $user = $this->person();
+        $this->actingAs($user)->post(route('site.daily.store', $this->approvedMeal('مجدرة')), ['amount' => 1, 'meal_type' => 'lunch'])
+            ->assertSessionHas('undo', ['url' => route('site.daily.destroy', MealLog::sole()->id, false), 'method' => 'DELETE']);
+        $this->get(route('site.daily'))->assertSee('تراجع');
+    }
+
+    public function test_a_day_over_the_need_says_so(): void
+    {
+        $user = $this->person();
         $big = $this->approvedMeal('صحن كبير');
         foreach (range(1, 7) as $i) {
             $this->actingAs($user)->post(route('site.daily.store', $big), ['amount' => 1, 'meal_type' => 'lunch']);
         }
 
-        $this->get(route('site.daily'))->assertOk()
-            ->assertSee('زدت اليوم')
-            ->assertSee('ما لقينا وجبة على العشا');
+        $this->get(route('site.daily'))->assertOk()->assertSee('زدت')->assertSee(number_format(2905 - $this->need($user)));
     }
 
     public function test_the_day_reads_the_same_number_of_queries_whatever_was_eaten(): void

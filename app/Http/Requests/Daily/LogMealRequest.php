@@ -6,9 +6,11 @@ use App\Enums\MealType;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-/** "أكلتها": how much of the meal, and at which meal of the day. The meal itself is in the URL. */
+/** "أكلتها": how much of the meal, and at which meal of which day. The meal itself is in the URL. */
 class LogMealRequest extends FormRequest
 {
+    use PicksDay;
+
     public function authorize(): bool
     {
         return $this->user() !== null;
@@ -19,6 +21,7 @@ class LogMealRequest extends FormRequest
         return [
             'amount' => ['required', 'numeric', 'min:0.25', 'max:6'],
             'meal_type' => ['required', Rule::enum(MealType::class)],
+            ...$this->dayRules(),
         ];
     }
 

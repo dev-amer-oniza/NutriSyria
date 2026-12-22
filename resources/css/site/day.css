@@ -1,0 +1,204 @@
+/*
+ * The day (pages/account/daily), in the look the owner approved for "متابعتي"
+ * (docs/design/yawmi.html): a light sage page, soft white cards with no border and no origin arc,
+ * leaf green for progress, and each nutrient in its own colour.
+ */
+@layer components {
+    .ns-day { --leaf: #26805d; --leaf-soft: #ddeee5; --track: #e4ece6; --quiet: #f3f7f4; --mute: #566860; --edge: #dde6df; --ease: cubic-bezier(.2,.8,.2,1); background: #eff4ef; padding: var(--space-6) 0 var(--space-10); }
+    .ns-day__in { max-width: 1240px; transition: opacity .2s; }
+    .ns-day__in.is-busy { opacity: .65; pointer-events: none; }
+    .ns-day h2, .ns-day h3 { font-weight: 700; }
+    .ns-day h2 { margin: 0; font-size: 1.1875rem; line-height: 1.75rem; color: var(--ink); }
+    .ns-day__card { background: #fff; border-radius: 26px; padding: 22px; box-shadow: 0 8px 28px -20px #0f3d3259; }
+    .ns-day button:focus-visible, .ns-day a:focus-visible, .ns-day summary:focus-visible { outline: 3px solid var(--terracotta); outline-offset: 2px; }
+
+    /* The date beside the week. */
+    .ns-day__top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-6); flex-wrap: wrap; margin-bottom: var(--space-4); }
+    .ns-day__date { margin: 0; font-weight: 700; font-size: clamp(1.375rem, 2.4vw, 1.875rem); line-height: 1.3; color: var(--ink); }
+    .ns-day__week { display: flex; align-items: center; gap: var(--space-1); }
+    .ns-day__go { flex: none; width: 40px; height: 44px; display: grid; place-items: center; border-radius: 22px; color: var(--pine); }
+    .ns-day__go:hover { background: #e3ece5; }
+    .ns-day__days { display: flex; gap: 6px; flex: 1; }
+    .ns-day__d { display: grid; justify-items: center; gap: 2px; width: 52px; padding: 4px 0 6px; border-radius: 18px; font-size: 0.8125rem; line-height: 1.25rem; color: var(--mute); text-decoration: none; transition: background-color .2s; }
+    .ns-day__d svg { width: 38px; height: 38px; }
+    .ns-day__d circle { fill: none; stroke: #d7e2da; stroke-width: 4; }
+    .ns-day__d .is-eaten { stroke: var(--leaf); stroke-linecap: round; transition: stroke-dasharray .7s var(--ease); }
+    .ns-day__d text { font-size: 13px; font-weight: 700; fill: var(--ink); }
+    a[href].ns-day__d:hover { background: #e3ece5; }
+    .ns-day__d.is-current, a[href].ns-day__d.is-current:hover { background: #fff; color: var(--pine); font-weight: 700; box-shadow: 0 4px 16px -8px #0f3d3250; }
+    .ns-day__d[aria-disabled] { opacity: .5; }
+
+    .ns-day__grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; grid-template-areas: "dial weight" "plates weight"; grid-template-rows: auto 1fr; gap: 18px; align-items: start; }
+    .ns-day__grid > :first-child { grid-area: dial; }
+    .ns-plates { grid-area: plates; }
+    .ns-way { grid-area: weight; }
+    .ns-day__round { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--leaf-soft); color: var(--pine); cursor: pointer; transition: transform .2s var(--ease), background-color .2s; }
+    .ns-day__round:hover { background: #cbe4d7; }
+    .ns-day__round:active { transform: scale(.88); }
+    .ns-day__soft { min-height: 46px; padding: 0 18px; border: 0; border-radius: 46px; background: var(--leaf-soft); color: var(--pine); font: inherit; font-weight: 600; cursor: pointer; transition: background-color .2s, transform .2s var(--ease); }
+    .ns-day__soft:hover { background: #cbe4d7; }
+    .ns-day__soft:active { transform: scale(.97); }
+    .ns-day__setup p { margin: var(--space-2) 0 var(--space-4); color: var(--mute); }
+
+    /* The dial. */
+    .ns-dial { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: clamp(20px, 3vw, 44px); align-items: center; padding: 26px clamp(20px, 2.6vw, 36px); }
+    .ns-dial__ring { position: relative; width: clamp(220px, 20vw, 264px); aspect-ratio: 1; }
+    .ns-dial__ring svg { width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+    .ns-dial__ring circle { fill: none; stroke: #e6eee8; stroke-width: 20; }
+    .ns-dial__ring .ns-dial__arc { cursor: pointer; transition: stroke-dasharray .7s var(--ease), stroke-dashoffset .7s var(--ease), stroke .4s, opacity .25s, stroke-width .25s; }
+    .ns-dial__ring .ns-dial__arc.is-on { stroke-width: 27; }
+    .ns-dial__mid { position: absolute; inset: 0; margin: 0; display: grid; place-content: center; text-align: center; pointer-events: none; line-height: 1.3; }
+    .ns-dial__mid b { font-size: clamp(2.625rem, 4.2vw, 3.375rem); line-height: 1.1; font-weight: 700; letter-spacing: -.02em; color: var(--ink); }
+    .ns-dial__mid span { color: var(--mute); font-size: 1rem; }
+    .ns-dial__tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .ns-dial__tile { display: grid; gap: 2px; padding: 12px 14px 14px; border: 0; border-radius: 20px; background: #f4f7f4; color: var(--ink); font: inherit; text-align: start; cursor: pointer; transition: background-color .25s, box-shadow .25s, transform .2s var(--ease); }
+    .ns-dial__tile--kcal { --c: var(--leaf); --soft: var(--leaf-soft); }
+    .ns-dial__tile--protein { --c: var(--pine); --soft: #dfe6dc; }
+    .ns-dial__tile--carbs { --c: var(--wheat); --soft: #f5ecd9; }
+    .ns-dial__tile--fat { --c: var(--terracotta); --soft: #fbe6de; }
+    .ns-dial__tile[aria-pressed="true"] { background: var(--soft); box-shadow: inset 0 0 0 2px var(--c); }
+    @media (hover: hover) { .ns-dial__tile:hover { transform: translateY(-2px); } }
+    .ns-dial__tile > span { font-size: 1rem; line-height: 1.5rem; font-weight: 600; }
+    .ns-dial__tile > b { justify-self: start; font-size: 1.375rem; line-height: 1.3; font-weight: 700; }
+    .ns-dial__tile > small { font-size: 0.875rem; color: var(--mute); white-space: nowrap; }
+    .ns-dial__tile > i { display: block; height: 7px; margin-top: 6px; border-radius: 7px; background: #dfe7e1; overflow: hidden; }
+    .ns-dial__tile > i > i { display: block; height: 100%; border-radius: 7px; background: var(--c); transition: width .7s var(--ease); }
+
+    /* The four plates. */
+    .ns-plates__row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 14px; }
+    .ns-mealpick { display: grid; justify-items: center; gap: 1px; padding: 8px 2px 4px; border: 0; border-radius: 20px; background: none; font: inherit; font-weight: 500; color: var(--mute); cursor: pointer; }
+    .ns-mealpick[aria-expanded="true"] { color: var(--pine); font-weight: 700; }
+    .ns-mealpick small { font-size: 0.875rem; line-height: 1.375rem; }
+    .ns-mealpick small .ns-num { font-weight: 700; color: var(--ink); }
+    .ns-mealpick__dish { position: relative; width: clamp(62px, 8vw, 96px); aspect-ratio: 1; margin-bottom: 7px; border-radius: 50%; display: grid; place-items: center; background: #fbe6de; color: var(--terracotta-ink); box-shadow: 0 0 0 4px #fff, 0 0 0 6px #d5e0d8; transition: transform .3s var(--ease), box-shadow .2s; }
+    @media (hover: hover) { .ns-mealpick:hover .ns-mealpick__dish { transform: scale(1.04); } }
+    .ns-mealpick[aria-expanded="true"] .ns-mealpick__dish { box-shadow: 0 0 0 4px #fff, 0 0 0 7px var(--leaf); }
+    .ns-mealpick__dish img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+    .ns-mealpick__dish .ns-icon { width: 42%; height: 42%; }
+    .ns-mealpick__dish.is-empty { background: #fff; color: var(--leaf); box-shadow: none; border: 2.5px dashed #a9c4b4; }
+    .ns-mealpick[aria-expanded="true"] .ns-mealpick__dish.is-empty { box-shadow: none; border: 3px solid var(--leaf); }
+    .ns-mealpick__dish em { position: absolute; top: -2px; inset-inline-end: -4px; min-width: 26px; height: 26px; border-radius: 26px; display: grid; place-items: center; background: var(--pine); color: #fff; font-style: normal; font-size: 0.8125rem; line-height: 1; font-weight: 700; }
+    .ns-plates__hint { margin: 12px 0 0; text-align: center; font-size: 1rem; line-height: 1.5rem; color: var(--mute); }
+    .ns-plates__panel { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--edge); animation: ns-day-in .3s var(--ease); }
+    @keyframes ns-day-in { from { opacity: 0; transform: translateY(8px); } }
+    .ns-plates__foods { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 10px; }
+
+    .ns-food { display: grid; grid-template-columns: 60px minmax(0, 1fr) auto; align-items: center; gap: 0 12px; padding: 10px 12px 8px; border-radius: 22px; background: var(--quiet); }
+    .ns-food__photo { display: grid; place-items: center; flex: none; width: 60px; height: 60px; border-radius: 50%; overflow: hidden; background: #fbe6de; color: var(--terracotta-ink); }
+    .ns-food__photo img { width: 100%; height: 100%; object-fit: cover; }
+    .ns-food > .ns-food__photo { grid-row: 1 / 3; }
+    .ns-food__name { grid-column: 2 / 4; align-self: end; margin: 0; font-size: 1.0625rem; line-height: 1.4; font-weight: 600; }
+    .ns-food__name a { color: var(--ink); text-decoration: none; }
+    .ns-food__name a:hover { text-decoration: underline; text-underline-offset: 4px; }
+    .ns-food__kcal { margin: 0; font-size: 0.9375rem; line-height: 1.4; color: var(--mute); }
+    .ns-food__kcal b { font-size: 1.1875rem; font-weight: 700; color: var(--ink); }
+    .ns-food__asked { grid-column: 2 / 4; margin: 0; font-size: 0.875rem; line-height: 1.375rem; color: var(--terracotta-ink); }
+    .ns-food__source { padding: 0 10px; border-radius: 20px; font-size: 0.8125rem; line-height: 1.375rem; font-weight: 700; color: var(--pine); background: var(--leaf-soft); white-space: nowrap; }
+    .ns-food__source.is-brand { color: var(--wheat-ink); background: #f5ecd9; }
+    .ns-food__foot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-height: 44px; margin-top: 8px; }
+    .ns-food__pcf { display: flex; gap: 10px; margin: 0; margin-inline-end: auto; font-size: 0.9375rem; }
+    .ns-food__pcf > span { display: flex; align-items: center; gap: 3px; }
+    .ns-food__pcf b { font-weight: 700; }
+    .ns-food__pcf i { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; font-family: var(--font-latin); font-size: 0.75rem; font-style: normal; font-weight: 700; line-height: 1; color: #fff; }
+    .ns-food__pcf .is-protein { background: var(--pine); }
+    .ns-food__pcf .is-carbs { background: var(--wheat-ink); }
+    .ns-food__pcf .is-fat { background: var(--terracotta-ink); }
+    .ns-food__foot form { margin-inline-start: auto; }
+    .ns-food__foot button { width: 38px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 22px; background: none; color: var(--ink); cursor: pointer; transition: background-color .2s, transform .2s var(--ease); }
+    .ns-food__foot button:active { transform: scale(.88); }
+    .ns-food__foot button:disabled { opacity: .3; cursor: default; }
+    .ns-food__foot .ns-icon { width: 20px; height: 20px; }
+    .ns-food__foot .ns-food__remove { color: var(--terracotta-ink); }
+    .ns-food__foot .ns-food__remove:hover { background: #fbe6de; }
+    .ns-food__amount { display: flex; align-items: center; border-radius: 44px; background: #fff; }
+    .ns-food__amount b { min-width: 24px; text-align: center; font-weight: 700; white-space: nowrap; }
+    .ns-food__amount button:hover:enabled { background: var(--leaf-soft); }
+    .ns-food--add { display: flex; justify-content: center; gap: 10px; min-height: 64px; border: 2px dashed #a9c4b4; background: none; color: var(--pine); font-weight: 600; text-decoration: none; transition: background-color .2s, border-color .2s; }
+    .ns-food--add:hover { background: var(--quiet); border-color: var(--leaf); }
+
+    .ns-plates__usual-title { margin: 18px 0 8px; font-size: 1rem; line-height: 1.5rem; }
+    .ns-plates__usual { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
+    .ns-plates__usual button { width: 100%; height: 100%; display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: center; gap: 8px; padding: 5px; padding-inline-end: 12px; border: 0; border-radius: 40px; background: var(--quiet); color: var(--ink); font: inherit; text-align: start; cursor: pointer; transition: box-shadow .2s, transform .2s var(--ease); }
+    .ns-plates__usual button:hover { box-shadow: 0 0 0 2px var(--leaf); }
+    .ns-plates__usual button:active { transform: scale(.97); }
+    .ns-plates__usual .ns-food__photo { width: 40px; height: 40px; }
+    .ns-plates__usual .ns-food__photo .ns-icon { width: 20px; height: 20px; }
+    .ns-plates__usual strong { display: block; font-size: 0.9375rem; line-height: 1.25rem; font-weight: 600; }
+    .ns-plates__usual small { display: block; font-size: 0.8125rem; line-height: 1.25rem; color: var(--mute); }
+    .ns-plates__ask { display: block; min-height: 44px; margin: 8px auto 0; padding: 0 var(--space-4); border: 0; border-radius: 44px; background: none; color: var(--pine); font: inherit; font-weight: 600; text-decoration: underline; text-decoration-color: #a9c4b4; text-underline-offset: 5px; cursor: pointer; }
+    .ns-plates__ask:hover { background: var(--quiet); }
+
+    /* "وزنك". */
+    .ns-way__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+    .ns-way__due { padding: 0 10px; border-radius: 20px; background: #fbe6de; color: var(--terracotta-ink); font-size: 0.875rem; line-height: 1.625rem; font-weight: 700; }
+    .ns-way__text { margin: 4px 0 0; }
+    .ns-way__text b, .ns-way__ends b { font-weight: 700; color: var(--ink); }
+    .ns-way__road { position: relative; height: 14px; margin: 52px 0 8px; border-radius: 14px; background: var(--track); }
+    .ns-way__road > i { position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: 14px; background: var(--leaf); }
+    .ns-way__road > b { position: absolute; bottom: 22px; transform: translateX(50%); padding: 3px 12px; border-radius: 14px; background: var(--pine); color: #fff; font-size: 0.9375rem; line-height: 1.5rem; white-space: nowrap; }
+    .ns-way__road > b::after { content: ""; position: absolute; top: 100%; left: 50%; margin-left: -6px; border: 6px solid transparent; border-top-color: var(--pine); }
+    .ns-way__ends { display: flex; justify-content: space-between; margin: 0; font-size: 0.9375rem; color: var(--mute); }
+    .ns-way__set { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; }
+    .ns-way__set label { display: flex; align-items: baseline; gap: 4px; color: var(--mute); }
+    .ns-way__set input { width: 4.4ch; padding: 0; border: 0; background: none; text-align: center; font-size: 1.875rem; line-height: 2.75rem; font-weight: 700; color: var(--ink); appearance: textfield; -moz-appearance: textfield; }
+    @supports (field-sizing: content) { .ns-way__set input { width: auto; min-width: 2ch; field-sizing: content; } }
+    .ns-way__set input:focus { outline: none; box-shadow: 0 2px 0 var(--leaf); }
+    .ns-way__set input::-webkit-outer-spin-button, .ns-way__set input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    .ns-way__range { display: block; width: 100%; height: 44px; margin: 0; accent-color: var(--leaf); direction: ltr; }
+    .ns-way__form .ns-day__soft { width: 100%; }
+    .ns-way__when { margin: 10px 0 0; text-align: center; font-size: 0.9375rem; line-height: 1.5rem; color: var(--mute); }
+    .ns-way__when:empty { display: none; }
+    .ns-way__goal { margin-top: 6px; text-align: center; }
+    .ns-way__goal summary { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; color: var(--pine); text-decoration: underline; text-decoration-color: #a9c4b4; text-underline-offset: 5px; cursor: pointer; list-style: none; }
+    .ns-way__goal summary::-webkit-details-marker { display: none; }
+    .ns-way__goal form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+    .ns-way__goal .ns-input { height: 46px; background: #fff; }
+    .ns-way__goal small { display: block; margin-top: 6px; font-size: 0.875rem; color: var(--mute); }
+
+    @media (max-width: 1160px) {
+        .ns-dial { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+        .ns-dial__tiles { width: 100%; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        .ns-day__grid { grid-template-columns: minmax(0, 1fr) 290px; }
+        .ns-dial__tile > b { font-size: 1.1875rem; }
+    }
+    @media (max-width: 940px) {
+        .ns-day__grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "dial" "plates" "weight"; grid-template-rows: none; }
+        .ns-day__top { flex-direction: column; align-items: stretch; }
+        .ns-day__top > div:first-child { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-4); }
+        .ns-day__days { justify-content: space-between; gap: 2px; }
+        .ns-day__d { flex: 1; width: auto; min-width: 0; }
+    }
+    @media (max-width: 640px) {
+        .ns-day { padding-top: var(--space-4); }
+        .ns-day__grid { gap: 14px; }
+        .ns-day__card { padding: 18px; }
+        .ns-day__go { width: 28px; }
+        .ns-day__d svg { width: 36px; height: 36px; }
+        .ns-day__card.ns-dial { padding: 20px 14px 14px; gap: 18px; }
+        .ns-dial__ring { width: min(240px, 68vw); }
+        .ns-dial__tiles { gap: 6px; }
+        .ns-dial__tile { padding: 9px 5px 10px; border-radius: 16px; text-align: center; }
+        .ns-dial__tile > b { justify-self: center; }
+        .ns-dial__tile > span { font-size: 0.8125rem; }
+        .ns-dial__tile > b { font-size: 1.0625rem; }
+        .ns-dial__tile > small { font-size: 0.8125rem; white-space: normal; }
+        .ns-mealpick { font-size: 1rem; }
+        .ns-mealpick__dish { width: 56px; margin-top: 4px; }
+        .ns-mealpick small { font-size: 0.8125rem; }
+        .ns-plates__foods { grid-template-columns: minmax(0, 1fr); }
+        .ns-food__pcf { gap: 7px; font-size: 0.875rem; }
+    }
+    @media (max-width: 360px) {
+        .ns-day__card { padding: 16px 12px; }
+        .ns-day__d { font-size: 0.8125rem; letter-spacing: -0.03em; }
+        .ns-day__d svg { width: 32px; height: 32px; }
+        .ns-dial__tile { padding-inline: 2px; }
+        .ns-dial__tile > small { white-space: nowrap; letter-spacing: -0.04em; }
+        .ns-dial__tile > span { letter-spacing: -0.04em; }
+        .ns-mealpick__dish { width: 48px; }
+        .ns-mealpick small { display: grid; justify-items: center; line-height: 1.3; }
+        .ns-food__pcf { gap: 5px; }
+        .ns-food__foot button { width: 32px; }
+    }
+    @media (prefers-reduced-motion: reduce) { .ns-day *, .ns-day { transition: none !important; animation: none !important; } }
+}

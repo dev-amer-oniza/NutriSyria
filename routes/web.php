@@ -116,9 +116,16 @@ Route::name('site.')->group(function () {
         Route::get('/account/daily', [DailyController::class, 'show'])->name('daily');
         Route::post('/meals/{meal}/eaten', [DailyController::class, 'store'])->whereNumber('meal')
             ->middleware('throttle:daily')->name('daily.store');
-        Route::delete('/account/daily/{entry}', [DailyController::class, 'destroy'])->whereNumber('entry')->name('daily.destroy');
+        Route::get('/account/daily/{day}/add', [DailyController::class, 'add'])->where('day', '\d{4}-\d{2}-\d{2}')->name('daily.add');
+        Route::middleware('throttle:daily')->whereNumber('entry')->group(function () {
+            Route::patch('/account/daily/{entry}', [DailyController::class, 'update'])->name('daily.update');
+            Route::delete('/account/daily/{entry}', [DailyController::class, 'destroy'])->name('daily.destroy');
+            Route::post('/account/daily/{entry}/restore', [DailyController::class, 'restore'])->name('daily.restore');
+        });
         Route::post('/account/daily/weight', [DailyController::class, 'weigh'])
             ->middleware('throttle:daily')->name('daily.weight');
+        Route::post('/account/daily/goal-weight', [DailyController::class, 'goalWeight'])
+            ->middleware(['throttle:daily', 'profile.unlocked'])->name('daily.goal-weight');
         Route::post('/account/daily/request', [DailyController::class, 'requestFood'])
             ->middleware('throttle:auth-forms')->name('daily.request');
 

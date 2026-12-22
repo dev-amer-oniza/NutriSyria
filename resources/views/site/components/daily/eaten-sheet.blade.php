@@ -1,19 +1,30 @@
 {{--
     "أكلتها" on a meal's page: how much of it, and which meal of the day (this hour's meal is
-    chosen first), then "سجّل · 337 سعرة". Param $meal (MealFacts). Logs to the person's day.
+    chosen first), then "سجّل · 337 سعرة". Param $meal (MealFacts). Logs to today, or to a past day
+    chosen here or come from (LogDay); a past day's meal is not guessed from this hour.
 --}}
 @php
     $per100g = $meal->servingGrams === null;
     $kcal = (float) ($meal->nutrients['energy_kcal'] ?? 0);
     $amounts = \App\Services\Daily\DailyLog::amountsFor($meal);
-    $type = \App\Enums\MealType::forHour(\App\Services\Daily\DailyLog::now()->hour);
+    $now = \App\Enums\MealType::forHour(\App\Services\Daily\DailyLog::now()->hour)->value;
     $first = old('amount', 1.0);
+    $days = \App\Services\Daily\LogDay::open();
+    $today = $days[0]->toDateString();
+    $kept = app(\App\Services\Daily\LogDay::class)->current();
+    $day = \App\Services\Daily\LogDay::parse(old('day'))?->toDateString() ?? $kept->toDateString();
+    $from = app(\App\Services\Daily\LogDay::class)->type()?->value;
+    $type = old('meal_type', $from ?? ($day === $today ? $now : ''));
 @endphp
-<div class="ns-ate" x-data="{ sheet: {{ $errors->has('amount') ? "'ate'" : 'null' }}, amount: {{ (float) $first }}, kcal: {{ $kcal }}, sending: false }">
+<div class="ns-ate" x-data="{ sheet: {{ $errors->hasAny(['amount', 'day', 'meal_type']) ? "'ate'" : 'null' }}, amount: {{ (float) $first }}, kcal: {{ $kcal }}, sending: false, day: '{{ $day }}', type: '{{ $type }}', picked: {{ $from ? 'true' : 'false' }} }">
     <button class="ns-btn ns-btn--primary ns-ate__go" type="button" @click="sheet = 'ate'">
         @include('site.partials.icon', ['name' => 'plus'])أكلتها
     </button>
-    <p class="ns-ate__hint">بتنحسب من احتياجك اليوم، بـ<a class="ns-link" href="{{ route('site.daily') }}">يومي</a>.</p>
+    @if ($kept->toDateString() === $today)
+        <p class="ns-ate__hint">بتنحسب من احتياجك اليوم، بـ<a class="ns-link" href="{{ route('site.daily') }}">يومي</a>.</p>
+    @else
+        <p class="ns-ate__hint">رح تتسجّل على <b>{{ \App\Support\Site\SyrianDate::near($kept, $days[0]) }}</b>. <a class="ns-link" href="{{ route('site.daily') }}">رجوع لليوم</a></p>
+    @endif
 
     <div class="ns-sheet-wrap" x-show="sheet === 'ate'" x-cloak @keydown.escape.window="sheet = null">
         <div class="ns-sheet-dim" @click="sheet = null"></div>
@@ -34,36 +45,32 @@
                 @csrf
                 <fieldset class="ns-field">
                     <legend class="ns-field__label">{{ $per100g ? 'الوزن' : ($meal->servingUnit->countable() ? 'العدد' : 'من '.$meal->servingUnit->definite()) }}</legend>
-                    <div class="ns-amounts">
-                        @foreach ($amounts as $a)
-                            <label class="ns-amount">
-                                <input type="radio" name="amount" value="{{ $a }}" x-model.number="amount" @checked((float) $first === (float) $a)>
-                                <span class="ns-amount__box">
-                                    @if ($meal->servingUnit->countable() && ! $per100g)
-                                        {{-- Pieces are counted: the number itself, not a share of a plate. --}}
-                                        <span class="ns-amount__count ns-num">{{ (int) $a }}</span>
-                                    @elseif (! $per100g)
-                                        <span @class(['ns-amount__pie', 'is-more' => $a > 1]) style="--fill: {{ min(100, $a * 100) }}%"></span>
-                                    @endif
-                                    <span class="ns-amount__name">{{ \App\Services\Daily\DailyLog::amountLabel($a, $per100g, $meal->servingUnit) }}</span>
-                                    <span class="ns-amount__kcal"><span class="ns-num">{{ round($kcal * $a) }}</span> سعرة</span>
-                                </span>
-                            </label>
-                        @endforeach
-                    </div>
+                    @include('site.components.daily.amounts', ['amounts' => $amounts, 'kcal' => $kcal, 'per100g' => $per100g, 'unit' => $meal->servingUnit, 'chosen' => $first])
                     @error('amount')<p class="ns-field__error">{{ $message }}</p>@enderror
                 </fieldset>
+
+                <div class="ns-field ns-sheet__day">
+                    <label class="ns-field__label" for="ate-day">أي يوم؟</label>
+                    <select class="ns-input" id="ate-day" name="day" x-model="day"
+                            @change="if (! picked) type = day === '{{ $today }}' ? '{{ $now }}' : ''">
+                        @foreach ($days as $d)
+                            <option value="{{ $d->toDateString() }}" @selected($d->toDateString() === $day)>{{ \App\Support\Site\SyrianDate::near($d, $days[0]) }}</option>
+                        @endforeach
+                    </select>
+                    @error('day')<p class="ns-field__error">{{ $message }}</p>@enderror
+                </div>
 
                 <fieldset class="ns-field">
                     <legend class="ns-field__label">أي وجبة؟</legend>
                     <div class="ns-choice-chips">
                         @foreach (\App\Enums\MealType::cases() as $t)
                             <label class="ns-choice-chip">
-                                <input type="radio" name="meal_type" value="{{ $t->value }}" @checked(old('meal_type', $type->value) === $t->value)>
+                                <input type="radio" name="meal_type" value="{{ $t->value }}" x-model="type" @change="picked = true" required @checked($type === $t->value)>
                                 <span>{{ $t->label() }}</span>
                             </label>
                         @endforeach
                     </div>
+                    @error('meal_type')<p class="ns-field__error">{{ $message }}</p>@enderror
                 </fieldset>
 
                 <button class="ns-btn ns-btn--primary ns-sheet__submit" type="submit" :disabled="sending">

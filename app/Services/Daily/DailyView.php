@@ -6,42 +6,79 @@ use App\Data\Daily\DayLog;
 use App\Data\Daily\WeightCard;
 use App\Data\Nutrition\MealFacts;
 use App\Enums\MealType;
+use App\Models\MealLog;
 use App\Models\User;
-use App\Services\Nutrition\Fit\MealFitService;
 use App\Services\Site\MealCatalog;
 use Carbon\CarbonImmutable;
 
 /**
- * Everything the "يومي" page shows: the day, and for today the meal of this hour with the
- * dishes that suit it (decision: in the morning breakfast, in the afternoon lunch, at night
- * dinner). Meals come from the shared catalog cache; only the person's verdicts are computed.
+ * Everything the day's page shows: the day, its four plates (each line with its meal's picture,
+ * from the shared catalog cache), the person's usual meals, and the weight.
  */
 class DailyView
 {
     public function __construct(
         private readonly DailyLog $log,
         private readonly MealCatalog $catalog,
-        private readonly MealFitService $fits,
-        private readonly MealPeriods $periods,
+        private readonly UsualMeals $usual,
         private readonly Weighing $weighing,
     ) {}
 
-    /** @return array{day: DayLog, type: MealType, suggestions: list<array<string, mixed>>, weight: WeightCard} */
+    /**
+     * @return array{day: DayLog, type: MealType, weight: WeightCard, state: array<string, mixed>,
+     *     plates: array<string, list<array{log: MealLog, meal: ?MealFacts}>>,
+     *     usual: array<string, list<array{meal: MealFacts, amount: float}>>}
+     */
     public function for(User $user, ?CarbonImmutable $date = null): array
     {
         $day = $this->log->day($user, $date);
-        $type = MealType::forHour(DailyLog::now()->hour);
 
-        $suggestions = [];
-        if ($day->isToday && $day->needs !== null) {
-            // Only what can be logged: the Syrian kitchen's dishes are general information.
-            $meals = array_values(array_filter($this->catalog->meals(), fn (MealFacts $m) => ! $m->platform));
-            $verdicts = $this->fits->judgeAll($user, $meals);
-            $picked = DailySuggestions::pick($meals, $verdicts, fn (MealFacts $m) => $this->periods->of($m),
-                $type, $day->left() ?? 0, (int) config('site.daily.suggestions'));
-            $suggestions = array_map(fn (MealFacts $m) => $m->card($verdicts[$m->id] ?? null), $picked);
+        $plates = array_fill_keys(array_column(MealType::cases(), 'value'), []);
+        foreach ($day->entries as $entry) {
+            $plates[$entry->meal_type->value][] = [
+                'log' => $entry,
+                'meal' => $entry->product_id ? $this->catalog->find($entry->product_id) : null,
+            ];
         }
 
-        return ['day' => $day, 'type' => $type, 'suggestions' => $suggestions, 'weight' => $this->weighing->card($user)];
+        return [
+            'day' => $day,
+            'type' => MealType::forHour(DailyLog::now()->hour),
+            'plates' => $plates,
+            'usual' => $day->open ? $this->usual->for($user, $day->entries) : [],
+            'weight' => $this->weighing->card($user),
+            'state' => self::state($day),
+        ];
+    }
+
+    /**
+     * The day's numbers for the page's script (Alpine `day`), which changes an amount at once
+     * and adds up exactly as DayLog::total does: each line rounded, then summed.
+     *
+     * @return array{needs: ?array<string, float>, lines: list<array<string, mixed>>}
+     */
+    private static function state(DayLog $day): array
+    {
+        $lines = [];
+        foreach ($day->entries as $entry) {
+            if (! $entry->counted()) {
+                continue;
+            }
+            $lines[] = [
+                'id' => $entry->id,
+                'type' => $entry->meal_type->value,
+                'amount' => $entry->amount,
+                // Of one plate (or piece, or 100 g).
+                'per' => array_map(fn (string $v) => (float) $entry->{$v} / $entry->amount, array_combine(DayLog::VALUES, DayLog::VALUES)),
+                'steps' => array_map(fn (float $a) => [
+                    'amount' => $a,
+                    'short' => DailyLog::amountShort($a, $entry->per_100g),
+                    'label' => DailyLog::amountLabel($a, $entry->per_100g, $entry->serving_unit),
+                ], DailyLog::amountsOf($entry->per_100g, $entry->serving_unit)),
+                'url' => route('site.daily.update', $entry->id, absolute: false),
+            ];
+        }
+
+        return ['needs' => $day->needs, 'lines' => $lines];
     }
 }

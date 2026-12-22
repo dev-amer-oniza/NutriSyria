@@ -33,16 +33,10 @@ class ClientDiary
         $days = [];
         for ($day = $today; $day->greaterThanOrEqualTo($from); $day = $day->subDay()) {
             $entries = $byDay->get($day->toDateString())?->all() ?? [];
-            $eaten = array_fill_keys(DayLog::VALUES, 0.0);
-            foreach ($entries as $entry) {
-                foreach (DayLog::VALUES as $value) {
-                    $eaten[$value] += (float) ($entry->{$value} ?? 0);
-                }
-            }
             $days[] = [
                 'date' => $day,
                 'entries' => array_values($entries),
-                'eaten' => $eaten,
+                'eaten' => DayLog::total($entries),
                 'waiting' => count(array_filter($entries, fn (MealLog $e) => ! $e->counted())),
             ];
         }

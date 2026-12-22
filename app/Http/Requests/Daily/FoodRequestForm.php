@@ -9,6 +9,8 @@ use Illuminate\Validation\Rule;
 /** "ما لقيتها؟": the dish's name and what is in it, so we add one made the same way. */
 class FoodRequestForm extends AuthFormRequest
 {
+    use PicksDay;
+
     public const NAME_MAX = 120;
 
     public const INGREDIENTS_MIN = 5;
@@ -36,6 +38,7 @@ class FoodRequestForm extends AuthFormRequest
             'food_name' => ['required', 'string', 'min:2', 'max:'.self::NAME_MAX],
             'ingredients' => ['required', 'string', 'min:'.self::INGREDIENTS_MIN, 'max:'.self::INGREDIENTS_MAX],
             'meal_type' => ['required', Rule::enum(MealType::class)],
+            ...$this->dayRules(),
             ...$this->honeypotRules(),
         ];
     }
