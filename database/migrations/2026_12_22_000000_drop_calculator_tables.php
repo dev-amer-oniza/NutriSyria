@@ -3,26 +3,34 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 
 /**
- * The meal calculator and "وجباتي" were removed (the owner's decision), with their trials,
- * subscription and ingredient requests. Nothing reads these tables any more. The trials are only
- * counters, so they go; a table that still holds what people wrote or paid is left in place, so
- * nothing is lost by surprise.
+ * The meal calculator and "وجباتي" were removed for good, with everything they kept (the owner's
+ * decision): the tables whatever they hold, the receipts, meal photos and payment QR on disk,
+ * and the bell notices that opened their pages. What people logged as eaten stays on their days.
  */
 return new class extends Migration
 {
-    private const TABLES = ['saved_meals', 'calculator_subscriptions', 'ingredient_requests', 'site_settings'];
+    private const TABLES = ['calculator_trials', 'saved_meals', 'calculator_subscriptions', 'ingredient_requests', 'site_settings'];
+
+    /** Pages that no longer exist, as they appear in a notice's link. */
+    private const PAGES = '~/calculator(?:[/?"]|$)|/calculator-subscriptions|/ingredient-requests~';
 
     public function up(): void
     {
-        Schema::dropIfExists('calculator_trials');
-
         foreach (self::TABLES as $table) {
-            if (Schema::hasTable($table) && ! DB::table($table)->exists()) {
-                Schema::drop($table);
-            }
+            Schema::dropIfExists($table);
         }
+
+        Storage::disk('local')->deleteDirectory('receipts');
+        Storage::disk('local')->deleteDirectory('saved-meals');
+        Storage::disk('public')->deleteDirectory('payment');
+
+        DB::table('notifications')->select(['id', 'data'])->orderBy('id')->chunkById(500, function ($notices) {
+            $dead = $notices->filter(fn ($n) => preg_match(self::PAGES, str_replace('\/', '/', (string) $n->data)) === 1);
+            DB::table('notifications')->whereIn('id', $dead->pluck('id')->all())->delete();
+        }, 'id');
     }
 
     public function down(): void
