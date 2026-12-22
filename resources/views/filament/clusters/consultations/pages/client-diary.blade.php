@@ -1,5 +1,5 @@
 {{--
-    The client's "يومي" in their file (ViewClient::diary): two weeks of meals against the day's
+    The client's "متابعتي" in their file (ViewClient::diary): two weeks of meals against the day's
     need, and the last weighings. Read only. Params $diary (App\Data\Daily\Diary), $need (the
     daily energy need, or null when the criteria cannot be computed).
 --}}
@@ -9,7 +9,7 @@
     $latest = $diary->weights[0] ?? null;
     $tz = config('site.daily.timezone');
 @endphp
-<x-filament::section heading="سجل الأكل والوزن" description="آخر {{ \App\Services\Daily\ClientDiary::DAYS }} يوماً من «يومي» عند المراجع، كما سجّلها هو. للقراءة فقط.">
+<x-filament::section heading="سجل الأكل والوزن" description="آخر {{ \App\Services\Daily\ClientDiary::DAYS }} يوماً من «متابعتي» عند المراجع، كما سجّلها هو. للقراءة فقط.">
     <dl class="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <div>
             <dt class="text-sm text-gray-500 dark:text-gray-400">أيام سجّل فيها</dt>
@@ -36,7 +36,8 @@
                 @foreach ($diary->days as $d)
                     @php
                         $kcal = $d['eaten']['energy_kcal'];
-                        $pct = $need ? min(100, round($kcal / $need * 100)) : 0;
+                        $dayNeed = $d['need'] !== null ? (int) round($d['need']) : $need;
+                        $pct = $dayNeed ? min(100, round($kcal / $dayNeed * 100)) : 0;
                     @endphp
                     <li class="px-4 py-3">
                         @if ($d['entries'])
@@ -49,7 +50,7 @@
                                         </span>
                                     </span>
                                     <span class="text-sm">
-                                        <span class="font-semibold">{{ number_format(round($kcal)) }}</span>@if ($need) / {{ number_format($need) }}@endif سعرة
+                                        <span class="font-semibold">{{ number_format(round($kcal)) }}</span>@if ($dayNeed) / {{ number_format($dayNeed) }}@endif سعرة
                                         · ب {{ round($d['eaten']['protein_g']) }} · ك {{ round($d['eaten']['carbohydrate_g']) }} · د {{ round($d['eaten']['fat_g']) }} غ
                                     </span>
                                     @if ($d['waiting'])

@@ -77,7 +77,7 @@ class ClientDiaryTest extends TestCase
             ->assertDontSee('أقدم من أسبوعين');
     }
 
-    public function test_the_diary_costs_two_queries_whatever_was_eaten(): void
+    public function test_the_diary_costs_three_queries_whatever_was_eaten(): void
     {
         $client = $this->client();
         foreach (range(1, 14) as $i) {
@@ -89,7 +89,7 @@ class ClientDiaryTest extends TestCase
         $queries = count(DB::getQueryLog());
         DB::disableQueryLog();
 
-        $this->assertSame(2, $queries);
+        $this->assertSame(3, $queries);
         $this->assertCount(14, $diary->days);
         $this->assertSame(14, $diary->loggedDays());
     }

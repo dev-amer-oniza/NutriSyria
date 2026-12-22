@@ -80,7 +80,7 @@ class SiteHomeTest extends TestCase
         $this->actingAs(User::factory()->create(['name' => 'سارة']));
         $this->get('/')->assertOk()
             ->assertDontSee('ns-drawer__account')
-            ->assertSeeInOrder(['حسابي: سارة', 'يومي', 'احتياجي اليومي', 'أخصائيّي', 'تسجيل الخروج']);
+            ->assertSeeInOrder(['حسابي: سارة', 'العودة إلى الرئيسية', 'متابعتي', 'احتياجي اليومي', 'أخصائيّي', 'تسجيل الخروج']);
     }
 
     public function test_the_homepage_reads_in_its_new_order(): void

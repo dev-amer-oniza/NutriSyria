@@ -9,7 +9,7 @@ return [
     'description' => 'القيم الغذائية لوجبات المطاعم السورية، موثّقة المصدر، مع مدى مناسبة كل وجبة لك.',
 
     /*
-    | "يومي": the person's day. Hours and dates are in this zone (the server keeps UTC), and
+    | "متابعتي": the person's day. Hours and dates are in this zone (the server keeps UTC), and
     | the amounts one may log of a meal: plates, or 100 g steps for a meal with no plate weight.
     */
     'daily' => [

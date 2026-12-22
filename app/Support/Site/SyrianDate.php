@@ -42,6 +42,12 @@ final class SyrianDate
         return $date->day.' '.self::MONTHS[$date->month].' '.$date->year;
     }
 
+    /** "22 كانون الأول", with its year once it is another one. */
+    public static function day(CarbonInterface $date): string
+    {
+        return $date->year === now()->year ? $date->day.' '.self::MONTHS[$date->month] : self::date($date);
+    }
+
     public static function shortDay(CarbonInterface $date): string
     {
         return self::SHORT_DAYS[$date->dayOfWeek];

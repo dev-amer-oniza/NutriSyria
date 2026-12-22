@@ -218,6 +218,11 @@ Alpine.data('day', (sheet, askType, toWeight) => {
             this.read(document);
             this.shown = this.middle.value;
             this.$watch('middle.value', (value) => this.countTo(value));
+            // "سجّل" from another section.
+            if (new URLSearchParams(location.search).get('sheet') === 'add') {
+                history.replaceState(null, '', location.pathname);
+                this.$nextTick(() => this.add(this.askType));
+            }
             if (toWeight) this.$nextTick(() => document.getElementById('weight')?.scrollIntoView({ block: 'center' }));
         },
 
@@ -275,6 +280,12 @@ Alpine.data('day', (sheet, askType, toWeight) => {
         add(type) {
             this.askType = type;
             document.getElementById('add-sheet').showModal();
+        },
+        // "سجّل" of the sections' bar: the sheet right here, unless this day is too old to log to.
+        fromNav(event) {
+            if (event.ctrlKey || event.metaKey || ! event.target.closest?.('[data-add]') || ! document.getElementById('add-sheet')) return;
+            event.preventDefault();
+            this.add(this.open ?? this.askType);
         },
 
         now(id) {
@@ -372,6 +383,9 @@ Alpine.data('finder', (url) => {
         },
     };
 });
+
+/* "تقدّمي": which nutrient the bars show, and which day is under them. */
+Alpine.data('progress', (bars, day) => ({ bars, day, show: 'energy_kcal' }));
 
 Alpine.data('flash', (timeout) => ({
     open: true,

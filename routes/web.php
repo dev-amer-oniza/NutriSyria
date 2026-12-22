@@ -6,6 +6,7 @@ use App\Http\Controllers\Site\Account\CriteriaController;
 use App\Http\Controllers\Site\Account\DailyController;
 use App\Http\Controllers\Site\Account\NotificationController;
 use App\Http\Controllers\Site\Account\OnboardingController;
+use App\Http\Controllers\Site\Account\ProgressController;
 use App\Http\Controllers\Site\Auth\EmailVerificationController;
 use App\Http\Controllers\Site\Auth\GoogleAuthController;
 use App\Http\Controllers\Site\Auth\LoginController;
@@ -114,6 +115,7 @@ Route::name('site.')->group(function () {
         // "يومي": what the person ate today and what is left (DailyLog), "أكلتها" from a meal's page,
         // and a dish they could not find, sent to the team (FoodRequests).
         Route::get('/account/daily', [DailyController::class, 'show'])->name('daily');
+        Route::get('/account/progress', ProgressController::class)->name('progress');
         Route::post('/meals/{meal}/eaten', [DailyController::class, 'store'])->whereNumber('meal')
             ->middleware('throttle:daily')->name('daily.store');
         Route::get('/account/daily/search', [DailyController::class, 'search'])->middleware('throttle:120,1')->name('daily.search');

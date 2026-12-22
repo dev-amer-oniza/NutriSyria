@@ -7,6 +7,9 @@
         @case('pot')
             <path d="M4 10h16v7a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3Z"/><path d="M2.5 10h19"/><path d="M9 6.5c0-1 .8-1 .8-2M12 6.5c0-1 .8-1 .8-2M15 6.5c0-1 .8-1 .8-2"/>
             @break
+        @case('home')
+            <path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1Z"/>
+            @break
         @case('user')
             <circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c.9-3.6 4-5.6 7.5-5.6s6.6 2 7.5 5.6"/>
             @break

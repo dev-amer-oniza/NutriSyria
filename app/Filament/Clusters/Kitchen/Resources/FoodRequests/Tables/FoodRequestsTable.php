@@ -85,7 +85,7 @@ class FoodRequestsTable
             ])
             ->emptyStateIcon(Heroicon::OutlinedInboxArrowDown)
             ->emptyStateHeading('لا أكلات مطلوبة')
-            ->emptyStateDescription('حين يكتب أحد أكلة ما لقيها بـ"يومي"، تظهر هنا مع مكوّناتها.');
+            ->emptyStateDescription('حين يكتب أحد أكلة ما لقيها بـ"متابعتي"، تظهر هنا مع مكوّناتها.');
     }
 
     private static function addedAction(): Action

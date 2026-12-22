@@ -21,7 +21,7 @@
         @include('site.partials.icon', ['name' => 'plus'])أكلتها
     </button>
     @if ($kept->toDateString() === $today)
-        <p class="ns-ate__hint">بتنحسب من احتياجك اليوم، بـ<a class="ns-link" href="{{ route('site.daily') }}">يومي</a>.</p>
+        <p class="ns-ate__hint">بتنحسب من احتياجك اليوم، بـ<a class="ns-link" href="{{ route('site.daily') }}">متابعتي</a>.</p>
     @else
         <p class="ns-ate__hint">رح تتسجّل على <b>{{ \App\Support\Site\SyrianDate::near($kept, $days[0]) }}</b>. <a class="ns-link" href="{{ route('site.daily') }}">رجوع لليوم</a></p>
     @endif

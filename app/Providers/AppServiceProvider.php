@@ -113,7 +113,7 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('auth-forms', fn (Request $request) => Limit::perMinute(10)->by($request->ip())->response($tooMany));
         RateLimiter::for('auth-codes', fn (Request $request) => Limit::perMinute(3)->by($request->ip())->response($tooMany));
-        // "يومي": logging a meal is a small write; 30 a minute is far more than anyone eats.
+        // "متابعتي": logging a meal is a small write; 30 a minute is far more than anyone eats.
         RateLimiter::for('daily', fn (Request $request) => Limit::perMinute(30)->by($request->user()?->id ?: $request->ip())->response($tooMany));
     }
 }

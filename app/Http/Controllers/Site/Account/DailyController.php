@@ -16,7 +16,6 @@ use App\Services\Daily\FoodRequests;
 use App\Services\Daily\LogDay;
 use App\Services\Daily\Weighing;
 use App\Services\Site\MealCatalog;
-use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -24,18 +23,12 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use InvalidArgumentException;
 
-/** "يومي": the day's meals and what is left, "أكلتها" from a meal's page, the weight, and "ما لقيتها؟". */
+/** "متابعتي": the day's meals and what is left, "أكلتها" from a meal's page, the weight, and "ما لقيتها؟". */
 class DailyController extends Controller
 {
     public function show(Request $request, DailyView $view, ConsultationService $consultations, LogDay $logDay): View
     {
-        // ?date=2026-11-24 for a past day of the week; anything odd is today.
-        $date = null;
-        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $request->query('date'))) {
-            $date = rescue(fn () => CarbonImmutable::createFromFormat('Y-m-d', $request->query('date'), config('site.daily.timezone')), null, false);
-        }
-
-        $page = $view->for($request->user(), $date ?: null);
+        $page = $view->for($request->user(), DailyLog::dateOf($request->query('date')));
         if ($page['day']->isToday) {
             $logDay->forget();
         }

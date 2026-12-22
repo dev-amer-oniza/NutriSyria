@@ -7,13 +7,13 @@ use App\Models\WeightLog;
 use Carbon\CarbonImmutable;
 
 /**
- * A client's "يومي" as their nutritionist reads it (ClientDiary): the last days, newest first,
+ * A client's "متابعتي" as their nutritionist reads it (ClientDiary): the last days, newest first,
  * with what was eaten each day, and the last weighings. Read only.
  */
 final readonly class Diary
 {
     /**
-     * @param  list<array{date: CarbonImmutable, entries: list<MealLog>, eaten: array<string, float>, waiting: int}>  $days  newest first
+     * @param  list<array{date: CarbonImmutable, entries: list<MealLog>, eaten: array<string, float>, need: float|null, waiting: int}>  $days  newest first
      * @param  list<WeightLog>  $weights  newest first
      */
     public function __construct(
