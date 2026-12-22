@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\User;
 use App\Services\Nutrition\Criteria\PersonalCriteria;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\ConsultationFixtures;
 use Tests\Concerns\MealFixtures;
 use Tests\TestCase;
 
@@ -16,6 +17,7 @@ use Tests\TestCase;
  */
 class MealPagesTest extends TestCase
 {
+    use ConsultationFixtures;
     use MealFixtures;
     use RefreshDatabase;
 
@@ -155,8 +157,8 @@ class MealPagesTest extends TestCase
         $this->actingAs($user);
         $this->get(route('site.meals.show', $meal))->assertOk()->assertSee('مناسبة جداً');
 
-        app(PersonalCriteria::class)->setByNutritionist($user, 'meal_fat_g', 15,
-            User::forceCreate(['name' => 'د. ريم', 'email' => 'reem@example.com', 'password' => 'x-secret-1', 'is_active' => true]));
+        $this->linked($user, $nutritionist = $this->nutritionist());
+        app(PersonalCriteria::class)->setByNutritionist($user, 'meal_fat_g', 15, $nutritionist->user);
         $this->get(route('site.criteria'))->assertSee('حدده أخصائيّك');
         $this->get(route('site.meals.show', $meal))->assertOk()
             ->assertSee('مناسبة باعتدال')

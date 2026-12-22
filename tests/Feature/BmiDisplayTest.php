@@ -40,17 +40,17 @@ class BmiDisplayTest extends TestCase
             ->assertSee('أعلى من الطبيعي')
             ->assertDontSee('زيادة وزن')                      // the clinical word is for the nutritionist
             ->assertSee('بين <span class="ns-num">59</span> و<span class="ns-num">78</span> كغ', false)
-            ->assertDontSee('لا ننصحك');
+            ->assertDontSee('مننصحك');
     }
 
     public function test_losing_weight_while_underweight_is_warned_about_with_a_way_to_change_the_goal(): void
     {
         $this->actingAs($this->person(['weight_kg' => 55, 'goal' => 'lose']));
 
-        $this->get(route('site.criteria'))->assertOk()
+        $this->get(route('site.profile'))->assertOk()
             ->assertSee('أقل من الطبيعي')
-            ->assertSee('لا ننصحك بإنقاص الوزن')
-            ->assertSee(route('site.onboarding.show', 'activity'), false);
+            ->assertSee('مننصحك تنزّل وزنك')
+            ->assertSee('name="goal" value="maintain"', false);
     }
 
     public function test_a_managed_person_is_warned_but_sent_to_their_nutritionist_not_to_the_goal_form(): void
@@ -60,7 +60,7 @@ class BmiDisplayTest extends TestCase
         $this->linked($client, $this->nutritionist());
 
         $this->actingAs($client->fresh())->get(route('site.criteria'))->assertOk()
-            ->assertSee('لا ننصحك بإنقاص الوزن')
+            ->assertSee('مننصحك تنزّل وزنك')
             ->assertDontSee('غيّر هدفك');
     }
 }

@@ -110,6 +110,6 @@ class PlanForClientTest extends TestCase
 
         $client = $this->link->user->fresh();
         $this->assertNull(app(PersonalCriteria::class)->for($client)->meal);
-        $this->actingAs($client)->get(route('site.criteria'))->assertOk()->assertDontSee('خطتك من أخصائيّك');
+        $this->actingAs($client)->get(route('site.criteria'))->assertRedirect(route('site.profile'));
     }
 }
