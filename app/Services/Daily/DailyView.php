@@ -17,6 +17,8 @@ use Carbon\CarbonImmutable;
  */
 class DailyView
 {
+    private const FOUND = 20;
+
     public function __construct(
         private readonly DailyLog $log,
         private readonly MealCatalog $catalog,
@@ -27,7 +29,7 @@ class DailyView
     /**
      * @return array{day: DayLog, type: MealType, weight: WeightCard, state: array<string, mixed>,
      *     plates: array<string, list<array{log: MealLog, meal: ?MealFacts}>>,
-     *     usual: array<string, list<array{meal: MealFacts, amount: float}>>}
+     *     usual: array<string, list<array{meal: MealFacts, amount: float}>>, recent: list<array{meal: MealFacts, amount: float}>}
      */
     public function for(User $user, ?CarbonImmutable $date = null): array
     {
@@ -45,9 +47,25 @@ class DailyView
             'day' => $day,
             'type' => MealType::forHour(DailyLog::now()->hour),
             'plates' => $plates,
-            'usual' => $day->open ? $this->usual->for($user, $day->entries) : [],
+            ...($day->open ? $this->usual->for($user, $day->entries) : ['usual' => [], 'recent' => []]),
             'weight' => $this->weighing->card($user),
             'state' => self::state($day),
+        ];
+    }
+
+    /**
+     * "دوّر عند المطاعم": what the sheet lists for a search, a whole plate (or piece, or 100 g) of
+     * each. The Syrian kitchen is not logged, so it is not found here. Empty = the newest meals.
+     *
+     * @return array{found: list<array{meal: MealFacts, amount: float}>, more: bool}
+     */
+    public function search(string $text = '', int $limit = self::FOUND): array
+    {
+        $meals = array_values(array_filter($this->catalog->meals(search: $text), fn (MealFacts $m) => ! $m->platform));
+
+        return [
+            'found' => array_map(fn (MealFacts $m) => ['meal' => $m, 'amount' => 1.0], array_slice($meals, 0, $limit)),
+            'more' => count($meals) > $limit,
         ];
     }
 

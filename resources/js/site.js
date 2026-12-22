@@ -272,6 +272,11 @@ Alpine.data('day', (sheet, askType, toWeight) => {
             counting = requestAnimationFrame(tick);
         },
 
+        add(type) {
+            this.askType = type;
+            document.getElementById('add-sheet').showModal();
+        },
+
         now(id) {
             const line = this.line(id);
             return line?.steps.find((step) => step.amount === line.amount) ?? { short: '', label: '' };
@@ -310,9 +315,13 @@ Alpine.data('day', (sheet, askType, toWeight) => {
             event.preventDefault();
             if (this.busy) return;
             this.busy = true;
+            // The pressed button may say what and where (the add sheet's rows).
+            const pressed = event.submitter;
             const body = new FormData(form);
+            if (pressed?.name) body.set(pressed.name, pressed.value);
+            const url = pressed?.hasAttribute('formaction') ? pressed.formAction : form.action;
             await this.flush();
-            const answer = await fetch(form.action, { method: 'POST', body }).catch(() => null);
+            const answer = await fetch(url, { method: 'POST', body }).catch(() => null);
             const page = answer?.ok ? new DOMParser().parseFromString(await answer.text(), 'text/html') : null;
             const fresh = page?.getElementById('day-body');
             if (!fresh) {
@@ -328,8 +337,38 @@ Alpine.data('day', (sheet, askType, toWeight) => {
             if (toasts) document.getElementById('main').prepend(toasts);
             this.part = null;
             this.busy = false;
+            if (form.id === 'add-form') this.open = body.get('meal_type');
             // The pressed button is gone: keep the keyboard on its plate.
             if (this.open) this.$nextTick(() => document.getElementById(`plate-${this.open}`)?.focus({ preventScroll: true }));
+        },
+    };
+});
+
+/* The search of the day's add sheet: rows from the server as it is typed; a late answer is dropped. */
+const FIND_AFTER_MS = 250;
+
+Alpine.data('finder', (url) => {
+    let timer = 0;
+
+    return {
+        text: '',
+        found: '',
+        waiting: false,
+
+        find() {
+            clearTimeout(timer);
+            const text = this.text.trim();
+            this.waiting = text !== '';
+            if (text) timer = setTimeout(() => this.ask(text), FIND_AFTER_MS);
+            else this.found = '';
+        },
+        async ask(text) {
+            const answer = await fetch(`${url}?q=${encodeURIComponent(text)}`).catch(() => null);
+            if (answer?.redirected) return location.reload(); // signed out meanwhile
+            const html = answer?.ok ? await answer.text() : '<p class="ns-add__none">ما قدرنا ندوّر هلّق. جرّب مرة تانية.</p>';
+            if (text !== this.text.trim()) return;
+            this.found = html;
+            this.waiting = false;
         },
     };
 });
