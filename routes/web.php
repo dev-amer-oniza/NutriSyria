@@ -116,6 +116,7 @@ Route::name('site.')->group(function () {
         Route::get('/account/daily', [DailyController::class, 'show'])->name('daily');
         Route::post('/meals/{meal}/eaten', [DailyController::class, 'store'])->whereNumber('meal')
             ->middleware('throttle:daily')->name('daily.store');
+        Route::get('/account/daily/search', [DailyController::class, 'search'])->middleware('throttle:120,1')->name('daily.search');
         Route::get('/account/daily/{day}/add', [DailyController::class, 'add'])->where('day', '\d{4}-\d{2}-\d{2}')->name('daily.add');
         Route::middleware('throttle:daily')->whereNumber('entry')->group(function () {
             Route::patch('/account/daily/{entry}', [DailyController::class, 'update'])->name('daily.update');

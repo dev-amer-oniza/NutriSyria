@@ -6,7 +6,7 @@
     The day (DailyView), as designed in docs/design/yawmi.html: the week on top, the dial of what is
     left, the four plates of "شو أكلت؟", and the weight. The page's script (Alpine `day`) changes an
     amount at once, and sends the forms marked data-swap without a reload: #day-body is replaced
-    by the page that comes back. "أكلت شي مو موجود" opens the request sheet (Alpine `sheet`); it opens
+    by the page that comes back. "أضف أكلة" opens the add sheet; "أكلت شي مو موجود" in it opens the request sheet (Alpine `sheet`); it opens
     by itself after a form error, or with ?sheet=request&name=…
 --}}
 @php
@@ -77,6 +77,10 @@
                 @include('site.components.daily.plates')
                 @include('site.components.daily.weight')
             </div>
+
+            @if ($day->open)
+                @include('site.components.daily.add-sheet')
+            @endif
         </div>
 
         @if ($day->open)

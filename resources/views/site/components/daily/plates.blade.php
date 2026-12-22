@@ -1,7 +1,8 @@
 {{--
     "شو أكلت؟": a plate for each meal of the day. Nothing opens under them until a plate is pressed;
     pressing it again closes it. Then the meal's lines (picture, calories, source, P C F, remove,
-    − / +), a way to add one, and what the person usually eats at it.
+    − / +), a way to add one (the add sheet; without the script, the
+    restaurants' page), and what the person usually eats at it.
     Params $day (DayLog), $plates and $usual (DailyView).
 --}}
 @php
@@ -94,7 +95,7 @@
                 @endforeach
 
                 @if ($day->open)
-                    <a class="ns-food ns-food--add" href="{{ route('site.daily.add', ['day' => $date, 'meal' => $t->value]) }}">@include('site.partials.icon', ['name' => 'plus'])أضف أكلة</a>
+                    <a class="ns-food ns-food--add" href="{{ route('site.daily.add', ['day' => $date, 'meal' => $t->value]) }}" @click.prevent="add('{{ $t->value }}')">@include('site.partials.icon', ['name' => 'plus'])أضف أكلة</a>
                 @endif
             </div>
 
@@ -125,7 +126,6 @@
                         @endforeach
                     </div>
                 @endif
-                <button class="ns-plates__ask" type="button" @click="askType = '{{ $t->value }}'; sheet = 'request'">أكلت شي مو موجود؟</button>
             @elseif (! $plates[$t->value])
                 <p class="ns-plates__hint">ما سجّلت شي. فيك تضيف أكل لآخر {{ config('site.daily.log_back_days') }} أيام بس.</p>
             @endif

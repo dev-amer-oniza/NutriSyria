@@ -538,6 +538,39 @@ class DailyLogTest extends TestCase
         $this->assertSame([], $offered('breakfast'));
     }
 
+    public function test_the_sheet_offers_what_was_eaten_last_with_its_amount(): void
+    {
+        $user = $this->person();
+        [$first, $second] = [$this->approvedMeal('مجدرة'), $this->approvedMeal('فول')];
+        // Before anything is logged: the newest meals of the restaurants.
+        $this->actingAs($user)->get(route('site.daily'))->assertSee('من المطاعم والبراندات')->assertDontSee('أكلاتك الأخيرة');
+
+        foreach ([[$first, 1], [$second, 2], [$first, 0.5]] as [$meal, $amount]) {
+            $this->post(route('site.daily.store', $meal), ['amount' => $amount, 'meal_type' => 'lunch']);
+        }
+        $page = $this->get(route('site.daily'))->assertSee('أكلاتك الأخيرة')->assertSee(route('site.daily.store', $first), false);
+        $this->assertSame([['مجدرة', 0.5], ['فول', 2.0]], array_map(fn ($r) => [$r['meal']->name, $r['amount']], $page->viewData('recent')));
+
+        // A day that is closed has no sheet.
+        $this->get(route('site.daily', ['date' => '2026-11-01']))->assertDontSee('add-sheet');
+    }
+
+    public function test_the_sheet_finds_meals_by_name_or_restaurant_but_not_the_kitchens(): void
+    {
+        $meal = $this->approvedMeal('مجدرة أصلية');
+        $this->approvedMeal('مجدرة المطبخ')->update(['brand_id' => Brand::platform()->id]);
+        app(PublicCatalogCache::class)->flush();
+        $this->get(route('site.daily.search', ['q' => 'مجدرة']))->assertRedirect(route('site.login'));
+
+        $this->actingAs($this->person());
+        foreach (['مجدره', 'بيت المجدرة'] as $text) {
+            $this->get(route('site.daily.search', ['q' => $text]))->assertOk()
+                ->assertSee('مجدرة أصلية')->assertSee(route('site.daily.store', $meal), false)
+                ->assertSee('415')->assertDontSee('مجدرة المطبخ');
+        }
+        $this->get(route('site.daily.search', ['q' => '<b>x']))->assertOk()->assertSee('ما لقينا «&lt;b&gt;x»', false);
+    }
+
     public function test_logging_can_be_undone_too(): void
     {
         $user = $this->person();

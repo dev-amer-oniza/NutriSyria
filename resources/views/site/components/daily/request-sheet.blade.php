@@ -23,7 +23,7 @@
 
             <div class="ns-field">
                 <label class="ns-field__label" for="food_name">اسم الأكلة</label>
-                <input class="ns-input" id="food_name" name="food_name" maxlength="{{ \App\Http\Requests\Daily\FoodRequestForm::NAME_MAX }}"
+                <input class="ns-input" id="food_name" name="food_name" x-ref="askName" maxlength="{{ \App\Http\Requests\Daily\FoodRequestForm::NAME_MAX }}"
                        value="{{ old('food_name', request('name')) }}" placeholder="مثلاً: شاورما دجاج" required>
                 @error('food_name')<p class="ns-field__error">{{ $message }}</p>@enderror
             </div>

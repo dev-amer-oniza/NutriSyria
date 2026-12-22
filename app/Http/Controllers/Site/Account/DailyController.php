@@ -66,6 +66,14 @@ class DailyController extends Controller
             ->with('undo', ['url' => route('site.daily.destroy', $entry->id, absolute: false), 'method' => 'DELETE']);
     }
 
+    /** The rows of "دوّر عند المطاعم" in the add sheet, as it is typed. */
+    public function search(Request $request, DailyView $view): View
+    {
+        $text = trim(mb_substr((string) $request->string('q'), 0, 60));
+
+        return view('site.components.daily.found', [...$view->search($text), 'text' => $text]);
+    }
+
     /** From a day's plate to the places to eat from; the meal's sheet then opens on that day and meal (LogDay). */
     public function add(Request $request, string $day, LogDay $logDay): RedirectResponse
     {
