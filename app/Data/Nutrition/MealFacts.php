@@ -83,6 +83,19 @@ final readonly class MealFacts
             servingUnit: $this->servingUnit, brandSlug: $this->brandSlug);
     }
 
+    /** What $amount servings of it hold (½, 2…), to judge the amount a person picks. */
+    public function times(float $amount): self
+    {
+        return new self(...[
+            ...get_object_vars($this),
+            'servingGrams' => $this->servingGrams === null ? null : $this->servingGrams * $amount,
+            'nutrients' => array_map(fn (float $v) => $v * $amount, $this->nutrients),
+            // Of one serving only.
+            'contributions' => [],
+            'lines' => [],
+        ]);
+    }
+
     /** @return list<array{label: string, amount: ?float, pct: ?int}> */
     public function sourcesOf(string $nutrient): array
     {

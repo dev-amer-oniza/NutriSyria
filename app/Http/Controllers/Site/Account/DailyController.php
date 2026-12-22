@@ -16,6 +16,7 @@ use App\Services\Daily\FoodRequests;
 use App\Services\Daily\LogDay;
 use App\Services\Daily\Weighing;
 use App\Services\Site\MealCatalog;
+use App\Support\Site\SyrianDate;
 use Carbon\CarbonInterface;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -55,7 +56,11 @@ class DailyController extends Controller
         $logDay->forget();
 
         return $this->toDay($request->day())
-            ->with('status', "سجّلنا {$facts->name} ({$entry->meal_type->label()}).")
+            ->with('status', "سجّلنا {$facts->name} (".implode('، ', array_filter([
+                $entry->meal_type->label(),
+                // Logged from elsewhere (the food section), so say a past day.
+                $request->day()->isSameDay(DailyLog::now()) ? null : SyrianDate::near($request->day(), DailyLog::now()),
+            ])).').')
             ->with('undo', ['url' => route('site.daily.destroy', $entry->id, absolute: false), 'method' => 'DELETE']);
     }
 
@@ -72,7 +77,7 @@ class DailyController extends Controller
     {
         $logDay->keep(LogDay::parse($day) ?? abort(404), MealType::tryFrom((string) $request->query('meal')));
 
-        return redirect()->route('site.brands');
+        return redirect()->route('site.food');
     }
 
     public function update(AmountRequest $request, int $entry, DailyLog $log): RedirectResponse|Response

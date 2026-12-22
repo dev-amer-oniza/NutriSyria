@@ -201,9 +201,9 @@ class ProgressTest extends TestCase
     public function test_the_sections_stand_under_the_sites_header_without_its_footer(): void
     {
         $this->actingAs($this->person());
-        foreach (['site.daily', 'site.progress'] as $route) {
+        foreach (['site.daily', 'site.progress', 'site.food'] as $route) {
             $this->get(route($route))->assertOk()
-                ->assertSeeInOrder(['ns-header', 'العودة إلى الرئيسية', 'ns-track__nav', 'اليوم', 'تقدّمي', 'سجّل'], false)
+                ->assertSeeInOrder(['ns-header', 'العودة إلى الرئيسية', 'ns-track__nav', 'اليوم', 'تقدّمي', 'المطاعم', 'سجّل'], false)
                 ->assertDontSee('ns-foot__base', false);
         }
         $this->get(route('home'))->assertSee('ns-foot__base', false)->assertDontSee('ns-track__nav', false);

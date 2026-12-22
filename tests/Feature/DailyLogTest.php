@@ -207,7 +207,7 @@ class DailyLogTest extends TestCase
         $meal = $this->approvedMeal('مجدرة');
         $this->actingAs($user)->get(route('site.daily', ['date' => '2026-11-24']))->assertSee(route('site.daily.add', ['day' => '2026-11-24', 'meal' => 'dinner']), false);
 
-        $this->get(route('site.daily.add', '2026-11-24'))->assertRedirect(route('site.brands'));
+        $this->get(route('site.daily.add', '2026-11-24'))->assertRedirect(route('site.food'));
         $page = $this->get(route('site.meals.show', $meal))->assertSee('رح تتسجّل على');
         // Which meal it was yesterday is not guessed from this hour.
         $page->assertSee("day: '2026-11-24', type: ''", false);
@@ -494,7 +494,7 @@ class DailyLogTest extends TestCase
             ->assertSee(route('site.daily.add', ['day' => '2026-11-25', 'meal' => 'snack']), false);
         $this->assertSame([0, 2, 0, 1], array_map('count', array_values($page->viewData('plates'))));
 
-        $this->get(route('site.daily.add', ['day' => '2026-11-25', 'meal' => 'snack']))->assertRedirect(route('site.brands'));
+        $this->get(route('site.daily.add', ['day' => '2026-11-25', 'meal' => 'snack']))->assertRedirect(route('site.food'));
         $this->get(route('site.meals.show', $meal))->assertSee("day: '2026-11-25', type: 'snack'", false);
     }
 
