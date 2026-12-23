@@ -16,7 +16,7 @@ class NutritionistDirectory
     {
         return NutritionistProfile::query()
             ->listed()
-            ->with('user')
+            ->with(['user.roles.permissions', 'user.permissions'])
             ->when($specialty, fn ($q) => $q->whereJsonContains('specialties', $specialty->value))
             ->when($city, fn ($q) => $q->where('city', $city->value))
             ->orderBy('display_name')

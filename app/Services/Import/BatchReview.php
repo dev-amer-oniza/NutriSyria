@@ -96,7 +96,7 @@ final class BatchReview
         $total = ['approved' => 0, 'flagged' => 0];
         $batch->foodSourceRecords()
             ->where('status', FoodSourceStatus::PendingReview)
-            ->with(['food', 'nutrientValues.nutrient'])
+            ->with(['food', 'nutrientValues.nutrient', 'importBatch'])
             ->chunkById(200, function (Collection $chunk) use ($by, &$total) {
                 $result = $this->approveClean($chunk, $by);
                 $total['approved'] += $result['approved'];
@@ -136,7 +136,7 @@ final class BatchReview
     {
         $records = $batch->foodSourceRecords()
             ->where('status', FoodSourceStatus::PendingReview)
-            ->with('nutrientValues.nutrient')
+            ->with(['nutrientValues.nutrient', 'importBatch'])
             ->get();
         $this->remember($records);
 
@@ -160,15 +160,7 @@ final class BatchReview
             ->orderBy('id')
             ->pluck('id');
 
-        $out = [];
-        foreach ($candidates as $id) {
-            $units = $this->grams->ambiguousUnits((int) $id);
-            if ($units) {
-                $out[(int) $id] = $units;
-            }
-        }
-
-        return $out;
+        return $this->grams->ambiguousUnits($candidates->map(fn ($id) => (int) $id)->all());
     }
 
     public function makeDefaultPortion(FoodSourceRecord $record, int $unitId, int $portionId): bool

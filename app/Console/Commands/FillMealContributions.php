@@ -8,7 +8,6 @@ use App\Models\ProductRecipe;
 use App\Services\Nutrition\RecipeAnalysisService;
 use App\Services\Site\PublicCatalogCache;
 use Illuminate\Console\Command;
-use Illuminate\Database\Eloquent\Model;
 use Throwable;
 
 /**
@@ -31,9 +30,9 @@ class FillMealContributions extends Command
         NutritionApprovalStatus::withApprovalData(Product::query())
             ->with('recipeIngredients')
             ->lazyById(50)
-            ->each(function (Model $product) use ($analysis, &$filled, &$failed) {
-                $recipe = $product instanceof Product ? $product->recipe : null;
-                if (! $product instanceof Product || ! $recipe instanceof ProductRecipe
+            ->each(function (Product $product) use ($analysis, &$filled, &$failed) {
+                $recipe = $product->recipe;
+                if (! $recipe instanceof ProductRecipe
                     || NutritionApprovalStatus::of($product) !== NutritionApprovalStatus::Approved
                     || ($recipe->contributions !== null && ! $this->option('all'))) {
                     return;

@@ -100,6 +100,7 @@ class FoodSourceRecordForm
                                         Select::make('nutrient_id')
                                             ->label('المغذي')
                                             ->relationship('nutrient', 'name_ar')
+                                            ->getOptionLabelUsing(fn ($value) => self::nutrient($value)?->name_ar)
                                             ->arabicSearch()
                                             ->required()
                                             ->searchable()
@@ -112,7 +113,7 @@ class FoodSourceRecordForm
                                             ->label('القيمة')
                                             ->numeric()
                                             ->minValue(0)
-                                            ->suffix(fn (Get $get) => Nutrient::find($get('nutrient_id'))?->unit)
+                                            ->suffix(fn (Get $get) => self::nutrient($get('nutrient_id'))?->unit)
                                             ->columnSpan(1),
                                     ]),
                                 Section::make('تفاصيل إضافية')
@@ -136,7 +137,7 @@ class FoodSourceRecordForm
                                             ->native(false),
                                     ]),
                             ])
-                            ->itemLabel(fn (array $state) => Nutrient::find($state['nutrient_id'] ?? null)?->name_ar)
+                            ->itemLabel(fn (array $state) => self::nutrient($state['nutrient_id'] ?? null)?->name_ar)
                             ->addActionLabel('إضافة مغذٍّ لم يكن ضمن القائمة')
                             ->default(fn () => Nutrient::query()
                                 ->where('is_active', true)
@@ -159,5 +160,16 @@ class FoodSourceRecordForm
                             ->columnSpanFull(),
                     ]),
             ]);
+    }
+
+    /** A row's nutrient, from one list read once per request: the record has a row for each of them. */
+    private static function nutrient(mixed $id): ?Nutrient
+    {
+        $memo = request()->attributes;
+        if (! $memo->has('source_record_nutrients')) {
+            $memo->set('source_record_nutrients', Nutrient::query()->get(['id', 'name_ar', 'unit'])->keyBy('id'));
+        }
+
+        return $memo->get('source_record_nutrients')->get((int) $id);
     }
 }

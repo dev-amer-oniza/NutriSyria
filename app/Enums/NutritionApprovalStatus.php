@@ -23,6 +23,10 @@ enum NutritionApprovalStatus: string implements HasColor, HasIcon, HasLabel
     case Changed = 'changed';
     case Approved = 'approved';
 
+    /**
+     * @param  Builder<Product>  $query
+     * @return Builder<Product>
+     */
     public static function withApprovalData(Builder $query): Builder
     {
         return $query

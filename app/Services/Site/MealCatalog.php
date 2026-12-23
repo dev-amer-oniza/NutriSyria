@@ -13,7 +13,8 @@ use App\Models\ProductRecipeIngredient;
 use App\Services\Import\ArabicNormalizer;
 use App\Services\Nutrition\Contributions;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Collection;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -113,10 +114,43 @@ class MealCatalog
     /** @return list<MealFacts> every public meal, built once per catalog version */
     private function all(): array
     {
-        return $this->cache->remember('meals', fn () => $this->approved()
-            ->map(fn (Product $product) => $this->facts($product))
-            ->values()
-            ->all());
+        return $this->cache->remember('meals', function () {
+            $products = $this->approved();
+            $values = $this->values($products->modelKeys());
+
+            return $products
+                ->map(fn (Product $product) => $this->facts($product, $values[$product->id] ?? []))
+                ->values()
+                ->all();
+        });
+    }
+
+    /**
+     * The official values of the listed products, read as plain rows: 28 a meal, they are by
+     * far the most numerous thing here, and models of them took most of the rebuild's time.
+     *
+     * @param  list<int>  $productIds
+     * @return array<int, array<string, array{amount: float, laboratory: bool}>> by product id, then nutrient code
+     */
+    private function values(array $productIds): array
+    {
+        $values = [];
+        foreach (array_chunk($productIds, 500) as $ids) {
+            $rows = DB::table('food_nutrient_values as v')
+                ->join('nutrients as n', 'n.id', '=', 'v.nutrient_id')
+                ->whereIn('v.product_id', $ids)
+                ->whereIn('n.code', self::NUTRIENTS)
+                ->orderBy('v.id')
+                ->get(['v.product_id', 'n.code', 'v.amount_per_100g', 'v.method']);
+            foreach ($rows as $row) {
+                $values[(int) $row->product_id][$row->code] = [
+                    'amount' => (float) $row->amount_per_100g,
+                    'laboratory' => $row->method === NutrientValueMethod::Laboratory->value,
+                ];
+            }
+        }
+
+        return $values;
     }
 
     /** @return Collection<int, Product> */
@@ -125,8 +159,6 @@ class MealCatalog
         return NutritionApprovalStatus::withApprovalData($this->publicProducts())
             ->with([
                 'brand:id,name,kind,is_platform',
-                'nutrientValues' => fn ($q) => $q->with('nutrient:id,code')
-                    ->whereHas('nutrient', fn ($n) => $n->whereIn('code', self::NUTRIENTS)),
                 'recipeIngredients.ingredientRecord.food:id,name_ar,allergens,allergens_checked',
                 'recipeIngredients.preparation.ingredients.ingredientRecord.food:id,name_ar,allergens,allergens_checked',
             ])
@@ -140,6 +172,7 @@ class MealCatalog
             ->sortByDesc(fn (Product $product) => $product->recipe?->nutrition_approved_at);
     }
 
+    /** @return Builder<Product> */
     private function publicProducts(): Builder
     {
         return Product::query()
@@ -147,8 +180,10 @@ class MealCatalog
             ->whereHas('brand', fn (Builder $q) => $q->where('is_active', true));
     }
 
-    private function facts(Product $product): MealFacts
+    /** @param  array<string, array{amount: float, laboratory: bool}>  $values */
+    private function facts(Product $product, array $values): MealFacts
     {
+        $verification = $this->verification($product, $values);
         $serving = $this->servingGrams($product);
         $factor = ($serving ?? 100) / 100;
         // A preparation's foods count for its allergens; the site names the preparation itself
@@ -180,10 +215,8 @@ class MealCatalog
             brand: $product->brand->name,
             description: $product->description,
             servingGrams: $serving,
-            nutrients: $product->nutrientValues
-                ->mapWithKeys(fn ($value) => [$value->nutrient->code => (float) $value->amount_per_100g * $factor])
-                ->all(),
-            verification: $this->verification($product),
+            nutrients: array_map(fn (array $value) => $value['amount'] * $factor, $values),
+            verification: $verification,
             image: $product->img ? Storage::disk('public')->url($product->img) : null,
             allergens: $foods->flatMap(fn ($food) => $food->allergens ?? [])->unique()->values()->all(),
             allergensChecked: $foods->isNotEmpty() && $foods->every(fn ($food) => $food->allergens_checked),
@@ -192,8 +225,8 @@ class MealCatalog
             categoryId: $product->category_id,
             platform: (bool) $product->brand->is_platform,
             withBread: (bool) $product->eaten_with_bread,
-            contributions: $this->contributions($product, $serving),
-            lines: $this->lines($product, $serving),
+            contributions: $this->contributions($product, $serving, $verification),
+            lines: $this->lines($product, $serving, $verification),
             brandKind: $this->kindOf($product),
             servingUnit: $product->recipe instanceof ProductRecipe ? $product->recipe->serving_unit : ServingUnit::Plate,
             brandSlug: $product->brand instanceof Brand ? $product->brand->slug : null,
@@ -213,10 +246,10 @@ class MealCatalog
      * kept at approval, times portion / cooked weight. None for laboratory values, which the
      * recipe does not explain, and ranks only for a restaurant.
      */
-    private function contributions(Product $product, ?float $serving): array
+    private function contributions(Product $product, ?float $serving, string $verification): array
     {
         $recipe = $product->recipe;
-        if (! $recipe instanceof ProductRecipe || ! $recipe->contributions || $this->verification($product) === 'verified') {
+        if (! $recipe instanceof ProductRecipe || ! $recipe->contributions || $verification === 'verified') {
             return [];
         }
         $weight = (float) $recipe->weight_after_cooking_g;
@@ -229,10 +262,10 @@ class MealCatalog
     }
 
     /** What each ingredient brings to the portion, to try a suggestion (step 6); a restaurant's on-top lines only. */
-    private function lines(Product $product, ?float $serving): array
+    private function lines(Product $product, ?float $serving, string $verification): array
     {
         $recipe = $product->recipe;
-        if (! $recipe instanceof ProductRecipe || ! $recipe->contributions || $this->verification($product) === 'verified') {
+        if (! $recipe instanceof ProductRecipe || ! $recipe->contributions || $verification === 'verified') {
             return [];
         }
         $weight = (float) $recipe->weight_after_cooking_g;
@@ -254,9 +287,9 @@ class MealCatalog
      * verified = the dish itself has laboratory values; estimated = an ingredient
      * stands in for a food we lack (a proxy); otherwise calculated.
      */
-    private function verification(Product $product): string
+    private function verification(Product $product, array $values): string
     {
-        if ($product->nutrientValues->contains(fn ($value) => $value->method === NutrientValueMethod::Laboratory)) {
+        if (in_array(true, array_column($values, 'laboratory'), true)) {
             return 'verified';
         }
 

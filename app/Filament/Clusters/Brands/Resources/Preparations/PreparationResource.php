@@ -125,7 +125,7 @@ class PreparationResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query) => $query->with('brand:id,name')->withCount(['ingredients', 'productLines']))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with('brand:id,name,is_platform')->withCount(['ingredients', 'productLines']))
             ->defaultSort('name')
             ->description('بتختارها بوصفة أي منتج متل أي مكوّن، وبتنكتب بالغرام.')
             ->columns([

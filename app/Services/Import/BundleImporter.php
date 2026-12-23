@@ -323,6 +323,9 @@ final class BundleImporter
             'updated_at' => now(),
         ]);
 
+        // A re-import can send an approved record back to review: the site's counts follow it.
+        app(PublicCatalogCache::class)->flush();
+
         return $stats;
     }
 

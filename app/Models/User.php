@@ -111,6 +111,16 @@ class User extends Authenticatable implements FilamentUser
         return $this->hasOne(UserProfile::class);
     }
 
+    /**
+     * Templates chosen in place of the calculated one (App\Services\Nutrition\Criteria\PersonalCriteria).
+     *
+     * @return HasMany<UserDietTemplate, $this>
+     */
+    public function dietTemplates(): HasMany
+    {
+        return $this->hasMany(UserDietTemplate::class);
+    }
+
     /** A nutritionist's public profile on the site. */
     public function nutritionistProfile(): HasOne
     {

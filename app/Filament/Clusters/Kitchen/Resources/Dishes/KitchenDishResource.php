@@ -108,7 +108,7 @@ class KitchenDishResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query) => NutritionApprovalStatus::withApprovalData($query)->with('category'))
+            ->modifyQueryUsing(fn (Builder $query) => NutritionApprovalStatus::withApprovalData($query)->with(['category', 'brand']))
             ->defaultSort('name')
             ->columns([
                 ImageColumn::make('img')->disk('public')->label('')->circular()->defaultImageUrl(Placeholders::image('product')),

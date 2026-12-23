@@ -3,7 +3,6 @@
 namespace App\Policies;
 
 use App\Auth\Access;
-use App\Models\Brand;
 use App\Models\Preparation;
 use App\Models\User;
 use App\Policies\Concerns\DeniesByDefault;
@@ -57,6 +56,6 @@ class PreparationPolicy
 
     private static function platform(Preparation $preparation): bool
     {
-        return (bool) Brand::query()->whereKey($preparation->brand_id)->value('is_platform');
+        return (bool) $preparation->loadMissing('brand')->brand?->is_platform;
     }
 }

@@ -48,7 +48,7 @@ class ClientResource extends Resource
         /** @var User $me */
         $me = auth()->user();
 
-        return app(ClientWorkspace::class)->clients($me)->with(['user.profile']);
+        return app(ClientWorkspace::class)->clients($me)->with(['user.profile', 'user.dietTemplates']);
     }
 
     public static function table(Table $table): Table
@@ -62,7 +62,7 @@ class ClientResource extends Resource
                     ->description(fn (ConsultationRequest $record) => $record->clientSummary()),
                 TextColumn::make('template')
                     ->label('القالب')
-                    ->state(fn (ConsultationRequest $record) => app(PersonalCriteria::class)->for($record->user)?->template['label'])
+                    ->state(fn (ConsultationRequest $record) => app(PersonalCriteria::class)->templateLabel($record->user))
                     ->placeholder('—'),
                 TextColumn::make('reason')
                     ->label('سبب الاستشارة')
