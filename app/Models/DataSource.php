@@ -4,11 +4,14 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 /**
  * One trusted dataset (USDA SR Legacy, a Syrian lab, internal recipes...). Provenance and
  * trust ranking (priority) live here, not on each record, so re-ranking a source is one
  * row update instead of thousands (see decisions-and-principles.md).
+ *
+ * @property Carbon|null $published_at
  */
 class DataSource extends Model
 {

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\BrandQrController;
+use App\Http\Controllers\FoodExportController;
 use App\Http\Controllers\Site\Account\ConsultationController;
 use App\Http\Controllers\Site\Account\CriteriaController;
 use App\Http\Controllers\Site\Account\DailyController;
@@ -186,6 +187,9 @@ Route::middleware(['web', 'auth'])->whereNumber('brand')->group(function () {
     Route::get('/admin-files/brands/{brand}/qr.svg', [BrandQrController::class, 'download'])->name('brands.qr.svg');
     Route::get('/admin-files/brands/{brand}/qr-card', [BrandQrController::class, 'card'])->name('brands.qr.card');
 });
+
+// Every food with its source, form, portions and nutrients, as an Excel file (FoodPolicy::export; 404 otherwise).
+Route::get('/admin-files/foods.xlsx', FoodExportController::class)->middleware(['web', 'auth'])->name('foods.export');
 
 Route::get('/admin/import-templates/{type}', function (string $type) {
     $templates = [

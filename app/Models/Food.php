@@ -11,6 +11,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * A food CONCEPT ("chickpeas", "tabbouleh"). Its numbers live in foodSourceRecords, one per
  * source and form.
+ *
+ * @property list<string>|null $allergens
  */
 class Food extends Model
 {
@@ -23,6 +25,7 @@ class Food extends Model
         return ['is_active' => 'boolean', 'allergens' => 'array', 'allergens_checked' => 'boolean'];
     }
 
+    /** @return BelongsTo<FoodCategory, $this> */
     public function category(): BelongsTo
     {
         return $this->belongsTo(FoodCategory::class, 'food_category_id');

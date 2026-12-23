@@ -7,7 +7,12 @@ use App\Enums\PortionBasis;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** "1 cup of chickpeas = 164 g" — what converts a household measure into grams. */
+/**
+ * "1 cup of chickpeas = 164 g" — what converts a household measure into grams.
+ *
+ * @property PortionBasis|null $basis
+ * @property ConfidenceLevel|null $confidence_level
+ */
 class FoodPortion extends Model
 {
     protected $fillable = [
@@ -44,16 +49,19 @@ class FoodPortion extends Model
         ];
     }
 
+    /** @return BelongsTo<Food, $this> */
     public function food(): BelongsTo
     {
         return $this->belongsTo(Food::class);
     }
 
+    /** @return BelongsTo<MeasureUnit, $this> */
     public function measureUnit(): BelongsTo
     {
         return $this->belongsTo(MeasureUnit::class);
     }
 
+    /** @return BelongsTo<FoodSourceRecord, $this> */
     public function sourceRecord(): BelongsTo
     {
         return $this->belongsTo(FoodSourceRecord::class, 'food_source_record_id');
@@ -65,6 +73,7 @@ class FoodPortion extends Model
         return $this->sourceRecord();
     }
 
+    /** @return BelongsTo<FoodForm, $this> */
     public function foodForm(): BelongsTo
     {
         return $this->belongsTo(FoodForm::class);
