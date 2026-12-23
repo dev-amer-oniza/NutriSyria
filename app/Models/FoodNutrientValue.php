@@ -8,6 +8,13 @@ use App\Enums\ValueQualifier;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * One nutrient per 100 g of a source record, or of a product (its approved values).
+ *
+ * @property ValueQualifier|null $value_qualifier
+ * @property NutrientValueMethod|null $method
+ * @property ConfidenceLevel|null $confidence_level
+ */
 class FoodNutrientValue extends Model
 {
     protected $fillable = [

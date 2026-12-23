@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 /**
  * One source's description of one food in one form (e.g. "USDA item 173757 = chickpeas,
@@ -15,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * The unique (data_source_id, external_ref) pair is the crosswalk a re-import matches against.
  *
  * @property FoodSourceStatus $status
+ * @property Carbon|null $reviewed_at
  */
 class FoodSourceRecord extends Model
 {
@@ -85,7 +87,11 @@ class FoodSourceRecord extends Model
         $query->where('status', FoodSourceStatus::PendingReview);
     }
 
-    /** Who approved or rejected this record (set by RecordReview). */
+    /**
+     * Who approved or rejected this record (set by RecordReview).
+     *
+     * @return BelongsTo<User, $this>
+     */
     public function reviewedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reviewed_by');
