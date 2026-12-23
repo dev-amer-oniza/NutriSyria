@@ -27,20 +27,9 @@ class PersonalCriteria
     /** The sheet for a person; null while the profile is incomplete or under the minimum age. */
     public function for(User $user): ?CriteriaSheet
     {
-        $profile = $user->profile;
-
-        if (! $profile?->canCalculate()) {
+        $sheet = $this->calculated($user);
+        if (! $sheet) {
             return null;
-        }
-
-        $profileArray = $this->asArray($profile);
-        if ($chosen = $this->chosenTemplate($user)) {
-            $profileArray += ['template' => $chosen->template, 'template_source' => $chosen->source];
-        }
-
-        $sheet = (new CriteriaCalculator(config('nutrition_criteria')))->calculate($profileArray);
-        if ($chosen?->note) {
-            $sheet = $sheet->withTemplateNote($chosen->note);
         }
         $overrides = UserCriterion::where('user_id', $user->getKey())->get()->groupBy('criterion');
 
@@ -63,6 +52,33 @@ class PersonalCriteria
         $meal = $this->planMeal($user, $sheet);
 
         return $meal ? $sheet->withMeal($meal) : $sheet;
+    }
+
+    /**
+     * The name of a person's template alone, for a list of people: no query a person when
+     * their profile and dietTemplates are loaded.
+     */
+    public function templateLabel(User $user): ?string
+    {
+        return $this->calculated($user)?->template['label'];
+    }
+
+    /** The calculation with the nutritionist's template, before the values they set. */
+    private function calculated(User $user): ?CriteriaSheet
+    {
+        $profile = $user->profile;
+        if (! $profile?->canCalculate()) {
+            return null;
+        }
+
+        $profileArray = $this->asArray($profile);
+        if ($chosen = $this->chosenTemplate($user)) {
+            $profileArray += ['template' => $chosen->template, 'template_source' => $chosen->source];
+        }
+
+        $sheet = (new CriteriaCalculator(config('nutrition_criteria')))->calculate($profileArray);
+
+        return $chosen?->note ? $sheet->withTemplateNote($chosen->note) : $sheet;
     }
 
     /**
@@ -169,7 +185,9 @@ class PersonalCriteria
 
     private function chosenTemplate(User $user): ?UserDietTemplate
     {
-        return UserDietTemplate::where('user_id', $user->getKey())->where('source', CriterionSource::Nutritionist)->first();
+        return $user->relationLoaded('dietTemplates')
+            ? $user->dietTemplates->firstWhere('source', CriterionSource::Nutritionist)
+            : $user->dietTemplates()->where('source', CriterionSource::Nutritionist)->first();
     }
 
     private function storeTemplate(User $user, CriterionSource $source, string $template, ?string $note, ?User $by): void

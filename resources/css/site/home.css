@@ -123,7 +123,7 @@
         .ns-hero__in { grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
         .ns-hero__copy { padding-top: 0; }
         /* Same photo on a phone: the wash runs from the top, behind the copy, and the card sits on the food. */
-        .ns-hero::before { background-position: 20% center; }
+        .ns-hero::before { background-image: var(--hero-photo-small); background-position: 20% center; }
         /* On a phone the text sits over the whole photo, so the photo goes dark under a pine veil and the
            words turn light: the table stays in sight and every line reads at full contrast (a light veil
            over a busy photo left the text hard to read). */

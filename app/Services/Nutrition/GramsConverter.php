@@ -18,6 +18,9 @@ use Illuminate\Support\Facades\DB;
  */
 final class GramsConverter
 {
+    /** @var array<int, MeasureUnit> */
+    private array $units = [];
+
     public function __construct(
         private readonly PortionResolver $resolver = new PortionResolver,
     ) {}
@@ -49,8 +52,12 @@ final class GramsConverter
             return [];
         }
 
-        $units = MeasureUnit::whereKey(array_unique(array_column($lines, 'unit_id')))->get()
-            ->mapWithKeys(fn (MeasureUnit $u) => [(int) $u->id => self::unitData($u)]);
+        $units = [];
+        foreach (array_unique(array_column($lines, 'unit_id')) as $unitId) {
+            if ($unit = $this->unit((int) $unitId)) {
+                $units[(int) $unitId] = self::unitData($unit);
+            }
+        }
 
         // Mass units need no record and no portion: only the other lines' records are loaded.
         $needRecords = array_filter($lines, fn (array $l) => isset($units[$l['unit_id']])
@@ -88,18 +95,34 @@ final class GramsConverter
      * default), each with the portions to choose from. A food that is used by cups and by pieces
      * may be ambiguous in one unit and not the other.
      *
-     * @return list<array{unit_id:int, unit_name_ar:string, message:string, choices:list<array{id:int, label:string, grams:float}>}>
+     * Many records at once, in a fixed number of queries: a batch page asks for hundreds.
+     *
+     * @param  list<int>  $foodSourceRecordIds
+     * @return array<int, list<array{unit_id:int, unit_name_ar:string, message:string, choices:list<array{id:int, label:string, grams:float}>}>> by record id, only those with such units
      */
-    public function ambiguousUnits(int $foodSourceRecordId): array
+    public function ambiguousUnits(array $foodSourceRecordIds): array
     {
-        $loaded = $this->loadRecord($foodSourceRecordId);
-        if ($loaded === null) {
-            return [];
+        $loaded = $this->loadRecords($foodSourceRecordIds);
+        $out = [];
+        foreach ($foodSourceRecordIds as $id) {
+            if (isset($loaded[$id]) && ($units = $this->ambiguousIn($loaded[$id]))) {
+                $out[$id] = $units;
+            }
         }
 
+        return $out;
+    }
+
+    /**
+     * @param  array{record: array, portions: list<array>}  $loaded
+     * @return list<array{unit_id:int, unit_name_ar:string, message:string, choices:list<array{id:int, label:string, grams:float}>}>
+     */
+    private function ambiguousIn(array $loaded): array
+    {
         $unitIds = array_values(array_unique(array_map(fn (array $p) => $p['measure_unit_id'], $loaded['portions'])));
         $out = [];
-        foreach (MeasureUnit::whereKey($unitIds)->orderBy('id')->get() as $unit) {
+        sort($unitIds);
+        foreach (array_filter(array_map($this->unit(...), $unitIds)) as $unit) {
             $unitData = self::unitData($unit);
             $conversion = $this->resolver->resolve($unitData, $loaded['record'], $loaded['portions'], 1.0);
             if ($conversion->status === GramsConversion::AMBIGUOUS_PORTION) {
@@ -142,7 +165,7 @@ final class GramsConverter
     /** @return array{unit: array, record: ?array, portions: list<array>}|null  null when the unit does not exist */
     private function load(int $foodSourceRecordId, int $measureUnitId): ?array
     {
-        $unit = MeasureUnit::find($measureUnitId);
+        $unit = $this->unit($measureUnitId);
         if (! $unit) {
             return null;
         }
@@ -154,6 +177,19 @@ final class GramsConverter
         }
 
         return ['unit' => $unitData] + ($this->loadRecord($foodSourceRecordId) ?? ['record' => null, 'portions' => []]);
+    }
+
+    /**
+     * One of the ~20 units, all read at once the first time: a recipe form asks for one on
+     * every row. The converter lives for one request (scoped, AppServiceProvider).
+     */
+    private function unit(int $id): ?MeasureUnit
+    {
+        if (! isset($this->units[$id])) {
+            $this->units = MeasureUnit::query()->get()->keyBy('id')->all();
+        }
+
+        return $this->units[$id] ?? null;
     }
 
     private static function unitData(MeasureUnit $unit): array

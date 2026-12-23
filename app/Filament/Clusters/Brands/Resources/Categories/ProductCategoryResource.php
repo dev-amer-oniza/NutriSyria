@@ -8,6 +8,7 @@ use App\Filament\Clusters\Brands\Resources\Brands\BrandResource;
 use App\Filament\Clusters\Brands\Resources\Categories\Pages\ManageProductCategories;
 use App\Models\Brand;
 use App\Models\ProductCategory;
+use App\Services\Site\PublicCatalogCache;
 use BackedEnum;
 use Closure;
 use Filament\Actions\DeleteAction;
@@ -103,9 +104,11 @@ class ProductCategoryResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query) => $query->with('brand:id,name')->withCount('products'))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with('brand:id,name,is_platform')->withCount('products'))
             ->defaultSort(fn (Builder $query) => $query->orderBy('brand_id')->orderBy('sort_order')->orderBy('name'))
             ->reorderable('sort_order')
+            // One update without model events: the site's menu order is renewed here.
+            ->afterReordering(fn () => app(PublicCatalogCache::class)->flush())
             ->description('أقسام منيو مطعمك. رتّبها بالسحب كما تريدها على صفحة المطعم في الموقع.')
             ->columns([
                 TextColumn::make('name')->label('التصنيف')->weight('bold'),

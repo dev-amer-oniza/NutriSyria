@@ -1,5 +1,11 @@
 {{-- Params: $suggestions (search chips). One message and one action, over a Syrian table (the owner's photo). --}}
-<section class="ns-hero" id="search" style="--hero-photo: url('{{ asset('images/site/hero-table.webp') }}')">
+{{-- Asked for before the stylesheet arrives: it is the first thing seen. A phone gets a lighter copy of the
+     photo, which it shows under the pine veil (home.css, same width). --}}
+@push('head')
+    <link rel="preload" as="image" href="{{ asset('images/site/hero-table-small.webp') }}" media="(max-width: 1080px)" fetchpriority="high">
+    <link rel="preload" as="image" href="{{ asset('images/site/hero-table.webp') }}" media="(min-width: 1080.02px)" fetchpriority="high">
+@endpush
+<section class="ns-hero" id="search" style="--hero-photo: url('{{ asset('images/site/hero-table.webp') }}'); --hero-photo-small: url('{{ asset('images/site/hero-table-small.webp') }}')">
     <div class="ns-wrap ns-hero__in">
         <div class="ns-hero__copy" x-data="{ q: '' }">
             <p class="ns-eyebrow">القيم الغذائية لوجبات المطاعم السورية</p>

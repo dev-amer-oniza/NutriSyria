@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Auth\Access;
 use App\Models\Brand;
+use App\Models\DataSource;
 use App\Models\Food;
 use App\Models\FoodNutrientValue;
 use App\Models\FoodSourceRecord;
@@ -14,7 +15,9 @@ use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\ProductRecipe;
 use App\Models\ProductRecipeIngredient;
+use App\Models\ProductReviewNote;
 use App\Models\Role;
+use App\Services\Nutrition\GramsConverter;
 use App\Services\Nutrition\ProductNotices;
 use App\Services\Site\PublicCatalogCache;
 use App\View\Composers\NotificationBellComposer;
@@ -32,7 +35,7 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        $this->app->scoped(GramsConverter::class);
     }
 
     /**
@@ -66,7 +69,9 @@ class AppServiceProvider extends ServiceProvider
     private function watchPublicCatalog(): void
     {
         $models = [Brand::class, Product::class, ProductRecipe::class, ProductRecipeIngredient::class,
-            FoodNutrientValue::class, Food::class, FoodSourceRecord::class, ProductCategory::class, Preparation::class, PreparationIngredient::class];
+            FoodNutrientValue::class, Food::class, FoodSourceRecord::class, ProductCategory::class, Preparation::class, PreparationIngredient::class,
+            // An open note takes a meal off the site; a source's name and priority are told on /method.
+            ProductReviewNote::class, DataSource::class];
 
         foreach ($models as $model) {
             foreach (['saved', 'deleted'] as $event) {

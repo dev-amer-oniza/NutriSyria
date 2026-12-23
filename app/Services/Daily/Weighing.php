@@ -144,9 +144,13 @@ class Weighing
      */
     public function remindIfDue(User $user): void
     {
-        if (! Cache::add('weigh-check.'.$user->getKey().'.'.DailyLog::now()->toDateString(), true, now()->addDay())) {
+        // One key a person holding the day, not a key a day: old files stay on the disk.
+        $key = 'weigh-check.'.$user->getKey();
+        $today = DailyLog::now()->toDateString();
+        if (Cache::get($key) === $today) {
             return;
         }
+        Cache::put($key, $today, now()->addDay());
 
         $profile = $user->profile;
         if (! $profile?->hasBody()) {
