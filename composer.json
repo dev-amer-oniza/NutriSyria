@@ -16,6 +16,9 @@
         "livewire/livewire": "^3.7",
         "spatie/laravel-permission": "^6.21"
     },
+    "replace": {
+        "openspout/openspout": "*"
+    },
     "require-dev": {
         "fakerphp/faker": "^1.23",
         "larastan/larastan": "^3.0",
