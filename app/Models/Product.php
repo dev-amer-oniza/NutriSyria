@@ -9,13 +9,16 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
+/**
+ * @property int|null $price one serving's price in new Syrian pounds (App\Support\SyrianPounds)
+ */
 class Product extends Model
 {
-    protected $fillable = ['brand_id', 'category_id', 'name', 'img', 'description', 'is_active', 'eaten_with_bread'];
+    protected $fillable = ['brand_id', 'category_id', 'name', 'img', 'description', 'price', 'is_active', 'eaten_with_bread'];
 
     protected function casts(): array
     {
-        return ['is_active' => 'boolean', 'eaten_with_bread' => 'boolean'];
+        return ['is_active' => 'boolean', 'eaten_with_bread' => 'boolean', 'price' => 'integer'];
     }
 
     public function brand(): BelongsTo

@@ -90,7 +90,7 @@
                             @endif
                         </span>
                         <strong>{{ $meal->name }}</strong>
-                        <small>{{ $meal->brand }}</small>
+                        <small>{{ $meal->brand }}@if ($meal->price) · @include('site.components.price', ['price' => $meal->price])@endif</small>
                         <span class="ns-eat__foot">
                             @include('site.components.daily.grade')
                             <span class="ns-eat__kcal"><b class="ns-num">{{ number_format(round($meal->amount('energy_kcal') ?? 0)) }}</b> سعرة{{ $meal->servingGrams === null ? ' بـ100 غ' : '' }}</span>

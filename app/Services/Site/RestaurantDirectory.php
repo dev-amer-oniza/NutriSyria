@@ -80,7 +80,7 @@ class RestaurantDirectory
      * "values under review" (decision 2a). Meals without a section come last, under "أطباق أخرى";
      * a restaurant without sections gets one untitled group.
      *
-     * @return array{meals: list<MealFacts>, sections: list<array{id: ?int, name: ?string, meals: list<MealFacts>}>, pending: list<array{id: int, name: string, description: ?string, image: ?string, category: ?string}>}
+     * @return array{meals: list<MealFacts>, sections: list<array{id: ?int, name: ?string, meals: list<MealFacts>}>, pending: list<array{id: int, name: string, description: ?string, image: ?string, price: ?int, category: ?string}>}
      */
     public function menu(int $brandId): array
     {
@@ -96,12 +96,13 @@ class RestaurantDirectory
             ->where('brand_id', $brandId)
             ->where('is_active', true)
             ->orderBy('name')
-            ->get(['id', 'name', 'description', 'img', 'category_id'])
+            ->get(['id', 'name', 'description', 'img', 'price', 'category_id'])
             ->map(fn (Product $p) => [
                 'id' => $p->id,
                 'name' => $p->name,
                 'description' => $p->description,
                 'image' => $p->img ? Storage::disk('public')->url($p->img) : null,
+                'price' => $p->price,
                 'category_id' => $p->category_id,
             ])
             ->all());

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Auth\Access;
 use App\Enums\FoodSourceStatus;
+use App\Filament\Clusters\Brands\Resources\Products\Pages\ListProducts;
 use App\Filament\Clusters\Consultations\Resources\Clients\Pages\ListClients;
 use App\Filament\Clusters\Kitchen\Resources\Dishes\Pages\ListKitchenDishes;
 use App\Models\Brand;
@@ -73,6 +74,22 @@ class QueryCountTest extends TestCase
         $few = $this->queries($open);
         foreach (range(3, 8) as $i) {
             $link($i);
+        }
+
+        $this->assertSame($few, $this->queries($open));
+    }
+
+    public function test_an_owners_products_with_their_prices(): void
+    {
+        $this->signInAs(Access::BRAND_OWNER)->brands()->attach($this->brand);
+        $add = fn (int $i) => $this->approvedMeal("وجبة $i", ['price' => 100 + $i]);
+        $add(1);
+        $add(2);
+        $open = fn () => Livewire::test(ListProducts::class)->assertOk();
+        $open();
+        $few = $this->queries($open);
+        foreach (range(3, 9) as $i) {
+            $add($i);
         }
 
         $this->assertSame($few, $this->queries($open));

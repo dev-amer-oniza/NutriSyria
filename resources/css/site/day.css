@@ -374,6 +374,8 @@
     .ns-eat__head { display: grid; grid-template-columns: 88px minmax(0, 1fr) auto; align-items: center; gap: 14px; }
     .ns-eat__head .ns-food__photo { width: 88px; height: 88px; }
     .ns-eat__head .ns-food__photo .ns-icon { width: 36px; height: 36px; }
+    .ns-eat__price { margin: 0; }
+    .ns-eat__meal .ns-price b { font-size: 1rem; }
     .ns-eat__head .ns-day__round { align-self: start; }
     .ns-eat__sheet p { margin: 0; }
     .ns-eat__warn { display: flex; gap: 10px; padding: 10px 14px; border-radius: 20px; background: #f5ecd9; color: var(--wheat-ink); line-height: 1.5; }

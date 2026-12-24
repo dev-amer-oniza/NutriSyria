@@ -71,6 +71,7 @@ class ApprovalAfterEditTest extends TestCase
             'its name' => [['name' => 'كرالا بالتمر']],
             'its words' => [['description' => 'حلو ومشبع']],
             'its section' => [['category_id' => 'new']],
+            'its price' => [['price' => '1250']],
             'eaten with bread' => [['eaten_with_bread' => true]],
             'what it is sold as' => [['recipe.serving_unit' => 'box']],
         ];

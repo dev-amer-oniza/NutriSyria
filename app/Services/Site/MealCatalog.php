@@ -230,6 +230,8 @@ class MealCatalog
             brandKind: $this->kindOf($product),
             servingUnit: $product->recipe instanceof ProductRecipe ? $product->recipe->serving_unit : ServingUnit::Plate,
             brandSlug: $product->brand instanceof Brand ? $product->brand->slug : null,
+            // The kitchen's dishes are to learn from, not sold.
+            price: $product->isPlatform() ? null : $product->price,
         );
     }
 

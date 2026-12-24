@@ -14,8 +14,10 @@ use App\Livewire\ReviewNotesPanel;
 use App\Models\Preparation;
 use App\Models\Product;
 use App\Models\ProductCategory;
+use App\Rules\SyrianPrice;
 use App\Services\Nutrition\RecipePreview;
 use App\Support\Amount;
+use App\Support\SyrianPounds;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Field;
 use Filament\Forms\Components\FileUpload;
@@ -31,6 +33,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Components\View;
+use Filament\Schemas\JsContent;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Validation\Rule;
@@ -58,6 +61,7 @@ class ProductForm
                     ->columns(2)
                     ->components(self::dishFields()),
                 ...self::recipeSteps(),
+                self::priceStep(),
                 // The result, filling in while the owner types: what one plate holds, and what is missing.
                 Section::make('الحصة الواحدة')
                     ->icon('heroicon-o-calculator')
@@ -205,6 +209,39 @@ class ProductForm
                     ]),
             ])->relationship('recipe'),
         ];
+    }
+
+    /**
+     * "٤. السعر": what the unit picked in "شو بتبيع؟" is sold for. Kept on the product, not on
+     * its recipe, so a new price never sends an approved meal back (the owner's rule).
+     */
+    private static function priceStep(): Section
+    {
+        return Section::make('٤. السعر')
+            ->description('اختياري. فيك تغيّره بأي وقت، وما بيحتاج اعتماد.')
+            ->columns(2)
+            ->components([
+                TextInput::make('price')
+                    ->label(fn (Get $get) => 'سعر '.self::unitOf($get('recipe.serving_unit'))->definite())
+                    ->placeholder('مثلاً: 350')
+                    // Text, not a number box: Arabic digits are accepted, and a scroll over it changes nothing.
+                    ->inputMode('numeric')
+                    ->autocomplete(false)
+                    ->suffix(SyrianPounds::UNIT)
+                    ->rules([new SyrianPrice])
+                    ->dehydrateStateUsing(fn (mixed $state) => SyrianPounds::read($state) ?: null)
+                    // As it is typed, in the browser alone: an old price typed by habit is seen at once.
+                    ->helperText(JsContent::make(<<<'JS'
+                        ((typed) => {
+                            const digits = String(typed ?? '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[,٬،\s]/g, '')
+                            const price = /^\d{1,9}$/.test(digits) ? Number(digits) : 0
+
+                            return price > 0
+                                ? `${price.toLocaleString('en')} ليرة جديدة = ${(price * 100).toLocaleString('en')} قديمة`
+                                : 'بالليرة السورية الجديدة. إذا تركته فاضي، ما بيطلع سعر بالموقع.'
+                        })($state)
+                        JS)),
+            ]);
     }
 
     /**
