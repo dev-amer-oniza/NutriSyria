@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Auth\Access;
+use App\Enums\NutritionApprovalStatus;
 use App\Filament\Clusters\Brands\Resources\Products\Pages\CreateProduct;
 use App\Filament\Clusters\Brands\Resources\Products\Pages\EditProduct;
 use App\Filament\Clusters\Brands\Resources\Products\Pages\ListProducts;
@@ -47,10 +48,25 @@ class ProductPriceTest extends TestCase
         $this->assertSame(1250, $meal->fresh()->price);
 
         Livewire::test(EditProduct::class, ['record' => $meal->id])
-            ->assertSet('data.price', 1250)
+            ->assertSet('data.price', '1250', strict: true)
             ->set('data.price', '')
             ->call('save')->assertHasNoFormErrors();
         $this->assertNull($meal->fresh()->price);
+    }
+
+    /** The owner's report: a price written in the list, then the product's page would not save. */
+    public function test_a_product_with_a_price_saves_when_something_else_is_edited(): void
+    {
+        $this->signInAsOwner();
+        $meal = $this->approvedMeal('كرالا');
+        Livewire::test(ListProducts::class)->call('updateTableColumnState', 'price', (string) $meal->id, '350');
+
+        $page = Livewire::test(EditProduct::class, ['record' => $meal->id]);
+        $page->call('save')->assertHasNoErrors();
+        $page->set('data.description', 'مع كريمة تمر')->call('save')->assertHasNoErrors();
+
+        $this->assertSame([350, 'مع كريمة تمر'], [$meal->fresh()->price, $meal->fresh()->description]);
+        $this->assertSame(NutritionApprovalStatus::Approved, NutritionApprovalStatus::of(NutritionApprovalStatus::withApprovalData(Product::query())->findOrFail($meal->id)));
     }
 
     public function test_a_new_product_takes_a_price_or_none(): void
