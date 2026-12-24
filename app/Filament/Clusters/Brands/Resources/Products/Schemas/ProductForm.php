@@ -227,6 +227,8 @@ class ProductForm
                     ->inputMode('numeric')
                     ->autocomplete(false)
                     ->suffix(SyrianPounds::UNIT)
+                    // Filament checks a text field with "string", and a saved price comes back as a number.
+                    ->formatStateUsing(fn (?int $state) => $state === null ? null : (string) $state)
                     ->rules([new SyrianPrice])
                     ->dehydrateStateUsing(fn (mixed $state) => SyrianPounds::read($state) ?: null)
                     // As it is typed, in the browser alone: an old price typed by habit is seen at once.
