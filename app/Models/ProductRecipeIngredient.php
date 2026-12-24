@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\DatedByTheRecipe;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -12,6 +13,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class ProductRecipeIngredient extends Model
 {
+    use DatedByTheRecipe;
+
     protected $fillable = [
         'product_recipe_id', 'food_source_record_id', 'preparation_id', 'food_form_id', 'measure_unit_id',
         'food_portion_id', 'amount', 'is_added_after_cooking', 'sort_order',
@@ -24,6 +27,11 @@ class ProductRecipeIngredient extends Model
             'is_added_after_cooking' => 'boolean',
             'sort_order' => 'integer',
         ];
+    }
+
+    protected function besideTheRecipe(): array
+    {
+        return ['sort_order'];
     }
 
     public function productRecipe(): BelongsTo

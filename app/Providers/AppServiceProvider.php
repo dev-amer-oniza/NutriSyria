@@ -45,18 +45,48 @@ class AppServiceProvider extends ServiceProvider
     /** A restaurant's recipe that now waits for approval tells the nutritionists (ProductNotices, once per review). */
     private function watchRecipes(): void
     {
-        $notices = fn (?int $productId) => $productId && app(ProductNotices::class)->recipeChanged($productId);
+        // None of these returns a value: a listener that returns false stops the ones after it.
+        $notices = function (?int $productId): void {
+            if ($productId) {
+                app(ProductNotices::class)->recipeChanged($productId);
+            }
+        };
 
         foreach (['saved', 'deleted'] as $event) {
-            ProductRecipe::$event(fn (ProductRecipe $recipe) => $notices($recipe->product_id));
-            ProductRecipeIngredient::$event(fn (ProductRecipeIngredient $line) => $notices(
-                ProductRecipe::query()->whereKey($line->product_recipe_id)->value('product_id')));
-
-            // A preparation changed: every product line using it is touched, so those products
-            // read "تغيّرت الوصفة بعد الاعتماد" and go back to the nutritionist (the owner's request).
-            Preparation::$event(fn (Preparation $prep) => self::touchLinesOf($prep->getKey()));
-            PreparationIngredient::$event(fn (PreparationIngredient $line) => self::touchLinesOf($line->preparation_id));
+            ProductRecipe::$event(function (ProductRecipe $recipe) use ($notices): void {
+                $notices($recipe->product_id);
+            });
         }
+        ProductRecipeIngredient::saved(function (ProductRecipeIngredient $line) use ($notices): void {
+            $notices(ProductRecipe::query()->whereKey($line->product_recipe_id)->value('product_id'));
+        });
+        // An ingredient taken out leaves no line to read a date from: the recipe's own moves (and
+        // saving it tells the reviewer, above).
+        ProductRecipeIngredient::deleted(function (ProductRecipeIngredient $line): void {
+            ProductRecipe::query()->find($line->product_recipe_id)?->touch();
+        });
+
+        // A preparation's own recipe changed: every product line using it is touched, so those
+        // products read "تغيّرت الوصفة بعد الاعتماد" and go back to the nutritionist (the owner's
+        // request). Its name or note, or a save with nothing changed, leaves them approved.
+        Preparation::saved(function (Preparation $prep): void {
+            if ($prep->changedTheRecipe()) {
+                self::touchLinesOf($prep->getKey());
+            }
+        });
+        PreparationIngredient::saved(function (PreparationIngredient $line): void {
+            if ($line->changedTheRecipe()) {
+                self::touchLinesOf($line->preparation_id);
+            }
+        });
+        PreparationIngredient::deleted(function (PreparationIngredient $line): void {
+            self::touchLinesOf($line->preparation_id);
+        });
+        Preparation::updated(function (Preparation $prep): void {
+            if ($prep->wasChanged('name')) {
+                $prep->renameInContributions((string) $prep->getOriginal('name'));
+            }
+        });
     }
 
     private static function touchLinesOf(?int $preparationId): void

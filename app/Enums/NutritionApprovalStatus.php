@@ -12,8 +12,9 @@ use Illuminate\Support\Carbon;
 
 /**
  * Where a product's official nutrition values stand, for the brand owner and the nutritionist.
- * Read from a product loaded through withApprovalData(). "Changed" catches an ingredient added
- * or edited after the approval; a removed ingredient leaves no trace and is not detected.
+ * Read from a product loaded through withApprovalData(). "Changed" is a change to the recipe
+ * itself after the approval (an ingredient added, edited or taken out, the weight, the servings);
+ * the dish's name, picture, price or the order of its rows is not (App\Models\Concerns\DatedByTheRecipe).
  */
 enum NutritionApprovalStatus: string implements HasColor, HasIcon, HasLabel
 {

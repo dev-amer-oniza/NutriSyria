@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\RecipeStatus;
 use App\Enums\ServingUnit;
+use App\Models\Concerns\DatedByTheRecipe;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -24,6 +25,8 @@ use Illuminate\Support\Carbon;
  */
 class ProductRecipe extends Model
 {
+    use DatedByTheRecipe;
+
     protected $fillable = [
         'product_id', 'servings', 'weight_before_cooking_g',
         'weight_after_cooking_g', 'status', 'notes', 'serving_unit',
@@ -40,6 +43,11 @@ class ProductRecipe extends Model
             'nutrition_approved_at' => 'datetime',
             'contributions' => 'array',
         ];
+    }
+
+    protected function besideTheRecipe(): array
+    {
+        return ['serving_unit', 'status', 'notes'];
     }
 
     public function product(): BelongsTo
