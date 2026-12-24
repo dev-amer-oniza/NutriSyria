@@ -35,8 +35,6 @@
             {{-- Says the whole card opens: an arrow that grows into "التفاصيل" on hover. --}}
             <span class="ns-dish__go" aria-hidden="true"><span>التفاصيل</span>@include('site.partials.icon', ['name' => 'arrow', 'size' => 'sm'])</span>
         </div>
-        @if ($showBrand || ($dish['price'] ?? null))
-        <div class="ns-dish__sub">
         @if ($showBrand)
             <p class="ns-dish__brand">
                 @if ($dish['brandUrl'] ?? null)
@@ -47,8 +45,9 @@
                 @if ($dish['brandKind'] ?? null)<span class="ns-dish__kind">· {{ $dish['brandKind'] }}</span>@endif
             </p>
         @endif
-        @include('site.components.price', ['price' => $dish['price'] ?? null])
-        </div>
+        {{-- On its own line, right after what it is and who sells it (the owner's request: clearer). --}}
+        @if ($dish['price'] ?? null)
+            <p class="ns-dish__price"><span>السعر</span>@include('site.components.price', ['price' => $dish['price'], 'labelled' => true])</p>
         @endif
         @if ($total > 0)
             <span class="ns-dish__bar" aria-hidden="true">

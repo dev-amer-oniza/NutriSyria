@@ -218,7 +218,6 @@ class ProductForm
     private static function priceStep(): Section
     {
         return Section::make('٤. السعر')
-            ->description('اختياري. فيك تغيّره بأي وقت، وما بيحتاج اعتماد.')
             ->columns(2)
             ->components([
                 TextInput::make('price')

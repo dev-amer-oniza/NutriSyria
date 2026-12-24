@@ -132,7 +132,9 @@ class ProductPriceTest extends TestCase
 
         $price = '<b class="ns-num">1,250</b> ل.س';
         $this->get(route('site.meals.show', $meal))->assertOk()->assertSee($price.' <small>للعلبة</small>', false);
-        $this->get(route('site.meals', ['from' => 'restaurant']))->assertSee($price, false);
+        // On the card it has its own line, with the word next to it.
+        $this->get(route('site.meals', ['from' => 'restaurant']))
+            ->assertSee('<p class="ns-dish__price"><span>السعر</span>', false)->assertSee($price, false);
         $this->get(route('site.brands.show', $this->brand->id))->assertSee($price, false)->assertSee('777');
 
         $this->signInAs();
@@ -145,7 +147,7 @@ class ProductPriceTest extends TestCase
         $meal = $this->approvedMeal('كرالا');
 
         foreach ([route('site.meals.show', $meal), route('site.meals', ['from' => 'restaurant']), route('site.brands.show', $this->brand->id)] as $page) {
-            $this->get($page)->assertOk()->assertSee('كرالا')->assertDontSee('ns-price', false)->assertDontSee('ل.س');
+            $this->get($page)->assertOk()->assertSee('كرالا')->assertDontSee('ns-price', false)->assertDontSee('ns-dish__price', false)->assertDontSee('ل.س');
         }
     }
 
