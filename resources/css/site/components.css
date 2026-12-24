@@ -111,6 +111,15 @@
     /* The name's link covers the whole card; the restaurant link sits above it. */
     .ns-dish__link { color: inherit; text-decoration: none; outline: none; }
     .ns-dish__link::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+    .ns-price { font-size: 0.9375rem; line-height: 1.5rem; color: var(--ink-muted); white-space: nowrap; }
+    .ns-price b { font-size: 1.125rem; font-weight: 700; color: var(--ink); }
+    .ns-price small { font-size: inherit; }
+    /* The price on a meal's card: its own tinted line, the word and a large number, so it is found at
+       a glance (the owner's request) and does not read as a button. On phones, two cards a row, the
+       price alone fills it: the word is kept for screen readers. */
+    .ns-dish__price { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin: 0; padding: 6px var(--space-3); border-radius: 12px; background: var(--sage-soft); font-size: 0.9375rem; line-height: 1.75rem; font-weight: 600; color: var(--pine); }
+    .ns-dish__price .ns-price { color: inherit; line-height: inherit; }
+    .ns-dish__price .ns-price b { font-size: 1.375rem; color: inherit; }
     .ns-dish__brand { position: relative; z-index: 1; margin: -6px 0 0; font-size: 0.9375rem; line-height: 1.375rem; font-weight: 600; color: var(--ink-muted); }
     .ns-brand-link { color: var(--pine); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
     .ns-brand-link:hover { text-decoration-color: currentColor; }
@@ -160,9 +169,14 @@
         .ns-dish__name { font-size: 1rem; line-height: 1.5rem; }
         .ns-dish__kcal .ns-num { font-size: 1.0625rem; }
         .ns-dish__macro b { font-size: 0.9375rem; }
+        .ns-dish__macros { gap: var(--space-1); }
+        .ns-dish__price { justify-content: center; padding: 4px 8px; }
+        .ns-dish__price > span:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+        .ns-dish__price .ns-price b { font-size: 1.25rem; }
         .ns-dish__fit, .ns-dish__badge { top: 8px; }
         .ns-dish__cover:has(.ns-dish__fit) .ns-dish__badge { display: none; }
     }
+    @media (max-width: 340px) { .ns-dish__price .ns-price b { font-size: 1.125rem; } }
 
     /* ---------- Feature tile (components/feature-tile) ---------- */
     .ns-feature__icon { width: 48px; height: 48px; display: grid; place-items: center; border-radius: var(--radius-md); background: var(--pine-soft); color: var(--pine); }

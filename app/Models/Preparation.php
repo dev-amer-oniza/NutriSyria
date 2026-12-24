@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\DatedByTheRecipe;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -13,11 +14,18 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class Preparation extends Model
 {
+    use DatedByTheRecipe;
+
     protected $fillable = ['brand_id', 'name', 'note', 'weight_after_g'];
 
     protected function casts(): array
     {
         return ['weight_after_g' => 'decimal:3'];
+    }
+
+    protected function besideTheRecipe(): array
+    {
+        return ['name', 'note'];
     }
 
     /** @return BelongsTo<Brand, $this> */
@@ -40,6 +48,24 @@ class Preparation extends Model
     public function productLines(): HasMany
     {
         return $this->hasMany(ProductRecipeIngredient::class);
+    }
+
+    /**
+     * Its new name in what its products kept at their approval ("من أين الدهون؟" names it): the
+     * numbers and the approval stay as they are.
+     */
+    public function renameInContributions(string $from): void
+    {
+        $recipes = ProductRecipe::query()->whereNotNull('contributions')
+            ->whereHas('ingredients', fn ($q) => $q->where('preparation_id', $this->getKey()))->get();
+        foreach ($recipes as $recipe) {
+            $recipe->contributions = array_map(fn (array $lines) => array_map(
+                fn (array $line) => $line['label'] === $from ? [...$line, 'label' => $this->name] : $line,
+                $lines,
+            ), $recipe->contributions ?? []);
+            $recipe->timestamps = false;
+            $recipe->saveQuietly();
+        }
     }
 
     /**

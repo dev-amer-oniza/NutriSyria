@@ -119,6 +119,7 @@
                                     <span class="ns-pending__name">{{ $product['name'] }}@if ($product['category']) <span class="ns-pending__cat">{{ $product['category'] }}</span>@endif</span>
                                     @if ($product['description'])<span class="ns-pending__desc">{{ $product['description'] }}</span>@endif
                                 </span>
+                                @include('site.components.price', ['price' => $product['price']])
                             </li>
                         @endforeach
                     </ul>

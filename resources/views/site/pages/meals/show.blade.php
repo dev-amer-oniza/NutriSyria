@@ -33,6 +33,7 @@
                     </p>
                     <h1 class="t-title">{{ $meal->name }}</h1>
                     @if ($meal->description)<p class="ns-meal__desc">{{ $meal->description }}</p>@endif
+                    @if ($meal->price)<p class="ns-meal__price">@include('site.components.price', ['price' => $meal->price, 'unit' => $meal->servingUnit])</p>@endif
                     <p class="ns-meal__verify">
                         @include('site.components.verify-badge', ['level' => $meal->verification])
                         <span>{{ $meal->verificationText() }}</span>

@@ -58,6 +58,8 @@ final readonly class MealFacts
         public ServingUnit $servingUnit = ServingUnit::Plate,
         /** The restaurant's English name in its page's address, if it has one (RestaurantSlug). */
         public ?string $brandSlug = null,
+        /** What one serving is sold for, in new Syrian pounds; null when the restaurant wrote none. */
+        public ?int $price = null,
     ) {}
 
     /**
@@ -80,7 +82,7 @@ final readonly class MealFacts
         return new self($this->id, $this->name, $this->brand, $this->description, $serving, $nutrients,
             $this->verification, $this->image, $this->allergens, $this->allergensChecked, $this->ingredients,
             $this->brandId, $this->categoryId, $this->platform, $this->withBread,
-            servingUnit: $this->servingUnit, brandSlug: $this->brandSlug);
+            servingUnit: $this->servingUnit, brandSlug: $this->brandSlug, price: $this->price);
     }
 
     /** What $amount servings of it hold (½, 2…), to judge the amount a person picks. */
@@ -152,6 +154,7 @@ final readonly class MealFacts
             'url' => route('site.meals.show', $this->id),
             'brandUrl' => $this->brandUrl(),
             'brandKind' => $this->brandKind,
+            'price' => $this->price,
             'fit' => $fit?->level,
         ];
     }

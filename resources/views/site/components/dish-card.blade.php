@@ -4,7 +4,7 @@
     of protein / carbohydrates / fat by their calories, and the three numbers in their colours.
     Param $dish: name, brand, brandUrl (the restaurant's page, or null), kcal, protein, carbs, fat
     (null when missing), verification, image (url or null), url, key, fit (the signed-in person's
-    level 1..4, or null). $showBrand: false on the restaurant's own page. The whole card opens the
+    level 1..4, or null), price (new pounds, or null). $showBrand: false on the restaurant's own page. The whole card opens the
     meal (a stretched link on the name); the restaurant's name is its own link above it.
 --}}
 @php
@@ -44,6 +44,10 @@
                 @endif
                 @if ($dish['brandKind'] ?? null)<span class="ns-dish__kind">· {{ $dish['brandKind'] }}</span>@endif
             </p>
+        @endif
+        {{-- On its own line, right after what it is and who sells it (the owner's request: clearer). --}}
+        @if ($dish['price'] ?? null)
+            <p class="ns-dish__price"><span>السعر</span>@include('site.components.price', ['price' => $dish['price'], 'labelled' => true])</p>
         @endif
         @if ($total > 0)
             <span class="ns-dish__bar" aria-hidden="true">

@@ -26,6 +26,7 @@
             @if ($meal->brandUrl())
                 <a class="ns-eat__link" href="{{ $meal->brandUrl() }}">{{ $meal->brand }}</a>
             @endif
+            @if ($meal->price)<p class="ns-eat__price">@include('site.components.price', ['price' => $meal->price, 'unit' => $meal->servingUnit])</p>@endif
         </div>
         <button class="ns-day__round" type="button" @click="$root.closest('dialog').close()" aria-label="إغلاق">@include('site.partials.icon', ['name' => 'close'])</button>
     </div>
