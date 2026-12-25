@@ -18,7 +18,7 @@
         ]);
     @endphp
 
-    <div class="grid gap-6 lg:grid-cols-2">
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <x-filament::section heading="عن المراجع" description="يعدّلها الأخصائي فقط ما دام الارتباط قائماً (زر تعديل بيانات المراجع).">
             <dl class="grid grid-cols-2 gap-4 sm:grid-cols-4">
                 @foreach ($facts as $label => $value)

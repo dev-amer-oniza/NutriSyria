@@ -51,6 +51,9 @@ class ListRecipeReviews extends ListRecords
     /** @var array<int, RecipeReview>|null of the rows shown, worked out once per request */
     private ?array $reviews = null;
 
+    /** @var array<string, mixed>|null the strip, asked for by each of its buttons while it is drawn */
+    private ?array $strip = null;
+
     /** One page deep: the title says it. */
     #[Unexposed]
     public function getBreadcrumbs(): array
@@ -100,6 +103,9 @@ class ListRecipeReviews extends ListRecords
     #[Unexposed]
     public function preparationStrip(Preparation $preparation): array
     {
+        if ($this->strip !== null) {
+            return $this->strip;
+        }
         $reviews = app(PreparationReviews::class);
         $changes = $reviews->changes($preparation, $reviews->meals($preparation));
         $records = $this->getTableRecords();
@@ -108,7 +114,7 @@ class ListRecipeReviews extends ListRecords
         $ready = count($this->ready());
         $here = ! ($records instanceof LengthAwarePaginator && $records->hasPages());
 
-        return [
+        return $this->strip = [
             'preparation' => $preparation,
             'changes' => $changes === [] ? null : RecipeDiff::text($changes, 8),
             'ready' => $ready,
@@ -129,7 +135,7 @@ class ListRecipeReviews extends ListRecords
     public function showAllMeals(): void
     {
         $this->preparationId = $this->preparation = null;
-        $this->reviews = null;
+        $this->reviews = $this->strip = null;
         $this->flushCachedTableRecords();
         $this->resetPage();
     }
@@ -166,22 +172,33 @@ class ListRecipeReviews extends ListRecords
         abort_unless($user instanceof User, 403);
 
         $done = [];
+        $hidden = [];
         $refused = [];
         foreach ($products as $product) {
             abort_unless($user->can('approveNutrition', $product), 403);
             try {
                 app(RecipeReviews::class)->approve($product, $user, $this->seen[(int) $product->getKey()] ?? '');
                 $done[] = $product->name;
+                if ($product->hiddenBy() !== null) {
+                    $hidden[] = $product->name;
+                }
             } catch (RecipeNotApprovable $e) {
                 $refused[] = str_contains($e->getMessage(), $product->name) ? $e->getMessage() : "«{$product->name}»: {$e->getMessage()}";
             }
         }
-        $this->reviews = null;
+        $this->reviews = $this->strip = null;
         $this->flushCachedTableRecords();
 
         if ($done !== []) {
+            // Approved is not always shown: its restaurant may have it switched off.
+            $shown = match (count($hidden)) {
+                0 => ' وظهرت بالموقع',
+                count($done) => '، بس مخفية عن الموقع',
+                default => '',
+            };
             Notification::make()->success()
-                ->title(count($done) === 1 ? "اعتُمدت «{$done[0]}» وظهرت بالموقع" : 'اعتُمدت '.ArabicCount::meals(count($done)).' وظهرت بالموقع')
+                ->title('اعتُمدت '.(count($done) === 1 ? "«{$done[0]}»" : ArabicCount::meals(count($done))).$shown)
+                ->body($shown === '' ? 'مخفية عن الموقع: '.ArabicCount::names($hidden).'.' : null)
                 ->send();
         }
         if ($refused !== []) {

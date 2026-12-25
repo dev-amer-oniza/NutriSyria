@@ -15,6 +15,26 @@ final class ArabicCount
         };
     }
 
+    public static function recipes(int $n): string
+    {
+        return match (true) {
+            $n === 1 => 'وصفة وحدة',
+            $n === 2 => 'وصفتين',
+            $n % 100 >= 3 && $n % 100 <= 10 => "{$n} وصفات",
+            default => "{$n} وصفة",
+        };
+    }
+
+    public static function days(int $n): string
+    {
+        return match (true) {
+            $n === 1 => 'يوم واحد',
+            $n === 2 => 'يومين',
+            $n % 100 >= 3 && $n % 100 <= 10 => "{$n} أيام",
+            default => "{$n} يوم",
+        };
+    }
+
     /**
      * Their names, the first few: «بارفيه، كيك، و3 غيرها».
      *

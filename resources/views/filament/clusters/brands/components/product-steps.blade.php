@@ -3,7 +3,8 @@
     request): الوصفة ← عند اللي بيعتمدها ← ظاهر بالموقع. From ProductForm::stepsOf: $status
     (App\Enums\NutritionApprovalStatus, null on a new product), $missing (what the recipe still
     lacks: it goes to nobody before that), $nutritionist (the client's own, by name, or null for the
-    reviewers), $place (مطعمك / براندك), $approver (the reader approves it: told what to do instead).
+    reviewers), $place (مطعمك / براندك), $approver (the reader approves it: told what to do instead),
+    $hidden (Product::hiddenBy: approved, but switched off, so not on the site).
 --}}
 @php
     use App\Enums\NutritionApprovalStatus as S;
@@ -24,7 +25,7 @@
             $at === 3 => 'تمت المراجعة',
             default => "عند {$who}",
         },
-        3 => 'معتمد وظاهر بالموقع',
+        3 => $at === 3 && $hidden ? 'معتمد، ومخفي عن الموقع' : 'معتمد وظاهر بالموقع',
     ];
     // What it means for the reader right now, and what happens next (the owner's request: say it plainly).
     $next = match (true) {
@@ -43,7 +44,7 @@
             S::Awaiting => ['title' => 'تنتظر الاعتماد', 'text' => 'إذا القيم صح، اضغط «احفظ واعتمد» وبتظهر بالموقع. وإذا في شي غلط عدّله هون، أو ابعت ملاحظة لصاحب المطعم.'],
             S::Changed => ['title' => 'تغيّرت الوصفة، وتنتظر الاعتماد من جديد', 'text' => 'انشالت عن الموقع لحد ما تنعتمد. راجع القيم الجديدة واضغط «احفظ واعتمد».'],
             S::ChangesRequested => ['title' => 'عند صاحب المطعم للتعديل', 'text' => 'عليها ملاحظة مفتوحة. بيوصل إشعار لما يعدّلها.'],
-            default => ['title' => 'معتمدة وظاهرة للناس', 'text' => 'إذا عدّلتها إنت، بتنحسب من جديد وبتضل معتمدة. وإذا عدّلها صاحب المطعم، بترجع لتنعتمد من جديد.'],
+            default => ['title' => $hidden ? 'معتمدة، بس مخفية عن الموقع' : 'معتمدة وظاهرة للناس', 'text' => 'إذا عدّلتها إنت، بتنحسب من جديد وبتضل معتمدة. وإذا عدّلها صاحب المطعم، بترجع لتنعتمد من جديد.'],
         },
         $status === S::Awaiting => [
             'title' => $nutritionist ? "الوصفة عند {$who}" : 'الوصفة عند مراجع الوصفات هلق',
@@ -56,6 +57,11 @@
         $status === S::ChangesRequested => [
             'title' => 'مطلوب منك تعديل',
             'text' => 'اقرأ الملاحظة تحت، عدّل الوصفة واضغط «حفظ»، وبعدين اضغط «تم التعديل» لترجع للاعتماد.',
+        ],
+        $hidden !== null => [
+            'title' => 'معتمد، بس مخفي عن الموقع',
+            'text' => $hidden === 'product' ? 'قيمه الرسمية جاهزة. شغّل «ظاهر بالموقع» تحت واحفظ ليشوفه الناس.'
+                : 'قيمه الرسمية جاهزة. بيظهر للناس لما تفعّل الإدارة صفحة '.$place.'.',
         ],
         default => [
             'title' => 'معتمد وظاهر للناس',

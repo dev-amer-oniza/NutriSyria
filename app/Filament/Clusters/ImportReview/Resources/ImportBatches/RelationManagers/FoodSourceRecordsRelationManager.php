@@ -169,7 +169,6 @@ class FoodSourceRecordsRelationManager extends RelationManager
                 Action::make('approveClean')
                     ->label(fn () => 'اعتمد كل السليم ('.$this->cleanCount().')')
                     ->icon('heroicon-o-check-badge')
-                    ->color('success')
                     ->authorize('reviewAny')
                     ->visible(fn () => $this->cleanCount() > 0)
                     ->requiresConfirmation()

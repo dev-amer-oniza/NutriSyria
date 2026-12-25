@@ -68,6 +68,23 @@ html:not(.dark) {
     }
 }
 
+/* «بلا تصنيف», «المراجع»: said in a cell, so it is text to read, not a hint. */
+.fi-ta-text .fi-ta-placeholder { color: var(--gray-600); }
+html.dark .fi-ta-text .fi-ta-placeholder { color: var(--gray-400); }
+
+/* A table read as cards on a phone (stackedOnMobile), so its buttons are never off the screen:
+   each name beside its value, not over it, keeps a card short. */
+@media (max-width: 639.98px) {
+    .fi-ta-table-stacked-on-mobile > tbody > tr > .fi-ta-cell:has(> .fi-ta-cell-label) {
+        display: grid;
+        grid-template-columns: 6.75rem minmax(0, 1fr);
+        column-gap: 0.75rem;
+        align-items: start;
+    }
+    .fi-ta-table-stacked-on-mobile > tbody > tr > .fi-ta-cell > .fi-ta-cell-label { padding-block: 0; }
+    .fi-ta-table-stacked-on-mobile [dir='ltr'].fi-ta-text { text-align: end; justify-content: end; }
+}
+
 /* The current page in the sidebar carries the terracotta accent, as links do on the site. */
 .fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
     box-shadow: inset -3px 0 0 var(--ns-terracotta);

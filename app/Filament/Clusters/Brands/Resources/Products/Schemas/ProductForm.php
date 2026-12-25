@@ -51,7 +51,7 @@ class ProductForm
             ->components([
                 // Where the dish stands: a path to read, not a status to pick (the owner's request).
                 View::make('filament.clusters.brands.components.product-steps')
-                    ->viewData(fn ($record) => self::stepsOf($record)),
+                    ->viewData(fn ($record, Get $get) => self::stepsOf($record, $get('brand_id'))),
                 // First on the page, so a brand owner opening it from a notification sees it at once.
                 Section::make('ملاحظات المراجعة')
                     ->icon('heroicon-o-chat-bubble-left-right')
@@ -67,11 +67,11 @@ class ProductForm
                 ...self::recipeSteps(),
                 self::priceStep(),
                 // The result, filling in while the owner types: what one plate holds, and what is missing.
-                Section::make('الحصة الواحدة')
+                Section::make(fn (Get $get) => 'شو في ب'.self::unitOf($get('recipe.serving_unit'))->one().'؟')
                     ->icon('heroicon-o-calculator')
                     ->components([
                         View::make('filament.clusters.brands.components.recipe-preview')
-                            ->viewData(fn (Get $get) => ['preview' => app(RecipePreview::class)->of($get('recipe'))]),
+                            ->viewData(fn (Get $get, $record) => ['preview' => app(RecipePreview::class)->of($get('recipe')), 'approved' => self::statusOf($record) === NutritionApprovalStatus::Approved]),
                     ]),
                 self::officialAnalysis(),
             ]);
@@ -154,12 +154,14 @@ class ProductForm
      * Where the dish stands and who has it: the client's own nutritionist by name, or the
      * reviewers. A recipe still missing something was sent to nobody yet, so it says what is left.
      *
-     * @return array{status: ?NutritionApprovalStatus, missing: list<string>, nutritionist: ?string, place: string, approver: bool}
+     * @param  mixed  $brandId  the restaurant picked on a new product: it already knows who will approve it
+     * @return array{status: ?NutritionApprovalStatus, missing: list<string>, nutritionist: ?string, place: string, approver: bool, hidden: ?string}
      */
-    private static function stepsOf(mixed $record): array
+    private static function stepsOf(mixed $record, mixed $brandId = null): array
     {
         $status = self::statusOf($record);
-        $brand = $record instanceof Product ? $record->loadMissing('brand')->brand : null;
+        $brand = $record instanceof Product ? $record->loadMissing('brand')->brand
+            : ($brandId ? BrandScope::brands(Brand::query(), readOnly: true)->find((int) $brandId) : null);
         $nutritionist = $brand instanceof Brand ? app(BrandNutritionist::class)->of($brand) : null;
 
         return [
@@ -168,6 +170,7 @@ class ProductForm
             'nutritionist' => $nutritionist ? BrandNutritionist::nameOf($nutritionist) : null,
             'place' => $brand instanceof Brand && $brand->kind === BrandKind::Brand ? 'براندك' : 'مطعمك',
             'approver' => $record instanceof Product && (auth()->user()?->can('approveNutrition', $record) ?? false),
+            'hidden' => $record instanceof Product ? $record->hiddenBy() : null,
         ];
     }
 

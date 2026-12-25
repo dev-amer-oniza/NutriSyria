@@ -27,6 +27,9 @@ class PanelSiteLinkTest extends TestCase
         $this->get(Filament::getPanel('admin')->getUrl())
             ->assertOk()
             ->assertSee('الذهاب للموقع')
-            ->assertSee('href="'.route('home').'"', false);
+            ->assertSee('href="'.route('home').'"', false)
+            // Their picture is a letter drawn here: nothing is asked of another site.
+            ->assertSee('data:image/svg+xml;base64,', false)
+            ->assertDontSee('ui-avatars.com');
     }
 }

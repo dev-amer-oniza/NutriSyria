@@ -3,6 +3,7 @@
 namespace App\Filament\Clusters\AccessControl\Resources\Users\Tables;
 
 use App\Auth\Access;
+use App\Auth\AccountRules;
 use App\Models\User;
 use App\Services\Auth\RoleRequestService;
 use App\Support\ArabicSearch;
@@ -24,6 +25,7 @@ class UsersTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->stackedOnMobile()
             ->modifyQueryUsing(fn (Builder $query) => $query->with(['roles', 'brands']))
             ->columns([
                 TextColumn::make('name')
@@ -93,7 +95,7 @@ class UsersTable
                 self::approveRoleAction(),
                 self::declineRoleAction(),
                 EditAction::make(),
-                DeleteAction::make(),
+                DeleteAction::make()->modalDescription(fn (User $record) => AccountRules::deletionWarning($record)),
             ]);
     }
 

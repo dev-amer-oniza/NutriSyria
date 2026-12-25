@@ -2,6 +2,9 @@
 
 namespace App\Auth;
 
+use App\Enums\ConsultationStatus;
+use App\Models\Brand;
+use App\Models\ConsultationRequest;
 use App\Models\User;
 use App\Policies\UserPolicy;
 
@@ -39,5 +42,20 @@ final class AccountRules
         }
 
         return null;
+    }
+
+    /** What deleting an account undoes for other people, for the admin about to do it. */
+    public static function deletionWarning(User $target): string
+    {
+        $clients = ConsultationRequest::query()->where('nutritionist_id', $target->id)->where('status', ConsultationStatus::Accepted)->count();
+        $brands = Brand::query()->where('nutritionist_id', $target->id)->count();
+        $owned = $target->brands()->count();
+
+        return implode(' ', array_filter([
+            'بينحذف الحساب وكل بياناته، وما في رجعة. إذا بدك توقفه بس، طفّي «الحساب فعّال».',
+            $clients ? "بينتهي ارتباطه مع المراجعين ({$clients})، وبترجع أرقامهم لحساب المنصة." : null,
+            $brands ? "العملاء المربوطين فيه ({$brands}) بترجع وصفاتهم للمراجع." : null,
+            $owned ? "مطاعمه ({$owned}) بتضل، بس بلا مسؤول." : null,
+        ]));
     }
 }

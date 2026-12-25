@@ -2,6 +2,7 @@
 
 namespace App\Services\Brands;
 
+use App\Enums\BrandKind;
 use App\Filament\Clusters\Brands\Resources\Brands\BrandResource;
 use App\Models\Brand;
 use App\Models\User;
@@ -45,7 +46,7 @@ class BrandLinks
             ->body('صار فيك تعدّل معلوماته، وتضيف تصنيفاته ومنتجاته ووصفاتها.')
             ->icon('heroicon-o-building-storefront')
             ->success()
-            ->actions([Action::make('open')->label('مطعمي')->url(BrandResource::getUrl('edit', ['record' => $brand]))->markAsRead()])
+            ->actions([Action::make('open')->label($brand->kind === BrandKind::Brand ? 'براندي' : 'مطعمي')->url(BrandResource::getUrl('edit', ['record' => $brand]))->markAsRead()])
             ->sendToDatabase($user);
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Support\InitialAvatar;
 use App\Http\Middleware\UseArabicInPanel;
 use App\Support\ArabicSearch;
 use Closure;
@@ -18,12 +19,14 @@ use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Filament\View\PanelsRenderHook;
 use Filament\Widgets\AccountWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
@@ -64,6 +67,10 @@ class AdminPanelProvider extends PanelProvider
         IconColumn::configureUsing(fn (IconColumn $column) => $column
             ->falseIcon(Heroicon::OutlinedMinus)
             ->falseColor('gray'));
+
+        // A picture is part of its row's link: it says whose row it is to who cannot see it.
+        ImageColumn::configureUsing(fn (ImageColumn $column) => $column
+            ->extraImgAttributes(fn (?Model $record): array => ['alt' => (string) ($record?->getAttribute('name') ?? $record?->getAttribute('name_ar'))]));
 
         // Every dropdown opens with its choices already listed (owner's request), in forms and filters.
         Select::configureUsing(fn (Select $select) => $select->preload());
@@ -161,6 +168,7 @@ class AdminPanelProvider extends PanelProvider
             ->brandLogo(fn () => view('filament.admin.brand'))
             ->brandLogoHeight('2rem')
             ->favicon(asset('images/site/mark.svg'))
+            ->defaultAvatarProvider(InitialAvatar::class)
             // The account menu, for every role: a way back to the public site (the owner's request).
             ->userMenuItems([
                 'site' => Action::make('site')

@@ -3,9 +3,11 @@
 namespace Tests\Feature;
 
 use App\Auth\Access;
+use App\Auth\AccountRules;
 use App\Enums\ConsultationStatus;
 use App\Enums\CriterionSource;
 use App\Exceptions\ConsultationRefused;
+use App\Filament\Clusters\AccessControl\Resources\Users\Pages\EditUser;
 use App\Filament\Clusters\Consultations\Resources\ConsultationRequests\ConsultationRequestResource;
 use App\Filament\Clusters\Consultations\Resources\ConsultationRequests\Pages\ListConsultationRequests;
 use App\Models\ConsultationRequest;
@@ -13,6 +15,7 @@ use App\Models\NutritionistProfile;
 use App\Models\User;
 use App\Models\UserCriterion;
 use App\Notifications\SiteNotification;
+use App\Services\Consultations\ClientWorkspace;
 use App\Services\Consultations\ConsultationService;
 use App\Services\Nutrition\Criteria\PersonalCriteria;
 use Filament\Actions\Testing\TestAction;
@@ -253,5 +256,47 @@ class ConsultationTest extends TestCase
             fn (DatabaseNotification $n) => str_contains(json_encode($n->data, JSON_UNESCAPED_UNICODE), 'أنهى'));
 
         $this->get(route('site.my-nutritionist'))->assertSee('لم تختر أخصائياً بعد')->assertSee('انتهى الارتباط');
+    }
+
+    public function test_a_nutritionist_who_leaves_gives_their_clients_their_own_numbers_back(): void
+    {
+        $reem = $this->nutritionist();
+        $omar = $this->nutritionist('omar@example.com');
+        [$sara, $lina, $huda] = [$this->client(), $this->client('lina@example.com'), $this->client('huda@example.com')];
+        $calculated = app(PersonalCriteria::class)->for($sara)->get('energy_kcal')->value;
+        foreach ([[$sara, $reem, '+963911111111'], [$lina, $omar, '+963922222222']] as [$client, $profile, $phone]) {
+            app(ClientWorkspace::class)->setCriterion($profile->user, $this->linked($client, $profile, $phone), 'energy_kcal', 2600.0);
+        }
+        $this->pending($huda, $reem, '+963933333333');
+
+        // The account is deleted, and whoever does it reads what that undoes.
+        $this->assertStringContainsString('ارتباطه مع المراجعين (1)', AccountRules::deletionWarning($reem->user));
+        $reem->user->delete();
+        $energy = app(PersonalCriteria::class)->for(User::findOrFail($sara->id))->get('energy_kcal');
+        $this->assertSame([$calculated, CriterionSource::Default], [$energy->value, $energy->source]);
+        $this->assertFalse(app(ConsultationService::class)->isManaged($sara));
+        Notification::assertSentTo($sara, SiteNotification::class, fn (SiteNotification $n) => $n->title === 'أنهى د. reem@example.com الارتباط');
+        Notification::assertSentTo($huda, SiteNotification::class, fn (SiteNotification $n) => $n->title === 'اعتذر د. reem@example.com عن طلبك');
+        $this->assertSame(2600.0, app(PersonalCriteria::class)->for(User::findOrFail($lina->id))->get('energy_kcal')->value);
+
+        // Or their role is changed from the users page.
+        $this->signInAs(Access::SUPER_ADMIN);
+        Livewire::test(EditUser::class, ['record' => $omar->user_id])->fillForm(['role' => Access::REVIEWER])->call('save')->assertHasNoFormErrors();
+        $this->assertSame($calculated, app(PersonalCriteria::class)->for(User::findOrFail($lina->id))->get('energy_kcal')->value);
+        $this->assertSame(ConsultationStatus::Ended, ConsultationRequest::query()->where('user_id', $lina->id)->sole()->status);
+    }
+
+    public function test_values_left_behind_before_that_rule_are_cleared_once(): void
+    {
+        [$sara, $lina] = [$this->client(), $this->client('lina@example.com')];
+        $profile = $this->nutritionist();
+        $linked = $this->linked($lina, $profile);
+        app(ClientWorkspace::class)->setCriterion($profile->user, $linked, 'energy_kcal', 2600.0);
+        // What a deleted account used to leave: the values, with no link behind them.
+        app(PersonalCriteria::class)->setByNutritionist($sara, 'energy_kcal', 2600.0, $profile->user);
+
+        (require database_path('migrations/2026_12_29_000000_drop_values_left_by_nutritionists_who_are_gone.php'))->up();
+
+        $this->assertSame([$lina->id], UserCriterion::query()->pluck('user_id')->map(fn ($id) => (int) $id)->all());
     }
 }

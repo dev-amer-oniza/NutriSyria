@@ -56,7 +56,9 @@ class ProductResource extends Resource
     public static function pageUrlFor(Product $product): string
     {
         $user = auth()->user();
-        if (! $user?->can('update', $product) && $user?->can('approveNutrition', $product) && $product->recipeIngredients()->exists()) {
+        // Counted already for a list's rows (NutritionApprovalStatus::withApprovalData): asked for each, it is a query a row.
+        $written = fn (): bool => (bool) ($product->getAttribute('recipe_ingredients_count') ?? $product->recipeIngredients()->exists());
+        if (! $user?->can('update', $product) && $user?->can('approveNutrition', $product) && $written()) {
             return RecipeReviewResource::getUrl('edit', ['record' => $product]);
         }
 

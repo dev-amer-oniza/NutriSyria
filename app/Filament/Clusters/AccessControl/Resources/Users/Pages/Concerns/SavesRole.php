@@ -7,11 +7,13 @@ use App\Filament\Clusters\AccessControl\Resources\Users\Schemas\UserForm;
 use App\Models\User;
 use App\Services\Brands\BrandLinks;
 use App\Services\Brands\BrandNutritionist;
+use App\Services\Consultations\ConsultationService;
 
 /**
  * The role field is not a column: it is taken out of the form data and given to the user with
  * Spatie (one panel role per user). A user who is no longer a brand owner keeps no brands, and
- * one who is no longer a nutritionist approves no client's recipes (BrandNutritionist).
+ * one who is no longer a nutritionist approves no client's recipes (BrandNutritionist) and
+ * follows no one (ConsultationService::release).
  */
 trait SavesRole
 {
@@ -42,6 +44,10 @@ trait SavesRole
 
         $user->syncRoles([$this->role]);
         app(BrandNutritionist::class)->accountSaved($user, $this->wasActive);
+        // The admin's role allows everything but sees no one's file.
+        if ($user->isSuperAdmin() || ! $user->allows(Access::CONSULTATIONS_PROVIDE)) {
+            app(ConsultationService::class)->release($user);
+        }
         if (! UserForm::managesOwnBrands($this->role)) {
             $user->brands()->detach();
 

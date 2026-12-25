@@ -4,7 +4,10 @@ namespace Tests\Feature;
 
 use App\Auth\Access;
 use App\Enums\NutritionApprovalStatus as Status;
+use App\Filament\Clusters\Brands\Pages\RecipeAnalysis;
+use App\Filament\Clusters\Brands\Resources\Products\Pages\CreateProduct;
 use App\Filament\Clusters\Brands\Resources\Products\Pages\EditProduct;
+use App\Filament\Clusters\Brands\Resources\Products\Pages\ListProducts;
 use App\Filament\Clusters\Kitchen\Resources\Dishes\Pages\EditKitchenDish;
 use App\Filament\Resources\RecipeReviews\Pages\EditRecipeReview;
 use App\Filament\Resources\RecipeReviews\Pages\ListRecipeReviews;
@@ -727,5 +730,73 @@ class RecipeReviewsTest extends TestCase
         $review = app(RecipeReviews::class)->one($changed);
         $this->assertSame([], $review->changes);
         $this->assertNull($review->wasKcal);
+    }
+
+    public function test_the_analysis_page_approves_only_the_numbers_it_showed(): void
+    {
+        $dish = $this->dish('مجدرة');
+        $this->enter($this->user(Access::REVIEWER, 'مراجع'));
+        $page = Livewire::withQueryParams(['product' => $dish->id])->test(RecipeAnalysis::class)->assertSee('لكل كيس');
+
+        // Its restaurant writes more oil while the page is open.
+        $this->setOil($dish, 60);
+        $page->call('approveAnalysis')->assertNotified('ما اعتُمدت')->assertNoRedirect();
+        $this->assertSame(Status::Awaiting, $this->standing($dish));
+
+        // The page shows the new numbers now, and those are the ones approved.
+        $page->call('approveAnalysis')->assertNotified('تم اعتماد التحليل');
+        $this->assertSame(Status::Approved, $this->standing($dish));
+    }
+
+    public function test_the_products_filter_lists_every_meal_that_waits(): void
+    {
+        $new = $this->dish('جديدة');
+        $changed = $this->approvedDish('تغيّرت');
+        $approved = $this->approvedDish('معتمدة');
+        $noted = $this->dish('عليها ملاحظة');
+        app(ProductReviewNotes::class)->send($noted, $this->rand, 'راجع الزيت');
+        $this->setOil($changed, 60);
+
+        $this->enter($this->owner);
+        Livewire::test(ListProducts::class)->filterTable('awaiting')
+            ->assertCanSeeTableRecords([$new, $changed])->assertCanNotSeeTableRecords([$approved, $noted]);
+    }
+
+    public function test_a_hidden_meal_is_not_said_to_be_on_the_site(): void
+    {
+        $hidden = $this->dish('مخفية');
+        $hidden->update(['is_active' => false]);
+        $shown = $this->dish('ظاهرة');
+        $this->enter($this->rand);
+
+        Livewire::test(ListRecipeReviews::class)->callAction(TestAction::make('approve')->table($hidden))
+            ->assertNotified('اعتُمدت «مخفية»، بس مخفية عن الموقع')
+            ->callAction(TestAction::make('approve')->table($shown))->assertNotified('اعتُمدت «ظاهرة» وظهرت بالموقع');
+
+        [$first, $second] = $this->owner->notifications()->whereIn('data->title', ['اعتُمدت قيم «مخفية»', 'اعتُمدت قيم «ظاهرة»'])
+            ->get()->sortBy(fn ($n) => $n->data['title'] !== 'اعتُمدت قيم «مخفية»')->pluck('data')->values();
+        $this->assertStringContainsString('لما تشغّل «ظاهر بالموقع»', $first['body']);
+        $this->assertSame(['المنتج'], array_column($first['actions'], 'label'));
+        $this->assertStringContainsString('ظهر بصفحة مطعمك', $second['body']);
+
+        $this->enter($this->owner);
+        Livewire::test(EditProduct::class, ['record' => $hidden->id])
+            ->assertSee('معتمد، بس مخفي عن الموقع')->assertDontSee('معتمد وظاهر للناس');
+        Livewire::test(EditProduct::class, ['record' => $shown->id])->assertSee('معتمد وظاهر للناس')
+            ->assertSee('الوصفة كاملة.')->assertDontSee('وبتروح للاعتماد');
+
+        // The whole restaurant is switched off: its owner has no switch for that.
+        $this->brand->update(['is_active' => false]);
+        Livewire::test(EditProduct::class, ['record' => $shown->id])->assertSee('لما تفعّل الإدارة صفحة مطعمك');
+    }
+
+    public function test_a_new_product_already_says_who_will_approve_it(): void
+    {
+        $this->enter($this->owner);
+        Livewire::test(CreateProduct::class)->assertSee('عند أخصائي مطعمك: رند')->assertDontSee('عند المراجع');
+
+        app(BrandNutritionist::class)->assign($this->brand->fresh(), null);
+        $this->enter($this->owner);
+        Livewire::test(CreateProduct::class)->assertSee('عند المراجع');
     }
 }

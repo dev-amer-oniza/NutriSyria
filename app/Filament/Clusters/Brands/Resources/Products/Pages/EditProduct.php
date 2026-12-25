@@ -23,7 +23,7 @@ class EditProduct extends EditRecord
             Action::make('analyzeRecipe')
                 ->label('تحليل الوصفة')
                 ->icon('heroicon-o-calculator')
-                ->color('success')
+                ->color('gray')
                 ->url(fn () => RecipeAnalysis::getUrl().'?product='.$this->record->id)
                 ->visible(fn () => auth()->user()?->can('view', $this->record) ?? false),
 

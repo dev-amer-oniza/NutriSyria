@@ -114,9 +114,13 @@ class ProductNotices
         $this->tellManagers($product, $by, fn (Notification $notice) => $notice
             ->title("اعتُمدت قيم «{$product->name}»")
             ->body(($changes === [] ? '' : self::who($product->brand_id, $by).' عدّل عليها قبل الاعتماد: '.RecipeDiff::text($changes).'. اطبخها هيك من هلّق. ')
-                .'صارت قيمه الغذائية رسمية، وظهر بصفحة مطعمك بالموقع.')
+                .'صارت قيمه الغذائية رسمية، '.match ($product->hiddenBy()) {
+                    'product' => 'وبيظهر بالموقع لما تشغّل «ظاهر بالموقع» من صفحته.',
+                    'brand' => 'وبيظهر بالموقع لما تفعّل الإدارة صفحة مطعمك.',
+                    null => 'وظهر بصفحة مطعمك بالموقع.',
+                })
             ->icon('heroicon-o-check-badge')
-            ->success(), onSite: true);
+            ->success(), onSite: $product->hiddenBy() === null);
     }
 
     /**
@@ -134,10 +138,10 @@ class ProductNotices
         $this->tellManagers($product, $by, fn (Notification $notice) => $notice
             ->title(self::who($product->brand_id, $by)." عدّل «{$product->name}»")
             ->body(RecipeDiff::text($changes).'. '.($approved
-                ? 'ضلّت معتمدة وظاهرة بالموقع بأرقامها الجديدة. إذا التعديل صح، اطبخها هيك من هلّق.'
+                ? ($product->hiddenBy() === null ? 'ضلّت معتمدة وظاهرة بالموقع بأرقامها الجديدة.' : 'ضلّت معتمدة بأرقامها الجديدة.').' إذا التعديل صح، اطبخها هيك من هلّق.'
                 : 'لسا بانتظار الاعتماد. إذا التعديل مو صح، رجّعه من صفحة المنتج.'))
             ->icon('heroicon-o-pencil-square')
-            ->info(), onSite: $approved);
+            ->info(), onSite: $approved && $product->hiddenBy() === null);
     }
 
     /**

@@ -157,7 +157,7 @@
                 </label>
 
                 <div class="flex flex-wrap items-center gap-3">
-                    <x-filament::button type="submit" color="success" icon="heroicon-o-check" :disabled="(bool) $problems">
+                    <x-filament::button type="submit" icon="heroicon-o-check" :disabled="(bool) $problems">
                         ابنِ الدفعة وافحصها ({{ count(array_filter($picks)) }} عنصر)
                     </x-filament::button>
                     <x-filament::button wire:click="downloadDraft" color="gray" icon="heroicon-o-arrow-down-tray">

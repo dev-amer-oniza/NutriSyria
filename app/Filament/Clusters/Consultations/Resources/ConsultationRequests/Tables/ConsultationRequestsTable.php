@@ -7,6 +7,7 @@ use App\Exceptions\ConsultationRefused;
 use App\Filament\Clusters\Consultations\Resources\Clients\Pages\ViewClient;
 use App\Models\ConsultationRequest;
 use App\Services\Consultations\ConsultationService;
+use App\Support\ArabicCount;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
@@ -21,6 +22,7 @@ class ConsultationRequestsTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->stackedOnMobile()
             // Waiting ones first, then the newest.
             ->modifyQueryUsing(fn (Builder $query) => $query
                 ->orderByRaw('case when status = ? then 0 when status = ? then 1 else 2 end', [
@@ -40,7 +42,7 @@ class ConsultationRequestsTable
                     ->label('الحالة')
                     ->badge()
                     ->description(fn (ConsultationRequest $record) => $record->isPending()
-                        ? 'يبقى '.$record->daysLeft().' أيام'
+                        ? 'يبقى '.ArabicCount::days($record->daysLeft())
                         : ($record->status === ConsultationStatus::Declined ? $record->decline_reason : null)),
                 TextColumn::make('created_at')
                     ->label('وصل')

@@ -12,6 +12,7 @@ use App\Filament\Clusters\Brands\Resources\Preparations\Pages\EditPreparation;
 use App\Filament\Clusters\Brands\Resources\Preparations\Pages\ListPreparations;
 use App\Filament\Clusters\Brands\Resources\Products\Schemas\IngredientRows;
 use App\Filament\Resources\PreparationReviews\PreparationReviewResource;
+use App\Filament\Support\GuardedDelete;
 use App\Models\Brand;
 use App\Models\Preparation;
 use App\Models\Product;
@@ -24,7 +25,6 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
-use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
@@ -197,12 +197,7 @@ class PreparationResource extends Resource
     /** A preparation in use is not deleted (the owner's decision 2a): the message names the products. */
     public static function deleteAction(DeleteAction $action): DeleteAction
     {
-        return $action->before(function (DeleteAction $action, Preparation $record): void {
-            if ($why = $record->deletionBlocker()) {
-                Notification::make()->title('ما فيك تحذفه هلق')->body($why)->danger()->persistent()->send();
-                $action->cancel();
-            }
-        });
+        return GuardedDelete::one($action);
     }
 
     public static function getPages(): array

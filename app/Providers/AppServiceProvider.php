@@ -20,6 +20,7 @@ use App\Models\ProductReviewNote;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Brands\BrandNutritionist;
+use App\Services\Consultations\ConsultationService;
 use App\Services\Nutrition\GramsConverter;
 use App\Services\Nutrition\RecipeChanges;
 use App\Services\Site\PublicCatalogCache;
@@ -58,9 +59,11 @@ class AppServiceProvider extends ServiceProvider
         });
         $this->app->terminating(fn () => $this->app->make(RecipeChanges::class)->tell());
 
-        // A nutritionist whose account is deleted hands their clients' recipes back to the reviewers.
+        // A nutritionist whose account is deleted hands their clients' recipes back to the reviewers,
+        // and the people they follow get their own numbers back.
         User::deleting(function (User $user): void {
             app(BrandNutritionist::class)->release($user);
+            app(ConsultationService::class)->release($user);
         });
         // An ingredient taken out leaves no line to read a date from: the recipe's own moves (and
         // saving it tells who approves it, above).

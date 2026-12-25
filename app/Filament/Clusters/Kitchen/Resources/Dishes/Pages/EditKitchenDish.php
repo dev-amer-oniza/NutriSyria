@@ -25,7 +25,7 @@ class EditKitchenDish extends EditRecord
             Action::make('analyzeRecipe')
                 ->label('تحليل الوجبة')
                 ->icon('heroicon-o-calculator')
-                ->color('success')
+                ->color('gray')
                 ->url(fn () => KitchenRecipeAnalysis::getUrl().'?product='.$this->record->id),
             DeleteAction::make(),
         ];

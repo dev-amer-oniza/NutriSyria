@@ -89,7 +89,7 @@
 
             <div class="mt-6 flex flex-wrap items-center gap-3">
                 @if ($report['records']['ready'] > 0)
-                    <x-filament::button wire:click="commitBundle" color="success" icon="heroicon-o-check">
+                    <x-filament::button wire:click="commitBundle" icon="heroicon-o-check">
                         احفظ وافتح المراجعة ({{ $report['records']['ready'] }} سجل)
                     </x-filament::button>
                 @endif
