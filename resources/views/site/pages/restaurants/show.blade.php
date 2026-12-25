@@ -7,7 +7,6 @@
         // What it offers: its menu sections, in its order (the approved ones, then those under review).
         $offers = collect($sections)->pluck('name')->merge(collect($pending)->pluck('category'))->filter()->unique()->values();
         $phone = $restaurant->phones[0] ?? null;
-        $mapUrl = $restaurant->mapUrl();
         $place = collect([$restaurant->city, $restaurant->address])->filter()->join('، ');
         $hasActions = $phone || $restaurant->whatsappUrl;
         // "Open now" only from days and times filled in the panel, never guessed from the free text.
@@ -45,10 +44,7 @@
                         @if ($place)
                             <div class="ns-place__fact">
                                 <dt>@include('site.partials.activity-icon', ['name' => 'map-pin'])المكان</dt>
-                                <dd>
-                                    {{ $place }}
-                                    @if ($mapUrl)<a class="ns-place__map" href="{{ $mapUrl }}" target="_blank" rel="noopener">@include('site.partials.activity-icon', ['name' => 'map-2'])افتحه على الخريطة</a>@endif
-                                </dd>
+                                <dd>{{ $place }}</dd>
                             </div>
                         @endif
                         @if ($hours || $restaurant->openingHours)
