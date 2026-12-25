@@ -67,17 +67,19 @@ class RecipePreview
     }
 
     /**
-     * A preparation's 100 g, live on its page (تحضيراتي): from its weight once made, or the
-     * sum of its foods. For the owner only; products count it through their own analysis.
+     * What a preparation holds, live on its page (تحضيراتي): all of it, as a product made of all of
+     * it shows, and per 100 g of its weight once made (or of its foods' sum). Products count it
+     * through their own analysis.
      *
      * @param  array<string, mixed>|null  $state  the form's state (ingredients, weight_after_g)
-     * @return array{rows: int, complete: int, unconverted: list<string>, per100g: array<string, ?float>, grams: ?float, holds: ?float}
+     * @return array{rows: int, complete: int, unconverted: list<string>, whole: array<string, ?float>, per100g: array<string, ?float>, grams: ?float, holds: ?float}
      */
     public function per100g(?array $state): array
     {
         [$rows, $lines] = self::typed($state['ingredients'] ?? [], withPreparations: false);
         $weight = (float) ($state['weight_after_g'] ?? 0);
-        $empty = ['rows' => $rows, 'complete' => count($lines), 'unconverted' => [], 'per100g' => array_fill_keys(self::SHOWN, null), 'grams' => null, 'holds' => null];
+        $none = array_fill_keys(self::SHOWN, null);
+        $empty = ['rows' => $rows, 'complete' => count($lines), 'unconverted' => [], 'whole' => $none, 'per100g' => $none, 'grams' => null, 'holds' => null];
         if ($lines === []) {
             return $empty;
         }
@@ -88,18 +90,28 @@ class RecipePreview
             return $empty;
         }
 
-        $per100g = array_fill_keys(self::SHOWN, null);
-        foreach ($weight > 0 ? $result->per100gAfterCooking() : $result->per100gRaw() as $row) {
-            $code = $row['nutrient']['code'] ?? null;
-            if (in_array($code, self::SHOWN, true)) {
-                $per100g[$code] = $row['amount'];
-            }
-        }
-
-        return [...$empty, 'unconverted' => array_column($result->unconvertedIngredients, 'label'), 'per100g' => $per100g,
+        return [...$empty, 'unconverted' => array_column($result->unconvertedIngredients, 'label'),
+            'whole' => self::shown($result->perServing()),
+            'per100g' => self::shown($weight > 0 ? $result->per100gAfterCooking() : $result->per100gRaw()),
             'grams' => $weight > 0 ? $weight : $result->gramsTotal,
             // Its foods hold more than the weight typed for it: the grams it cannot weigh less than.
             'holds' => $weight > 0 && RecipeAnalysisResult::cannotHold($weight, $result->macros()) ? $result->macros() : null];
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $rows
+     * @return array<string, ?float> the four on the page, by code
+     */
+    private static function shown(array $rows): array
+    {
+        $amounts = array_fill_keys(self::SHOWN, null);
+        foreach ($rows as $row) {
+            if (in_array($row['nutrient']['code'] ?? null, self::SHOWN, true)) {
+                $amounts[$row['nutrient']['code']] = $row['amount'];
+            }
+        }
+
+        return $amounts;
     }
 
     /**

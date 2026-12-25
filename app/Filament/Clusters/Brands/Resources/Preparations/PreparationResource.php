@@ -116,7 +116,7 @@ class PreparationResource extends Resource
                 ->components([IngredientRows::preparationRepeater()]),
             Section::make('٣. بعد التحضير')
                 ->components([self::weightField()]),
-            self::per100g(),
+            self::contents(),
         ]);
     }
 
@@ -130,10 +130,11 @@ class PreparationResource extends Resource
             ->live(onBlur: true);
     }
 
-    /** What 100 g of it hold, from what is typed now. */
-    public static function per100g(): Section
+    /** What it holds, from what is typed now. */
+    public static function contents(): Section
     {
-        return Section::make('الـ100 غ منه')
+        return Section::make('شو في بهالتحضير؟')
+            ->icon('heroicon-o-calculator')
             ->components([
                 View::make('filament.clusters.brands.components.preparation-preview')
                     ->viewData(fn (Get $get) => ['preview' => app(RecipePreview::class)->per100g([

@@ -73,7 +73,7 @@ class PreparationReviewResource extends Resource
                         ->components([IngredientRows::preparationRepeater()]),
                     Section::make('بعد التحضير')
                         ->components([PreparationResource::weightField()]),
-                    PreparationResource::per100g(),
+                    PreparationResource::contents(),
                 ])->columnSpan(['default' => 1, 'xl' => 2]),
                 Section::make('الوجبات اللي فيها هالتحضير')
                     ->description('سعرات الوحدة اللي بتنباع، وبتتغيّر مع كل كمية بتكتبها.')
