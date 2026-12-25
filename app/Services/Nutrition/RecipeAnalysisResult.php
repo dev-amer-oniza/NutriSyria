@@ -86,20 +86,18 @@ final readonly class RecipeAnalysisResult
      * typed wrong, which no approval may turn into official values (the owner's decision 12a). One
      * percent over is only rounding: pure oil is all fat. Null when the numbers can be true.
      *
-     * A preparation that is itself heavier inside than it weighs is named instead: the mistake is
-     * on its page, and correcting the meal's own weight would only hide it (the owner's report).
+     * A preparation that is itself heavier inside than it weighs comes first, by its name, however
+     * light the rest of the meal makes it (yoghurt with it would hide the mistake): the wrong
+     * weight is on its page, and no meal with it is approved until it is put right (the owner's
+     * decision).
      */
     public function impossible(ServingUnit $unit): ?string
     {
-        if (! $this->hasWeightAfterCooking()) {
-            return null;
-        }
-        $macros = $this->macros();
-        if (! self::cannotHold($this->weightAfterCookingG, $macros)) {
-            return null;
-        }
         if ($preparation = $this->impossiblePreparation()) {
             return "رقم مستحيل: كل 100 غ من تحضير «{$preparation['name']}» فيها ".RecipeDiff::number(round($preparation['per100g'])).' غ مغذيات';
+        }
+        if (! $this->hasWeightAfterCooking() || ! self::cannotHold($this->weightAfterCookingG, $macros = $this->macros())) {
+            return null;
         }
 
         return 'رقم مستحيل: '.RecipeDiff::number(round($macros / $this->servings)).' غ مغذيات ب'

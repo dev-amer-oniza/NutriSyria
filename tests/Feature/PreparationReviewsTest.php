@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Auth\Access;
 use App\Enums\NutritionApprovalStatus as Status;
+use App\Exceptions\RecipeNotApprovable;
 use App\Filament\Clusters\Brands\Resources\Preparations\Pages\EditPreparation;
 use App\Filament\Clusters\Brands\Resources\Preparations\PreparationResource;
 use App\Filament\Clusters\Brands\Resources\Products\Pages\EditProduct;
@@ -25,6 +26,7 @@ use App\Models\User;
 use App\Services\Brands\BrandNutritionist;
 use App\Services\Nutrition\RecipeAnalysisService;
 use App\Services\Site\MealCatalog;
+use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Collection;
@@ -516,6 +518,42 @@ class PreparationReviewsTest extends TestCase
         $dish->recipe->update(['weight_after_cooking_g' => 50]);
         Livewire::test(EditRecipeReview::class, ['record' => $dish->id])
             ->assertSee('رقم مستحيل: 61 غ مغذيات بصحن وزنه 50 غ. راجع الوزن أو العدد.');
+    }
+
+    /** The rest of the meal is light enough to hide it: the plate adds up, the preparation does not. */
+    public function test_no_meal_is_approved_with_an_impossible_preparation_however_light_the_rest(): void
+    {
+        $before = $this->approved($this->dish('معتمدة من قبل', $this->cream));
+        // Typed wrong before the rule: the approved meal keeps its approval and its place on the site.
+        DB::table('preparations')->where('id', $this->cream->id)->update(['weight_after_g' => 200]);
+        $dish = $this->dish('مع عدس', $this->cream);
+        $why = 'رقم مستحيل: كل 100 غ من تحضير «كريمة تمر» فيها 121 غ مغذيات';
+        $service = app(RecipeAnalysisService::class);
+
+        $result = $service->analyze($dish->fresh());
+        $this->assertLessThan($result->weightAfterCookingG, $result->macros());
+        try {
+            $service->approve($dish->fresh(), $result, $this->rand);
+            $this->fail('It was approved.');
+        } catch (RecipeNotApprovable $e) {
+            $this->assertStringContainsString($why, $e->getMessage());
+        }
+
+        $this->enter($this->rand);
+        // The table never breaks a line between a number and its unit.
+        Livewire::test(ListRecipeReviews::class)->assertSee(preg_replace('/(?<=\d) /u', "\u{A0}", $why))
+            ->assertActionHidden(TestAction::make('approve')->table($dish))
+            ->assertActionVisible(TestAction::make('open')->table($dish));
+        $this->assertSame(Status::Approved, $this->standing($before));
+        $this->assertSame([$before->id], $this->menu());
+
+        // Corrected by whoever approves: the approved one is worked out again, the other can be approved.
+        $page = $this->approversPage()->assertSee('ما بتنعتمد وجبة فيها هالتحضير قبل ما ينصلّح');
+        $this->travel(5)->seconds();
+        $page->set('data.weight_after_g', 400)->call('save')->assertNotified('انحفظ التحضير');
+        $this->assertSame(Status::Approved, $this->standing($before));
+        $this->approved($dish);
+        $this->assertSame([$before->id, $dish->id], $this->menu());
     }
 
     public function test_the_owner_reads_the_impossible_weight_where_it_is_typed(): void
