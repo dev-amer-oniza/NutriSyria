@@ -22,6 +22,7 @@ use App\Models\Product;
 use App\Models\ProductRecipe;
 use App\Models\ProductRecipeIngredient;
 use App\Services\Nutrition\RecipeAnalysisService;
+use App\Services\Nutrition\RecipePreview;
 use App\Services\Site\MealCatalog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -129,6 +130,40 @@ class PreparationsTest extends TestCase
         $this->assertFalse($result->canSaveOfficialValue());
     }
 
+    /** The owner's own sauce: 7 g of oil in 22 g read as "32 g of fat" here and 7 g on the product. */
+    public function test_the_page_shows_all_of_it_first_the_same_as_a_product_made_of_it(): void
+    {
+        $oil = $this->ingredient('زيت زيتون', allergens: []);
+        $lemon = $this->ingredient('عصير ليمون', allergens: []);
+        foreach ([[$oil, 884, 0, 100, 0], [$lemon, 22, 0.35, 0.24, 6.9]] as [$record, $kcal, $protein, $fat, $carbs]) {
+            foreach (['energy_kcal' => $kcal, 'protein_g' => $protein, 'fat_g' => $fat, 'carbohydrate_g' => $carbs] as $code => $amount) {
+                FoodNutrientValue::create(['food_source_record_id' => $record->id, 'nutrient_id' => $this->nutrients[$code]->id,
+                    'amount_per_100g' => $amount, 'unit' => $this->nutrients[$code]->unit]);
+            }
+        }
+        $row = fn (FoodSourceRecord $record, float $grams) => ['food_source_record_id' => $record->id, 'amount' => $grams, 'measure_unit_id' => $this->grams->id];
+        $rows = [$row($oil, 7), $row($lemon, 15)];
+
+        $preview = app(RecipePreview::class);
+        $sauce = $preview->per100g(['ingredients' => $rows]);
+        $this->assertEqualsWithDelta(7.036, $sauce['whole']['fat_g'], 0.0001);
+        $this->assertEqualsWithDelta(65.18, $sauce['whole']['energy_kcal'], 0.0001);
+        $this->assertSame($preview->of(['servings' => 1, 'ingredients' => $rows])['perServing'], $sauce['whole']);
+        // Per 100 g it is the same sauce, 100 ÷ 22 times over.
+        $this->assertEqualsWithDelta(7.036 * 100 / 22, $sauce['per100g']['fat_g'], 0.0001);
+
+        // Water that cooked off changes what 100 g hold, not what all of it holds.
+        $reduced = $preview->per100g(['ingredients' => $rows, 'weight_after_g' => 11]);
+        $this->assertSame($sauce['whole'], $reduced['whole']);
+        $this->assertEqualsWithDelta(7.036 * 100 / 11, $reduced['per100g']['fat_g'], 0.0001);
+
+        $this->signInAs(Access::BRAND_OWNER)->brands()->attach($this->brand->id);
+        $page = Livewire::test(CreatePreparation::class)->fillForm(['name' => 'صوص', 'ingredients' => $rows])->html();
+        $text = (string) preg_replace('/\s+/u', ' ', strip_tags($page));
+        $this->assertStringContainsString('الكمية كلها (22 غ) 65 سعرة تقريبي بروتين 0.1 غ كربوهيدرات 1.0 غ دهون 7.0 غ '
+            .'لكل 100 غ منه: 296 سعرة · بروتين 0.2 غ · كربوهيدرات 4.7 غ · دهون 32.0 غ', $text);
+    }
+
     public function test_the_owner_writes_a_preparation_and_picks_it_in_a_product(): void
     {
         $this->signInAs(Access::BRAND_OWNER)->brands()->attach($this->brand->id);
@@ -139,7 +174,8 @@ class PreparationsTest extends TestCase
                 ['food_source_record_id' => $this->dates->id, 'amount' => 300, 'measure_unit_id' => $this->grams->id],
                 ['food_source_record_id' => $this->water->id, 'amount' => 100, 'measure_unit_id' => $this->grams->id],
             ]])
-            ->assertSee('كل 100 غ')
+            ->assertSee('الكمية كلها (400 غ)')
+            ->assertSee('لكل 100 غ منه:')
             ->call('create')
             ->assertHasNoFormErrors();
         $cream = Preparation::with('ingredients')->sole();
