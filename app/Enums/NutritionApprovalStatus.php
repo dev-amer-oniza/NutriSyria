@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 
 /**
- * Where a product's official nutrition values stand, for the brand owner and the nutritionist.
+ * Where a product's official nutrition values stand, for the brand owner and whoever approves them.
  * Read from a product loaded through withApprovalData(). "Changed" is a change to the recipe
  * itself after the approval (an ingredient added, edited or taken out, the weight, the servings);
  * the dish's name, picture, price or the order of its rows is not (App\Models\Concerns\DatedByTheRecipe).
@@ -40,7 +40,7 @@ enum NutritionApprovalStatus: string implements HasColor, HasIcon, HasLabel
 
     public static function of(Product $product): self
     {
-        // The nutritionist asked for a change: the brand owner's turn, whatever else holds.
+        // Whoever approves it asked for a change: the brand owner's turn, whatever else holds.
         if ($product->has_open_notes) {
             return self::ChangesRequested;
         }
@@ -64,7 +64,7 @@ enum NutritionApprovalStatus: string implements HasColor, HasIcon, HasLabel
         return match ($this) {
             self::NoRecipe => 'بلا وصفة',
             self::ChangesRequested => 'مطلوب تعديل',
-            self::Awaiting => 'ينتظر اعتماد المراجع',
+            self::Awaiting => 'ينتظر الاعتماد',
             self::Changed => 'تغيّرت الوصفة بعد الاعتماد',
             self::Approved => 'قيم رسمية معتمدة',
         };
@@ -91,7 +91,7 @@ enum NutritionApprovalStatus: string implements HasColor, HasIcon, HasLabel
         };
     }
 
-    /** Needs the nutritionist: nothing approved yet, or the recipe moved on since. */
+    /** Needs whoever approves it: nothing approved yet, or the recipe moved on since. */
     public function needsReview(): bool
     {
         return $this === self::Awaiting || $this === self::Changed;

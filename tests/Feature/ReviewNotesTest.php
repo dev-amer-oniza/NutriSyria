@@ -116,7 +116,7 @@ class ReviewNotesTest extends TestCase
         $this->assertFalse($note->isOpen());
         $this->assertSame('صحّحت العدس إلى 150 غ.', $note->resolution);
         $this->assertSame($this->owner->id, (int) $note->resolved_by);
-        $this->assertStringContainsString('150 غ', $nutritionist->notifications()->first()->data['body']);
+        $this->assertStringContainsString('150 غ', $nutritionist->notifications()->where('data->title', 'like', '%عُدّلت%')->sole()->data['body']);
         $this->assertSame(NutritionApprovalStatus::Awaiting, $this->approvalStatus());
 
         $service->approve($this->product, $service->analyze($this->product->fresh()), $nutritionist);

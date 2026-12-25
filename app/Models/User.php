@@ -121,7 +121,11 @@ class User extends Authenticatable implements FilamentUser
         return $this->hasMany(UserDietTemplate::class);
     }
 
-    /** A nutritionist's public profile on the site. */
+    /**
+     * A nutritionist's public profile on the site.
+     *
+     * @return HasOne<NutritionistProfile, $this>
+     */
     public function nutritionistProfile(): HasOne
     {
         return $this->hasOne(NutritionistProfile::class);
@@ -154,5 +158,32 @@ class User extends Authenticatable implements FilamentUser
     public function managesBrand(?int $brandId): bool
     {
         return $brandId !== null && in_array($brandId, $this->managedBrandIds(), true);
+    }
+
+    /** @var list<int>|null ids of the brands whose recipes this nutritionist approves, loaded once per request */
+    private ?array $reviewedBrandIds = null;
+
+    /**
+     * The clients whose recipes this person approves because the admin linked them (App\Services
+     * \Brands\BrandNutritionist): only while the account is an active nutritionist.
+     *
+     * @return list<int>
+     */
+    public function reviewedBrandIds(): array
+    {
+        return $this->reviewedBrandIds ??= $this->is_active !== false && $this->hasRole(Access::NUTRITIONIST)
+            ? DB::table('brands')->where('nutritionist_id', $this->getKey())->where('is_platform', false)->pluck('id')->map(fn ($id) => (int) $id)->all()
+            : [];
+    }
+
+    public function reviewsBrand(?int $brandId): bool
+    {
+        return $brandId !== null && in_array($brandId, $this->reviewedBrandIds(), true);
+    }
+
+    /** Approves recipes: every restaurant's (the permission), or those of the clients linked to them. */
+    public function approvesRecipes(): bool
+    {
+        return $this->allows(Access::NUTRITION_APPROVE) || $this->reviewedBrandIds() !== [];
     }
 }

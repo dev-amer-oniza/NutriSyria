@@ -47,6 +47,11 @@ class BrandsTable
                     ->counts('products')
                     ->badge()
                     ->color('success'),
+                // Who approves its recipes: the admin's to know and to pick.
+                TextColumn::make('nutritionist.name')
+                    ->label('أخصائي التغذية')
+                    ->placeholder('المراجع')
+                    ->visible(fn () => (bool) auth()->user()?->isSuperAdmin()),
                 TextColumn::make('phone_1')
                     ->label('الهاتف')
                     ->placeholder('—'),

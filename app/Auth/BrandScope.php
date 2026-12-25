@@ -8,7 +8,8 @@ use Illuminate\Database\Eloquent\Builder;
 /**
  * Narrows brand and product queries to what the signed-in user may see. Used by the resources
  * (lists, record pages, global search), the brand pickers and the brand filter, so a brand
- * owner never receives another brand's rows, not even its name in a dropdown.
+ * owner never receives another brand's rows, not even its name in a dropdown. A nutritionist
+ * linked to a client reads that client's rows only.
  */
 final class BrandScope
 {
@@ -22,7 +23,9 @@ final class BrandScope
             return null;
         }
 
-        return $user->allows(Access::BRANDS_MANAGE_OWN) ? $user->managedBrandIds() : [];
+        $ids = $user->allows(Access::BRANDS_MANAGE_OWN) ? $user->managedBrandIds() : [];
+
+        return $readOnly ? array_values(array_unique([...$ids, ...$user->reviewedBrandIds()])) : $ids;
     }
 
     /** Restaurants only: the platform's own kitchen has its own pages. */

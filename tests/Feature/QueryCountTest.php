@@ -39,6 +39,8 @@ class QueryCountTest extends TestCase
 
     private function queries(Closure $run): int
     {
+        // The notices of recipes the test just saved go out first: they are not this page's.
+        $this->app->terminate();
         DB::flushQueryLog();
         DB::enableQueryLog();
         $run();

@@ -1,45 +1,68 @@
 {{--
     Where the dish stands, as a path to read at a glance instead of a status to choose (the owner's
-    request): الوصفة ← عند المراجع ← ظاهر بالموقع. Param $status (App\Enums\NutritionApprovalStatus,
-    null on a new product). "مطلوب تعديل" and "تغيّرت بعد الاعتماد" mark the step they are at.
+    request): الوصفة ← عند اللي بيعتمدها ← ظاهر بالموقع. From ProductForm::stepsOf: $status
+    (App\Enums\NutritionApprovalStatus, null on a new product), $missing (what the recipe still
+    lacks: it goes to nobody before that), $nutritionist (the client's own, by name, or null for the
+    reviewers), $place (مطعمك / براندك), $approver (the reader approves it: told what to do instead).
 --}}
 @php
     use App\Enums\NutritionApprovalStatus as S;
 
-    $at = match ($status) {
-        null, S::NoRecipe => 1,
-        S::Awaiting, S::Changed, S::ChangesRequested => 2,
-        S::Approved => 3,
+    $incomplete = $missing !== [];
+    $at = match (true) {
+        $status === null, $status === S::NoRecipe, $incomplete => 1,
+        $status === S::Approved => 3,
+        default => 2,
     };
+    // Named as the reader knows them: the owner's own nutritionist, or the platform's reviewer.
+    $who = $nutritionist ? ($approver ? "الأخصائي: {$nutritionist}" : "أخصائي {$place}: {$nutritionist}") : 'المراجع';
     $steps = [
         1 => 'اكتب الوصفة',
-        2 => $status === S::ChangesRequested ? 'المراجع طلب تعديل' : 'عند المراجع',
+        2 => match (true) {
+            $status === S::ChangesRequested => $approver ? 'عند صاحب المطعم للتعديل' : 'مطلوب منك تعديل',
+            // Whoever approved it may not be who has the client now.
+            $at === 3 => 'تمت المراجعة',
+            default => "عند {$who}",
+        },
         3 => 'معتمد وظاهر بالموقع',
     ];
-    // What it means for the owner right now, and what happens next (the owner's request: say it plainly).
-    $next = match ($status) {
-        null, S::NoRecipe => [
+    // What it means for the reader right now, and what happens next (the owner's request: say it plainly).
+    $next = match (true) {
+        $incomplete => [
+            'title' => 'الوصفة لسا ناقصة',
+            'text' => 'ناقصها: '.implode('، ', $missing).'. '.($approver
+                ? 'بيوصل إشعار لما يكمّلها صاحب المطعم.'
+                : ($status === S::Changed ? 'الطبق مو ظاهر بالموقع لحد ما تكمّلها وتنعتمد.' : 'لما تكمّلها وتحفظ، بتروح للاعتماد لحالها.')),
+        ],
+        ($status === null || $status === S::NoRecipe) && $approver => ['title' => 'بلا وصفة بعد', 'text' => 'بيوصل إشعار لما يكتبها صاحب المطعم.'],
+        $status === null, $status === S::NoRecipe => [
             'title' => 'ابدأ بالوصفة',
-            'text' => 'عبّي الخطوات ١ و٢ و٣ تحت واضغط «حفظ». الوصفة بتروح لمراجع الوصفات لحالها، ما في شي تاني تعمله.',
+            'text' => 'عبّي الخطوات ١ و٢ و٣ تحت واضغط «حفظ». الوصفة بتروح '.($nutritionist ? "لأخصائي {$place}" : 'لمراجع الوصفات').' لحالها، ما في شي تاني تعمله.',
         ],
-        S::Awaiting => [
-            'title' => 'الوصفة عند مراجع الوصفات هلق',
-            'text' => 'ما عليك شي. هو عم يتأكد من المكوّنات والكميات. لما يخلص بيوصلك إشعار على الجرس فوق: يا «اعتُمد» وبيطلع الطبق للناس بالموقع، يا «بدها تعديل» مع ملاحظة بتقلك شو تغيّر.',
+        $approver => match ($status) {
+            S::Awaiting => ['title' => 'تنتظر الاعتماد', 'text' => 'افتح «تحليل الوصفة»: إذا القيم صح اعتمدها وبتظهر بالموقع، وإذا في شي غلط ابعت ملاحظة لصاحب المطعم.'],
+            S::Changed => ['title' => 'تغيّرت الوصفة، وتنتظر الاعتماد من جديد', 'text' => 'عدّلها صاحب المطعم بعد الاعتماد، فانشالت عن الموقع. افتح «تحليل الوصفة» وراجع القيم الجديدة.'],
+            S::ChangesRequested => ['title' => 'عند صاحب المطعم للتعديل', 'text' => 'عليها ملاحظة مفتوحة. بيوصل إشعار لما يعدّلها.'],
+            default => ['title' => 'معتمدة وظاهرة للناس', 'text' => 'إذا عدّل صاحب المطعم الوصفة، بترجع لهون لتنعتمد من جديد.'],
+        },
+        $status === S::Awaiting => [
+            'title' => $nutritionist ? "الوصفة عند {$who}" : 'الوصفة عند مراجع الوصفات هلق',
+            'text' => 'ما عليك شي. عم يتأكد من المكوّنات والكميات. لما يخلص بيوصلك إشعار على الجرس فوق: يا «اعتُمد» وبيطلع الطبق للناس بالموقع، يا «بدها تعديل» مع ملاحظة بتقلك شو تغيّر.',
         ],
-        S::Changed => [
-            'title' => 'عدّلت الوصفة، فرجعت للمراجع',
-            'text' => 'لحتى يراجع التعديل ويعتمده، الطبق بينشال عن الموقع. بيوصلك إشعار على الجرس لما يخلص ويرجع يظهر.',
+        $status === S::Changed => [
+            'title' => $nutritionist ? 'تغيّرت الوصفة، فرجعت لأخصائيك' : 'تغيّرت الوصفة، فرجعت للمراجع',
+            'text' => 'لحد ما يراجع التعديل ويعتمده، الطبق مو ظاهر بالموقع. بيوصلك إشعار على الجرس لما يخلص ويرجع يظهر.',
         ],
-        S::ChangesRequested => [
-            'title' => 'المراجع طلب تعديل',
-            'text' => 'اقرأ ملاحظته تحت، عدّل الوصفة واضغط «حفظ»، وبعدين اضغط «تم التعديل» لترجع له.',
+        $status === S::ChangesRequested => [
+            'title' => 'مطلوب منك تعديل',
+            'text' => 'اقرأ الملاحظة تحت، عدّل الوصفة واضغط «حفظ»، وبعدين اضغط «تم التعديل» لترجع للاعتماد.',
         ],
-        S::Approved => [
+        default => [
             'title' => 'معتمد وظاهر للناس',
-            'text' => 'قيمه الرسمية ظاهرة بالموقع. إذا غيّرت الوصفة (مكوّن، كمية، وزن أو عدد) بينشال الطبق عن الموقع لحد ما يراجعها المراجع. الاسم والصورة والوصف والسعر عدّلهن براحتك.',
+            'text' => 'قيمه الرسمية ظاهرة بالموقع. إذا غيّرت الوصفة (مكوّن، كمية، وزن أو عدد) بينشال الطبق عن الموقع لحد ما '.($nutritionist ? 'يعتمدها أخصائيك' : 'يراجعها المراجع').'. الاسم والصورة والوصف والسعر عدّلهن براحتك.',
         ],
     };
-    $attention = $status === S::ChangesRequested;
+    $attention = $status === S::ChangesRequested || $incomplete;
 @endphp
 
 <div class="flex flex-col gap-3">

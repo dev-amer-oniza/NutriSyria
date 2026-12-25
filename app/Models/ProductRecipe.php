@@ -55,6 +55,7 @@ class ProductRecipe extends Model
         return $this->belongsTo(Product::class);
     }
 
+    /** @return HasMany<ProductRecipeIngredient, $this> */
     public function ingredients(): HasMany
     {
         return $this->hasMany(ProductRecipeIngredient::class)->orderBy('sort_order');

@@ -20,7 +20,7 @@ class PreparationPolicy
 
     public function viewAny(User $user): bool
     {
-        return ! $user->isSuperAdmin() && $this->products->viewAny($user);
+        return ! $user->isSuperAdmin() && $this->products->browsesMenus($user);
     }
 
     public function view(User $user, Preparation $preparation): bool

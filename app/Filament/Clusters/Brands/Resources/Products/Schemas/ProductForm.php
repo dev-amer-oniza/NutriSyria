@@ -3,6 +3,7 @@
 namespace App\Filament\Clusters\Brands\Resources\Products\Schemas;
 
 use App\Auth\BrandScope;
+use App\Enums\BrandKind;
 use App\Enums\NutritionApprovalStatus;
 use App\Enums\ServingUnit;
 use App\Filament\Clusters\Brands\Resources\Brands\BrandResource;
@@ -11,10 +12,13 @@ use App\Filament\Clusters\Brands\Resources\Preparations\PreparationResource;
 use App\Filament\Clusters\Brands\Resources\Products\ProductResource;
 use App\Filament\Support\ImageUpload;
 use App\Livewire\ReviewNotesPanel;
+use App\Models\Brand;
 use App\Models\Preparation;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Rules\SyrianPrice;
+use App\Services\Brands\BrandNutritionist;
+use App\Services\Nutrition\RecipeAnalysisService;
 use App\Services\Nutrition\RecipePreview;
 use App\Support\Amount;
 use App\Support\SyrianPounds;
@@ -47,9 +51,9 @@ class ProductForm
             ->components([
                 // Where the dish stands: a path to read, not a status to pick (the owner's request).
                 View::make('filament.clusters.brands.components.product-steps')
-                    ->viewData(fn ($record) => ['status' => self::statusOf($record)]),
+                    ->viewData(fn ($record) => self::stepsOf($record)),
                 // First on the page, so a brand owner opening it from a notification sees it at once.
-                Section::make('ملاحظة المراجع')
+                Section::make('ملاحظات المراجعة')
                     ->icon('heroicon-o-chat-bubble-left-right')
                     ->visible(fn ($record) => $record
                         && ($record->reviewNotes()->exists() || auth()->user()?->can('sendReviewNote', $record)))
@@ -144,6 +148,27 @@ class ProductForm
         $product = NutritionApprovalStatus::withApprovalData(Product::query())->find($record->getKey());
 
         return $product instanceof Product ? NutritionApprovalStatus::of($product) : null;
+    }
+
+    /**
+     * Where the dish stands and who has it: the client's own nutritionist by name, or the
+     * reviewers. A recipe still missing something was sent to nobody yet, so it says what is left.
+     *
+     * @return array{status: ?NutritionApprovalStatus, missing: list<string>, nutritionist: ?string, place: string, approver: bool}
+     */
+    private static function stepsOf(mixed $record): array
+    {
+        $status = self::statusOf($record);
+        $brand = $record instanceof Product ? $record->loadMissing('brand')->brand : null;
+        $nutritionist = $brand instanceof Brand ? app(BrandNutritionist::class)->of($brand) : null;
+
+        return [
+            'status' => $status,
+            'missing' => $status?->needsReview() ? app(RecipeAnalysisService::class)->missing(Product::query()->findOrFail($record->getKey())) : [],
+            'nutritionist' => $nutritionist ? BrandNutritionist::nameOf($nutritionist) : null,
+            'place' => $brand instanceof Brand && $brand->kind === BrandKind::Brand ? 'براندك' : 'مطعمك',
+            'approver' => $record instanceof Product && (auth()->user()?->can('approveNutrition', $record) ?? false),
+        ];
     }
 
     /**

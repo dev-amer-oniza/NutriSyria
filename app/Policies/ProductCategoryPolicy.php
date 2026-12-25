@@ -16,7 +16,7 @@ class ProductCategoryPolicy
 
     public function viewAny(User $user): bool
     {
-        return $this->products->viewAny($user);
+        return $this->products->browsesMenus($user);
     }
 
     public function view(User $user, ProductCategory $category): bool
