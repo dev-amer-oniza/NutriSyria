@@ -26,26 +26,7 @@ class RecipePreview
      */
     public function of(?array $recipe): array
     {
-        $lines = [];
-        $rows = 0;
-        foreach ((array) ($recipe['ingredients'] ?? []) as $row) {
-            if (! is_array($row)) {
-                continue;
-            }
-            $rows++;
-            if (empty($row['food_source_record_id']) || empty($row['measure_unit_id']) || (float) ($row['amount'] ?? 0) <= 0) {
-                continue;
-            }
-            $preparation = IngredientRows::preparationId($row['food_source_record_id']);
-            $lines[] = new RecipeLine(
-                recordId: $preparation ? 0 : (int) $row['food_source_record_id'],
-                unitId: (int) $row['measure_unit_id'],
-                amount: (float) $row['amount'],
-                portionId: ! empty($row['food_portion_id']) ? (int) $row['food_portion_id'] : null,
-                addedAfterCooking: (bool) ($row['is_added_after_cooking'] ?? false),
-                preparationId: $preparation,
-            );
-        }
+        [$rows, $lines] = self::typed($recipe['ingredients'] ?? []);
 
         $servings = (float) ($recipe['servings'] ?? 1);
         $servings = $servings > 0 ? $servings : 1.0;
@@ -91,23 +72,7 @@ class RecipePreview
      */
     public function per100g(?array $state): array
     {
-        $lines = [];
-        $rows = 0;
-        foreach ((array) ($state['ingredients'] ?? []) as $row) {
-            if (! is_array($row)) {
-                continue;
-            }
-            $rows++;
-            if (empty($row['food_source_record_id']) || empty($row['measure_unit_id']) || (float) ($row['amount'] ?? 0) <= 0) {
-                continue;
-            }
-            $lines[] = new RecipeLine(
-                recordId: (int) $row['food_source_record_id'],
-                unitId: (int) $row['measure_unit_id'],
-                amount: (float) $row['amount'],
-                portionId: ! empty($row['food_portion_id']) ? (int) $row['food_portion_id'] : null,
-            );
-        }
+        [$rows, $lines] = self::typed($state['ingredients'] ?? [], withPreparations: false);
         $weight = (float) ($state['weight_after_g'] ?? 0);
         $empty = ['rows' => $rows, 'complete' => count($lines), 'unconverted' => [], 'per100g' => array_fill_keys(self::SHOWN, null), 'grams' => null];
         if ($lines === []) {
@@ -130,5 +95,45 @@ class RecipePreview
 
         return [...$empty, 'unconverted' => array_column($result->unconvertedIngredients, 'label'), 'per100g' => $per100g,
             'grams' => $weight > 0 ? $weight : $result->gramsTotal];
+    }
+
+    /**
+     * A preparation as it is being written, for the meals that use it (RecipeAnalysisService::analyzeMany).
+     *
+     * @param  array<string, mixed>|null  $state  the form's state (ingredients, weight_after_g)
+     * @return array{weight: ?float, lines: list<RecipeLine>}
+     */
+    public static function preparation(?array $state): array
+    {
+        $weight = (float) ($state['weight_after_g'] ?? 0);
+
+        return ['weight' => $weight > 0 ? $weight : null, 'lines' => self::typed($state['ingredients'] ?? [], withPreparations: false)[1]];
+    }
+
+    /**
+     * The rows typed on the page: how many there are, and those complete enough to count.
+     *
+     * @return array{int, list<RecipeLine>}
+     */
+    private static function typed(mixed $state, bool $withPreparations = true): array
+    {
+        $rows = array_filter((array) $state, is_array(...));
+        $lines = [];
+        foreach ($rows as $row) {
+            if (empty($row['food_source_record_id']) || empty($row['measure_unit_id']) || (float) ($row['amount'] ?? 0) <= 0) {
+                continue;
+            }
+            $preparation = $withPreparations ? IngredientRows::preparationId($row['food_source_record_id']) : null;
+            $lines[] = new RecipeLine(
+                recordId: $preparation ? 0 : (int) $row['food_source_record_id'],
+                unitId: (int) $row['measure_unit_id'],
+                amount: (float) $row['amount'],
+                portionId: ! empty($row['food_portion_id']) ? (int) $row['food_portion_id'] : null,
+                addedAfterCooking: (bool) ($row['is_added_after_cooking'] ?? false),
+                preparationId: $preparation,
+            );
+        }
+
+        return [count($rows), $lines];
     }
 }

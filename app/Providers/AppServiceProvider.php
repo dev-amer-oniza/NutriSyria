@@ -94,6 +94,7 @@ class AppServiceProvider extends ServiceProvider
     private static function touchLinesOf(?int $preparationId): void
     {
         if ($preparationId) {
+            app(RecipeChanges::class)->addPreparation($preparationId);
             ProductRecipeIngredient::query()->where('preparation_id', $preparationId)->get()->each->touch();
         }
     }

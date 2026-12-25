@@ -8,6 +8,7 @@ use App\Filament\Resources\RecipeReviews\Pages\ListRecipeReviews;
 use App\Filament\Resources\RecipeReviews\RecipeReviewResource;
 use App\Models\Brand;
 use App\Models\Nutrient;
+use App\Models\Preparation;
 use App\Models\Product;
 use App\Models\User;
 use App\Services\Brands\BrandNutritionist;
@@ -47,7 +48,11 @@ final class RecipeReviewsTable
     public static function configure(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query) => self::waitingFirst($query->with('brand')))
+            ->modifyQueryUsing(fn (Builder $query, ListRecipeReviews $livewire) => self::waitingFirst($query->with('brand')
+                ->when($livewire->preparation(), fn (Builder $query, Preparation $preparation) => $query
+                    ->whereHas('recipeIngredients', fn (Builder $line) => $line->where('preparation_id', $preparation->id)))))
+            ->header(fn (ListRecipeReviews $livewire) => ($preparation = $livewire->preparation()) === null ? null
+                : view('filament.resources.recipe-reviews.preparation-strip', $livewire->preparationStrip($preparation)))
             ->recordUrl(fn (Product $record) => RecipeReviewResource::getUrl('edit', ['record' => $record]))
             ->searchPlaceholder('دوّر على وجبة أو مكوّن')
             ->columns([

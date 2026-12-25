@@ -19,10 +19,14 @@ use Illuminate\Database\Eloquent\Collection;
  * its version tells whether a page still shows the recipe it was opened on.
  *
  * @phpstan-type Line array{key: string, ref: string, food: string, form: ?string, amount: float, unit: string, size: ?string, after: bool}
- * @phpstan-type Snapshot array{sold: string, servings: float, weight: ?float, lines: list<Line>, preparations: array<int|string, array{name: string, weight: ?float, lines: list<Line>}>}
+ * @phpstan-type Prep array{name: string, weight: ?float, lines: list<Line>}
+ * @phpstan-type Snapshot array{sold: string, servings: float, weight: ?float, lines: list<Line>, preparations: array<int|string, Prep>}
  */
 final class RecipeSnapshots
 {
+    /** What a row of a recipe, or of a preparation, is read with. */
+    private const ROWS = ['ingredientRecord:id,food_id,food_form_id', 'ingredientRecord.food:id,name_ar', 'ingredientRecord.foodForm:id,name_ar', 'measureUnit', 'foodPortion'];
+
     /**
      * Read from the database, whatever is loaded on the products: a fixed number of queries.
      *
@@ -31,10 +35,9 @@ final class RecipeSnapshots
      */
     public function of(Collection $products): array
     {
-        $rows = ['ingredientRecord:id,food_id,food_form_id', 'ingredientRecord.food:id,name_ar', 'ingredientRecord.foodForm:id,name_ar', 'measureUnit', 'foodPortion'];
         $recipes = ProductRecipe::query()->whereIn('product_id', $products->modelKeys())->with([
-            ...array_map(fn (string $row) => "ingredients.{$row}", $rows),
-            ...array_map(fn (string $row) => "ingredients.preparation.ingredients.{$row}", $rows),
+            ...array_map(fn (string $row) => "ingredients.{$row}", self::ROWS),
+            ...array_map(fn (string $row) => "ingredients.preparation.ingredients.{$row}", self::ROWS),
         ])->get();
 
         $out = [];
@@ -42,11 +45,7 @@ final class RecipeSnapshots
             $preparations = [];
             foreach ($recipe->ingredients as $line) {
                 if ($line->preparation instanceof Preparation) {
-                    $preparations[(int) $line->preparation->id] = [
-                        'name' => (string) $line->preparation->name,
-                        'weight' => self::number($line->preparation->weight_after_g),
-                        'lines' => $line->preparation->ingredients->map(self::line(...))->values()->all(),
-                    ];
+                    $preparations[(int) $line->preparation->id] = self::made($line->preparation);
                 }
             }
             $out[(int) $recipe->product_id] = [
@@ -68,9 +67,21 @@ final class RecipeSnapshots
     }
 
     /**
+     * One preparation on its own, as it is now.
+     *
+     * @return Prep
+     */
+    public function preparation(Preparation $preparation): array
+    {
+        $fresh = Preparation::query()->with(array_map(fn (string $row) => "ingredients.{$row}", self::ROWS))->findOrFail($preparation->getKey());
+
+        return self::made($fresh);
+    }
+
+    /**
      * A short mark of this very recipe: another amount, row, weight or preparation gives another.
      *
-     * @param  Snapshot|null  $snapshot
+     * @param  Snapshot|Prep|null  $snapshot
      * @param  bool  $rowsOnly  leave out what its preparations are made of: they are written on their own page
      */
     public static function version(?array $snapshot, bool $rowsOnly = false): string
@@ -80,6 +91,16 @@ final class RecipeSnapshots
         }
 
         return $snapshot === null ? '' : substr(hash('sha256', (string) json_encode($snapshot)), 0, 16);
+    }
+
+    /** @return Prep */
+    private static function made(Preparation $preparation): array
+    {
+        return [
+            'name' => (string) $preparation->name,
+            'weight' => self::number($preparation->weight_after_g),
+            'lines' => $preparation->ingredients->map(self::line(...))->values()->all(),
+        ];
     }
 
     /** @return Line */

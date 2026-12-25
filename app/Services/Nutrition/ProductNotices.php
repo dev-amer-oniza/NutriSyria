@@ -4,9 +4,11 @@ namespace App\Services\Nutrition;
 
 use App\Auth\Access;
 use App\Enums\NutritionApprovalStatus;
+use App\Filament\Clusters\Brands\Resources\Preparations\Pages\EditPreparation;
 use App\Filament\Clusters\Brands\Resources\Products\Pages\EditProduct;
 use App\Filament\Resources\RecipeReviews\RecipeReviewResource;
 use App\Models\Brand;
+use App\Models\Preparation;
 use App\Models\Product;
 use App\Models\User;
 use App\Services\Brands\BrandNutritionist;
@@ -25,7 +27,8 @@ use Illuminate\Support\Facades\DB;
  *    without touching the recipe's own dates, which tell whether it changed after approval);
  *  - its values are approved: the restaurant's managers hear, and the review starts over;
  *  - whoever approves it edited the recipe themselves: the managers hear what changed, to cook it
- *    that way from now on (the owner's decision 7a).
+ *    that way from now on (the owner's decision 7a);
+ *  - a preparation changed: one notice for all the meals it is in, either way (9a).
  * The platform's own kitchen is the admin's and approved by them: nobody is told.
  */
 class ProductNotices
@@ -38,8 +41,9 @@ class ProductNotices
      *
      * @param  list<int>  $recipeIds
      * @param  list<int>  $except  users who know already (whoever saved it)
+     * @param  ?int  $preparationId  the preparation they all changed through, which the notice names
      */
-    public function recipesChanged(array $recipeIds, array $except = []): void
+    public function recipesChanged(array $recipeIds, array $except = [], ?int $preparationId = null): void
     {
         $products = self::waiting()
             ->whereHas('recipe', fn (Builder $recipe) => $recipe->whereKey($recipeIds))
@@ -51,7 +55,7 @@ class ProductNotices
         $this->mark($missing->filter(fn (Product $product) => $product->recipe->review_requested_at !== null), false);
 
         foreach ($complete->filter(fn (Product $product) => $product->recipe->review_requested_at === null)->groupBy('brand_id') as $due) {
-            $this->ask($due->first()->brand, $due, $except);
+            $this->ask($due->first()->brand, $due, $except, $preparationId ? Preparation::query()->find($preparationId) : null);
         }
     }
 
@@ -109,7 +113,7 @@ class ProductNotices
 
         $this->tellManagers($product, $by, fn (Notification $notice) => $notice
             ->title("اعتُمدت قيم «{$product->name}»")
-            ->body(($changes === [] ? '' : self::who($product, $by).' عدّل عليها قبل الاعتماد: '.RecipeDiff::text($changes).'. اطبخها هيك من هلّق. ')
+            ->body(($changes === [] ? '' : self::who($product->brand_id, $by).' عدّل عليها قبل الاعتماد: '.RecipeDiff::text($changes).'. اطبخها هيك من هلّق. ')
                 .'صارت قيمه الغذائية رسمية، وظهر بصفحة مطعمك بالموقع.')
             ->icon('heroicon-o-check-badge')
             ->success(), onSite: true);
@@ -128,12 +132,36 @@ class ProductNotices
         }
 
         $this->tellManagers($product, $by, fn (Notification $notice) => $notice
-            ->title(self::who($product, $by)." عدّل «{$product->name}»")
+            ->title(self::who($product->brand_id, $by)." عدّل «{$product->name}»")
             ->body(RecipeDiff::text($changes).'. '.($approved
                 ? 'ضلّت معتمدة وظاهرة بالموقع بأرقامها الجديدة. إذا التعديل صح، اطبخها هيك من هلّق.'
                 : 'لسا بانتظار الاعتماد. إذا التعديل مو صح، رجّعه من صفحة المنتج.'))
             ->icon('heroicon-o-pencil-square')
             ->info(), onSite: $approved);
+    }
+
+    /**
+     * Whoever approves the recipes edited a preparation: its restaurant hears once, however many
+     * meals it is in.
+     *
+     * @param  list<string>  $changes
+     * @param  Collection<int, Product>  $kept  the meals worked out again, still approved
+     */
+    public function preparationEdited(Preparation $preparation, User $by, array $changes, Collection $kept): void
+    {
+        $brand = $preparation->loadMissing('brand')->brand;
+        if ($changes === [] || ! $brand instanceof Brand) {
+            return;
+        }
+
+        $this->tell($brand, $by, Notification::make()
+            ->title(self::who($brand->id, $by)." عدّل تحضير «{$preparation->name}»")
+            ->body(RecipeDiff::text($changes).'. '.($kept->isEmpty()
+                ? 'إذا التعديل مو صح، رجّعه من صفحة التحضير.'
+                : 'انحسبت من جديد وضلّت معتمدة: '.ArabicCount::names($kept->pluck('name')).'. إذا التعديل صح، حضّرها هيك من هلّق.'))
+            ->icon('heroicon-o-pencil-square')
+            ->info()
+            ->actions([Action::make('open')->label('التحضير')->url(EditPreparation::getUrl(['record' => $preparation]))->markAsRead()]));
     }
 
     /**
@@ -150,23 +178,25 @@ class ProductNotices
             return;
         }
 
-        $managers = $brand->managers()->where('is_active', true)->when($by, fn ($users) => $users->whereKeyNot($by->id))->get();
-        if ($managers->isEmpty()) {
-            return;
-        }
-
-        $write(Notification::make())
+        $this->tell($brand, $by, $write(Notification::make())
             ->actions([
                 Action::make('open')->label('المنتج')->url(EditProduct::getUrl(['record' => $product]))->markAsRead(),
                 ...($onSite ? [Action::make('site')->label('بالموقع')->url(route('site.meals.show', $product->id), shouldOpenInNewTab: true)] : []),
-            ])
-            ->sendToDatabase($managers);
+            ]));
+    }
+
+    private function tell(Brand $brand, ?User $by, Notification $notice): void
+    {
+        $managers = $brand->managers()->where('is_active', true)->when($by, fn ($users) => $users->whereKeyNot($by->id))->get();
+        if ($managers->isNotEmpty()) {
+            $notice->sendToDatabase($managers);
+        }
     }
 
     /** «أخصائيك» for the client's own nutritionist, else the reviewer. */
-    private static function who(Product $product, ?User $by): string
+    private static function who(int $brandId, ?User $by): string
     {
-        return $by !== null && $by->reviewsBrand($product->brand_id) ? 'أخصائيك' : 'مراجع الوصفات';
+        return $by !== null && $by->reviewsBrand($brandId) ? 'أخصائيك' : 'مراجع الوصفات';
     }
 
     /**
@@ -175,8 +205,9 @@ class ProductNotices
      *
      * @param  Collection<int, Product>  $products
      * @param  list<int>  $except
+     * @param  ?Preparation  $preparation  what they all changed through (the owner's decision 9a)
      */
-    private function ask(Brand $brand, Collection $products, array $except = []): void
+    private function ask(Brand $brand, Collection $products, array $except = [], ?Preparation $preparation = null): void
     {
         $responsible = $this->responsibleFor($brand);
         if ($products->isEmpty() || $responsible->isEmpty()) {
@@ -184,7 +215,18 @@ class ProductNotices
         }
 
         $tell = $responsible->reject(fn (User $user) => in_array((int) $user->id, $except, true));
-        if ($tell->isNotEmpty()) {
+        if ($tell->isNotEmpty() && $preparation) {
+            $changes = app(PreparationReviews::class)->changes($preparation, $products);
+            Notification::make()
+                ->title("تغيّر تحضير «{$preparation->name}» عند {$brand->name}")
+                ->body(($changes === [] ? '' : RecipeDiff::text($changes).'. ').'أثّرت على '.ArabicCount::meals($products->count()).': '
+                    .ArabicCount::names($products->pluck('name')).'. راجع أرقامها الجديدة واعتمدها سوا.')
+                ->icon('heroicon-o-beaker')
+                ->warning()
+                ->actions([Action::make('open')->label('افتح الوجبات')
+                    ->url(RecipeReviewResource::getUrl('index', ['preparation' => $preparation->id]))->markAsRead()])
+                ->sendToDatabase($tell);
+        } elseif ($tell->isNotEmpty()) {
             $one = $products->count() === 1 ? $products->first() : null;
             Notification::make()
                 ->title($one

@@ -3,18 +3,25 @@
 namespace App\Filament\Resources\RecipeReviews\Pages;
 
 use App\Data\Nutrition\RecipeReview;
+use App\Enums\NutritionApprovalStatus;
 use App\Exceptions\RecipeNotApprovable;
+use App\Filament\Resources\PreparationReviews\PreparationReviewResource;
 use App\Filament\Resources\RecipeReviews\RecipeReviewResource;
 use App\Filament\Support\Concerns\HiddenFromAdmin;
+use App\Models\Preparation;
 use App\Models\Product;
 use App\Models\User;
+use App\Services\Nutrition\PreparationReviews;
+use App\Services\Nutrition\RecipeDiff;
 use App\Services\Nutrition\RecipeReviews;
 use App\Support\ArabicCount;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Support\Components\Attributes\Unexposed;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\Url;
 
 /**
  * The table's page: it reads the numbers of all the rows shown at once (RecipeReviews::of), and
@@ -31,6 +38,13 @@ class ListRecipeReviews extends ListRecords
     /** @var array<int, string> product id => the version its row was drawn from */
     #[Locked]
     public array $seen = [];
+
+    /** Opened on one preparation's meals (its notice): only they are shown, to approve together. */
+    #[Url(as: 'preparation')]
+    public ?int $preparationId = null;
+
+    /** @var array{Preparation|null}|null */
+    private ?array $preparation = null;
 
     /** @var array<int, RecipeReview>|null of the rows shown, worked out once per request */
     private ?array $reviews = null;
@@ -63,6 +77,64 @@ class ListRecipeReviews extends ListRecords
 
         // A row outside the page shown (an action on it from another one): read alone.
         return $this->reviews[(int) $product->getKey()] ??= app(RecipeReviews::class)->one($product);
+    }
+
+    /** The preparation the table is opened on: one of this person's, or none (deleted, or not theirs). */
+    #[Unexposed]
+    public function preparation(): ?Preparation
+    {
+        $this->preparation ??= [$this->preparationId === null ? null
+            : PreparationReviewResource::getEloquentQuery()->find($this->preparationId)];
+
+        return $this->preparation[0];
+    }
+
+    /**
+     * What the strip over its meals says.
+     *
+     * @return array<string, mixed>
+     */
+    #[Unexposed]
+    public function preparationStrip(Preparation $preparation): array
+    {
+        $reviews = app(PreparationReviews::class);
+        $changes = $reviews->changes($preparation, $reviews->meals($preparation));
+        $records = $this->getTableRecords();
+        $statuses = array_map(fn (Product $meal) => $this->reviewOf($meal)->status, $records->all());
+        $waiting = array_filter($statuses, fn (NutritionApprovalStatus $status) => $status->needsReview());
+        $ready = count($this->ready());
+        $here = ! ($records instanceof LengthAwarePaginator && $records->hasPages());
+
+        return [
+            'preparation' => $preparation,
+            'changes' => $changes === [] ? null : RecipeDiff::text($changes, 8),
+            'ready' => $ready,
+            'all' => $here && count($waiting) === $ready,
+            'done' => $here && $statuses !== [] && array_filter($statuses, fn (NutritionApprovalStatus $status) => $status !== NutritionApprovalStatus::Approved) === [],
+            'url' => PreparationReviewResource::getUrl('edit', ['record' => $preparation]),
+        ];
+    }
+
+    /** «اعتمد الكل»: the preparation's meals on this page that can be, as they were read. */
+    public function approveShown(): void
+    {
+        if ($this->preparation() !== null) {
+            $this->approve($this->ready());
+        }
+    }
+
+    public function showAllMeals(): void
+    {
+        $this->preparationId = $this->preparation = null;
+        $this->reviews = null;
+        $this->flushCachedTableRecords();
+        $this->resetPage();
+    }
+
+    /** @return list<Product> */
+    private function ready(): array
+    {
+        return array_values(array_filter($this->getTableRecords()->all(), fn (Product $meal) => $this->reviewOf($meal)->approvable()));
     }
 
     /** What was drawn is what may be approved from here on. */

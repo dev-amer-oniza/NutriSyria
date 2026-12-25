@@ -14,4 +14,17 @@ final class ArabicCount
             default => "{$n} وجبة",
         };
     }
+
+    /**
+     * Their names, the first few: «بارفيه، كيك، و3 غيرها».
+     *
+     * @param  iterable<string>  $names
+     */
+    public static function names(iterable $names, int $max = 5): string
+    {
+        $all = [...$names];
+        $more = count($all) - $max;
+
+        return implode('، ', array_slice($all, 0, $max)).($more > 0 ? "، و{$more} غيرها" : '');
+    }
 }

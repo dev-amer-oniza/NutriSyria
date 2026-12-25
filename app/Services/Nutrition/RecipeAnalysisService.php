@@ -99,11 +99,12 @@ final class RecipeAnalysisService
      * table). A product whose recipe has no foods yet is left out.
      *
      * @param  EloquentCollection<int, Product>  $products
+     * @param  array<int, array{weight: ?float, lines: list<RecipeLine>}>  $typed  preparations by id, read as they are being written rather than as saved
      * @return array<int, RecipeAnalysisResult> by product id
      */
-    public function analyzeMany(EloquentCollection $products): array
+    public function analyzeMany(EloquentCollection $products, array $typed = []): array
     {
-        return $this->analyzeDrafts($this->draftsOf($products));
+        return $this->analyzeDrafts($this->draftsOf($products), typed: $typed);
     }
 
     /**
@@ -176,9 +177,10 @@ final class RecipeAnalysisService
      *
      * @param  array<TKey, RecipeDraft>  $drafts
      * @param  bool  $withValues  false: only weigh the foods (what is missing), without their nutrients
+     * @param  array<int, array{weight: ?float, lines: list<RecipeLine>}>  $typed
      * @return array<TKey, RecipeAnalysisResult>
      */
-    private function analyzeDrafts(array $drafts, bool $withValues = true): array
+    private function analyzeDrafts(array $drafts, bool $withValues = true, array $typed = []): array
     {
         if ($drafts === []) {
             return [];
@@ -188,6 +190,9 @@ final class RecipeAnalysisService
         // A brand's preparation (كريمة تمر) is opened into its own foods: they are weighed,
         // gap-filled and counted like any line, scaled to the grams the product uses of it.
         $preparations = $this->preparationsOf($allLines);
+        foreach (array_intersect_key($typed, $preparations) as $id => $draft) {
+            $preparations[$id] = [...$preparations[$id], ...$draft];
+        }
         $recordLines = array_values(array_filter($allLines, fn (RecipeLine $l) => ! $l->isPreparation()));
         foreach ($preparations as $prep) {
             array_push($recordLines, ...$prep['lines']);

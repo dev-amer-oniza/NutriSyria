@@ -59,7 +59,7 @@
                     <dt class="text-gray-700 dark:text-gray-300">{{ $short[$code] ?? $row['name'] }}</dt>
                     <dd class="ns-num font-semibold text-gray-950 dark:text-white">{{ $row['partial'] ? 'على الأقل ' : '' }}{{ $write($row) }}</dd>
                     @if ($row['partial'])
-                        <p class="basis-full text-[0.8125rem] leading-5 text-gray-600 dark:text-gray-400">مو معروفة بمصدرنا لـ: {{ implode('، ', $row['partial']) }}</p>
+                        <dd class="basis-full text-[0.8125rem] leading-5 text-gray-600 dark:text-gray-400">مو معروفة بمصدرنا لـ: {{ implode('، ', $row['partial']) }}</dd>
                     @endif
                 </div>
             @endforeach

@@ -34,6 +34,13 @@ final class RecipeReviewForm
                             View::make('filament.resources.recipe-reviews.dish')->viewData(fn (Product $record) => ['product' => $record]),
                         ]),
                     ...ProductForm::recipeSteps(),
+                    Section::make('التحضيرات اللي فيها')
+                        ->description('شي بيعمله المطعم مرة وبيستعمله بأكتر من وجبة.')
+                        ->visible(fn (EditRecipeReview $livewire) => $livewire->preparations() !== [])
+                        ->components([
+                            View::make('filament.resources.recipe-reviews.preparations')
+                                ->viewData(fn (Product $record, EditRecipeReview $livewire) => ['preparations' => $livewire->preparations(), 'meal' => $record->id]),
+                        ]),
                     Section::make('ملاحظات المراجعة')
                         ->description('إذا في شي لازم يصلّحه المطعم بنفسه.')
                         ->components([

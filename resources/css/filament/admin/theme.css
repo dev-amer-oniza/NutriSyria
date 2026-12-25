@@ -88,6 +88,9 @@ html:not(.dark) {
     vertical-align: 0.05em;
 }
 
+/* The save bar that stays in reach is over the corner line of the section behind it. */
+.fi-sc-actions.fi-sticky .fi-ac { z-index: 2; }
+
 /*
  * The origin corner (site/origin.css): sections and stat cards take one bigger arc where reading
  * begins (top-right in Arabic), drawn in terracotta and fading along both edges.
@@ -264,6 +267,8 @@ html.dark {
             & > td:nth-child(8) { order: 5; justify-self: end; }
             & > td:nth-child(5) { order: 6; grid-column: 2; }
             & > td:nth-child(7) { order: 7; grid-column: 3 / -1; }
+            /* A preparation's rows have no "على الوجه": the seventh is the bin. */
+            & > td:nth-child(7):last-child { order: 5; grid-column: auto; justify-self: end; }
             & > td:nth-child(5):not(:has(.fi-fo-field)) { min-height: 0; }
 
             /* "على الوجه" is the only field whose name is not plain from what is in it. */
