@@ -100,6 +100,17 @@ class MealPagesTest extends TestCase
         $this->assertStringNotContainsString('ns-dish__brand', $html);
     }
 
+    /** A restaurant with an English name in its address is reached at once, not through a redirect. */
+    public function test_the_link_to_a_restaurant_uses_its_name_in_the_address(): void
+    {
+        $this->brand->forceFill(['slug' => 'bayt-al-mjadra'])->save();
+        $meal = $this->approvedMeal('مجدرة');
+
+        foreach ([route('site.meals', ['from' => 'restaurant']), route('site.meals.show', $meal)] as $page) {
+            $this->get($page)->assertOk()->assertSee('href="'.url('/restaurants/bayt-al-mjadra').'">بيت المجدرة</a>', false);
+        }
+    }
+
     public function test_an_unapproved_or_hidden_meal_is_not_found(): void
     {
         $hidden = $this->approvedMeal('موقوفة', ['is_active' => false]);

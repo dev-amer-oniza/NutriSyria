@@ -23,11 +23,12 @@ class PartnersPageTest extends TestCase
     public function test_the_page_explains_how_to_join_and_keeps_recipes_private(): void
     {
         $this->get(route('site.partners'))->assertOk()
-            ->assertSee('قيم غذائية موثّقة لوجباتك، يراجعها مراجع الوصفات')
+            ->assertSee('قيم غذائية موثّقة لوجباتك، معتمدة بعد المراجعة')
             ->assertSee('href="'.route('site.register').'"', false)
             ->assertSee('لنفعّله كمطعم أو براند')
-            ->assertSeeInOrder(['أنشئ حسابك', 'أضف وصفاتك', 'يراجعها المراجع', 'تظهر وجباتك'])
-            ->assertSee('الكميات لا تظهر على الموقع أبداً')
+            ->assertSeeInOrder(['أنشئ حسابك', 'أضف وصفاتك', 'نراجعها ونعتمدها', 'تظهر وجباتك'])
+            // Who may read a recipe, said exactly: a linked nutritionist is one of them.
+            ->assertSee('الكميات لا تظهر على الموقع أبداً. يراها فقط من يعتمد وصفاتك (مراجع الوصفات، أو أخصائي التغذية المربوط بمطعمك) وإدارة المنصة.')
             ->assertSee('هل تظهر وصفتي للناس؟')
             ->assertDontSee('مجاني')                    // no price until the owner decides (3b)
             ->assertDontSee('قريباً');

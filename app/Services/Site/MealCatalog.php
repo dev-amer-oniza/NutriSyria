@@ -158,7 +158,7 @@ class MealCatalog
     {
         return NutritionApprovalStatus::withApprovalData($this->publicProducts())
             ->with([
-                'brand:id,name,kind,is_platform',
+                'brand:id,name,slug,kind,is_platform',
                 'recipeIngredients.ingredientRecord.food:id,name_ar,allergens,allergens_checked',
                 'recipeIngredients.preparation.ingredients.ingredientRecord.food:id,name_ar,allergens,allergens_checked',
             ])
@@ -232,6 +232,7 @@ class MealCatalog
             brandSlug: $product->brand instanceof Brand ? $product->brand->slug : null,
             // The kitchen's dishes are to learn from, not sold.
             price: $product->isPlatform() ? null : $product->price,
+            approvedBy: $product->isPlatform() ? null : $product->recipe?->nutrition_approved_by,
         );
     }
 

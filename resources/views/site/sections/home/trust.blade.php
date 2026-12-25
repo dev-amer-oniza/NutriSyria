@@ -29,7 +29,7 @@
                 <span class="ns-float__badge">@include('site.partials.icon', ['name' => 'document', 'size' => 'sm'])</span>
                 <span><b>عدس، نيء</b><small>المصدر: USDA Foundation</small></span>
             </div>
-            <div class="ns-float ns-float--c ns-float--chip" aria-hidden="true">@include('site.partials.icon', ['name' => 'check', 'size' => 'sm'])اعتمده المراجع</div>
+            <div class="ns-float ns-float--c ns-float--chip" aria-hidden="true">@include('site.partials.icon', ['name' => 'check', 'size' => 'sm'])معتمد بعد المراجعة</div>
         </div>
     </div>
 </section>

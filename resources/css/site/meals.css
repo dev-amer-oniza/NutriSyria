@@ -37,7 +37,10 @@
     .ns-meal__price { margin: 0; }
     .ns-meal__price .ns-price { font-size: 1.0625rem; line-height: 1.75rem; }
     .ns-meal__price .ns-price b { font-size: 1.5rem; line-height: 2rem; color: var(--pine); }
-    .ns-meal__verify { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: var(--space-2) 0 0; padding-top: var(--space-3); border-top: 1px solid var(--line); font-size: 0.9375rem; line-height: 1.375rem; color: var(--ink-muted); }
+    .ns-meal__verify { display: grid; justify-items: start; gap: 6px; margin: var(--space-2) 0 0; padding-top: var(--space-3); border-top: 1px solid var(--line); font-size: 0.9375rem; line-height: 1.5rem; color: var(--ink-muted); }
+    .ns-meal__verify p { margin: 0; }
+    .ns-meal__verify b { color: var(--ink); }
+    .ns-meal__verify .ns-link { display: inline; font-size: inherit; line-height: inherit; white-space: normal; }
 
     /* Saturated fat, sugars and sodium in one line under a restaurant meal's main values. */
     .ns-meal__line { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); margin: 0; padding-top: var(--space-4); border-top: 1px solid var(--line); }
