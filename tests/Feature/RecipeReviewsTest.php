@@ -255,6 +255,28 @@ class RecipeReviewsTest extends TestCase
             ->assertTableColumnStateSet('nutrient_iron_mg', '—', $product);
     }
 
+    /** Before they press: a notice opens the recipe itself, so its page says it as the table does. */
+    public function test_a_nutritionist_is_told_their_name_will_show(): void
+    {
+        $told = 'اسمك بيظهر للناس بصفحة كل وجبة بتعتمدها.';
+        $this->brand->update(['name' => 'تمر <b>ولوز</b>']);
+        $product = $this->dish('كرات العدس');
+
+        $this->enter($this->rand);
+        Livewire::test(ListRecipeReviews::class)->assertSee($told);
+        Livewire::test(EditRecipeReview::class, ['record' => $product->id])->assertSee($told)
+            ->assertSee('تمر <b>ولوز</b>')->assertDontSee('تمر <b>ولوز</b>', false);
+    }
+
+    public function test_the_reviewer_is_not_named_nor_told_so(): void
+    {
+        $product = $this->dish('كرات العدس');
+
+        $this->enter($this->user(Access::REVIEWER, 'مراجع'));
+        Livewire::test(ListRecipeReviews::class)->assertOk()->assertDontSee('اسمك بيظهر');
+        Livewire::test(EditRecipeReview::class, ['record' => $product->id])->assertOk()->assertDontSee('اسمك بيظهر');
+    }
+
     public function test_one_press_approves_it_and_the_meal_is_on_the_site(): void
     {
         $product = $this->dish('كرات العدس');

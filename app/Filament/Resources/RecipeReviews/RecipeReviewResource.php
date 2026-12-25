@@ -10,14 +10,17 @@ use App\Filament\Resources\RecipeReviews\Tables\RecipeReviewsTable;
 use App\Models\Product;
 use App\Models\User;
 use App\Services\Nutrition\RecipeReviews;
+use App\Services\Site\MealApprovers;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Illuminate\Auth\Access\Response;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\HtmlString;
 use UnitEnum;
 
 /**
@@ -93,6 +96,20 @@ class RecipeReviewResource extends Resource
     public static function getNavigationBadgeTooltip(): string
     {
         return 'وصفات بانتظار اعتمادك';
+    }
+
+    /**
+     * The line under a page's title, and for a nutritionist one more: their name goes on the public
+     * page of what they approve (MealApprovers). A notice opens a recipe with no stop at the table,
+     * so both pages say it. The reviewer is not named there, nor told here.
+     */
+    public static function subheading(string $line): string|Htmlable
+    {
+        $user = auth()->user();
+
+        return $user instanceof User && MealApprovers::names($user)
+            ? new HtmlString(e($line).'<br>اسمك بيظهر للناس بصفحة كل وجبة بتعتمدها.')
+            : $line;
     }
 
     public static function form(Schema $schema): Schema

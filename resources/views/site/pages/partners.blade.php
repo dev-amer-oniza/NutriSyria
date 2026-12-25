@@ -84,7 +84,7 @@
                     <p class="t-lead ns-muted">مطعمك، بأرقام يثق بها زبائنك.</p>
                 </div>
             </div>
-            <ul class="ns-partners__benefits">
+            <ul class="ns-partners__benefits" aria-labelledby="benefits-title" data-swipe-row>
                 <li class="ns-svc ns-svc--static">
                     <div class="ns-svc__peek" aria-hidden="true">
                         <span class="ns-mini ns-mini--place">

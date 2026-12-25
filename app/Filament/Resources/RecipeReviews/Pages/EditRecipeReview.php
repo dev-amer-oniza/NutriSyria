@@ -15,6 +15,7 @@ use Filament\Actions\Action;
 use Filament\Resources\Pages\EditRecord;
 use Filament\Support\Components\Attributes\Unexposed;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\Support\Htmlable;
 
 /** One recipe as whoever approves it reads it, and edits it when they see fit (the owner's decision 6a). */
 class EditRecipeReview extends EditRecord
@@ -81,9 +82,9 @@ class EditRecipeReview extends EditRecord
     }
 
     #[Unexposed]
-    public function getSubheading(): string
+    public function getSubheading(): string|Htmlable
     {
-        return (string) $this->product()->loadMissing('brand')->brand?->name;
+        return RecipeReviewResource::subheading((string) $this->product()->loadMissing('brand')->brand?->name);
     }
 
     /** Every save button in reach, however long the recipe. */
