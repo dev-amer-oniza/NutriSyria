@@ -31,6 +31,8 @@ final readonly class RecipeAnalysisResult
         public array $unconvertedIngredients = [],
         /** @var list<array{label: string, amount: float, after: bool}> each ingredient's grams, grouped as by_line */
         public array $lineGrams = [],
+        /** @var list<string> the labels that are the brand's own preparations */
+        public array $preparations = [],
     ) {}
 
     /** Grams added after cooking (garnish, oil on top): weighed as they are, never cooked. */
@@ -83,24 +85,63 @@ final readonly class RecipeAnalysisResult
      * Protein, carbohydrate and fat together heavier than the dish itself: a weight or a count
      * typed wrong, which no approval may turn into official values (the owner's decision 12a). One
      * percent over is only rounding: pure oil is all fat. Null when the numbers can be true.
+     *
+     * A preparation that is itself heavier inside than it weighs comes first, by its name, however
+     * light the rest of the meal makes it (yoghurt with it would hide the mistake): the wrong
+     * weight is on its page, and no meal with it is approved until it is put right (the owner's
+     * decision).
      */
     public function impossible(ServingUnit $unit): ?string
     {
-        if (! $this->hasWeightAfterCooking()) {
-            return null;
+        if ($preparation = $this->impossiblePreparation()) {
+            return "رقم مستحيل: كل 100 غ من تحضير «{$preparation['name']}» فيها ".RecipeDiff::number(round($preparation['per100g'])).' غ مغذيات';
         }
-        $macros = 0.0;
-        foreach ($this->totals as $row) {
-            if (in_array($row['nutrient']['code'], ['protein_g', 'carbohydrate_g', 'fat_g'], true)) {
-                $macros += (float) $row['amount'];
-            }
-        }
-        if ($macros <= $this->weightAfterCookingG * 1.01) {
+        if (! $this->hasWeightAfterCooking() || ! self::cannotHold($this->weightAfterCookingG, $macros = $this->macros())) {
             return null;
         }
 
         return 'رقم مستحيل: '.RecipeDiff::number(round($macros / $this->servings)).' غ مغذيات ب'
             .$unit->weighing(RecipeDiff::number(round($this->weightAfterCookingG / $this->servings, 1)).' غ');
+    }
+
+    /** Protein, carbohydrate and fat of the whole recipe, in grams. */
+    public function macros(): float
+    {
+        return array_sum(array_map(fn (array $row) => (float) $row['amount'], $this->macroRows()));
+    }
+
+    /** A weight that cannot hold these macros; one percent over is only rounding. */
+    public static function cannotHold(float $grams, float $macros): bool
+    {
+        return $macros > $grams * 1.01;
+    }
+
+    /**
+     * The first preparation in it that holds more macros than it weighs: its weight, or a food's
+     * amount, is typed wrong on its own page.
+     *
+     * @return array{name: string, per100g: float}|null
+     */
+    public function impossiblePreparation(): ?array
+    {
+        $sum = fn (array $lines, string $name): float => array_sum(array_column(
+            array_filter($lines, fn (array $line) => $line['label'] === $name), 'amount'));
+
+        foreach ($this->preparations as $name) {
+            $grams = $sum($this->lineGrams, $name);
+            $macros = array_sum(array_map(fn (array $row) => $sum($row['by_line'] ?? [], $name), $this->macroRows()));
+            if ($grams > 0 && self::cannotHold($grams, $macros)) {
+                return ['name' => $name, 'per100g' => $macros / $grams * 100];
+            }
+        }
+
+        return null;
+    }
+
+    /** @return array<int, array{nutrient: array, amount: ?float, by_line?: list<array{label: string, amount: float, after: bool}>}> */
+    private function macroRows(): array
+    {
+        return array_filter($this->totals, fn (array $row) => in_array($row['nutrient']['code'], ['protein_g', 'carbohydrate_g', 'fat_g'], true));
     }
 
     /**

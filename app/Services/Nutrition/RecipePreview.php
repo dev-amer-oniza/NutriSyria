@@ -22,7 +22,7 @@ class RecipePreview
 
     /**
      * @param  array<string, mixed>|null  $recipe  the form's "recipe" state (servings, weight, ingredients)
-     * @return array{rows: int, complete: int, unconverted: list<string>, servings: float, hasWeight: bool, unit: ServingUnit, grams: ?float, impossible: ?string, perServing: array<string, ?float>, all: list<array{code: string, name: string, unit: string, amount: ?float, partial: list<string>}>}
+     * @return array{rows: int, complete: int, unconverted: list<string>, servings: float, hasWeight: bool, unit: ServingUnit, grams: ?float, impossible: ?string, preparation: ?string, perServing: array<string, ?float>, all: list<array{code: string, name: string, unit: string, amount: ?float, partial: list<string>}>}
      */
     public function of(?array $recipe): array
     {
@@ -36,7 +36,7 @@ class RecipePreview
             'hasWeight' => $weight > 0,
             'unit' => $unit instanceof ServingUnit ? $unit : (ServingUnit::tryFrom((string) $unit) ?? ServingUnit::Plate),
             'grams' => $weight > 0 ? $weight / $servings : null,
-            'impossible' => null, 'perServing' => array_fill_keys(self::SHOWN, null), 'all' => []];
+            'impossible' => null, 'preparation' => null, 'perServing' => array_fill_keys(self::SHOWN, null), 'all' => []];
 
         if ($lines === []) {
             return $empty;
@@ -59,8 +59,11 @@ class RecipePreview
             }
         }
 
-        return [...$empty, 'unconverted' => array_column($result->unconvertedIngredients, 'label'),
-            'impossible' => $result->impossible($empty['unit']), 'perServing' => $perServing, 'all' => $all];
+        $impossible = $result->impossible($empty['unit']);
+
+        return [...$empty, 'unconverted' => array_column($result->unconvertedIngredients, 'label'), 'impossible' => $impossible,
+            // The preparation to correct, when the mistake is its own and not this meal's.
+            'preparation' => $impossible !== null ? ($result->impossiblePreparation()['name'] ?? null) : null, 'perServing' => $perServing, 'all' => $all];
     }
 
     /**
@@ -68,13 +71,13 @@ class RecipePreview
      * sum of its foods. For the owner only; products count it through their own analysis.
      *
      * @param  array<string, mixed>|null  $state  the form's state (ingredients, weight_after_g)
-     * @return array{rows: int, complete: int, unconverted: list<string>, per100g: array<string, ?float>, grams: ?float}
+     * @return array{rows: int, complete: int, unconverted: list<string>, per100g: array<string, ?float>, grams: ?float, holds: ?float}
      */
     public function per100g(?array $state): array
     {
         [$rows, $lines] = self::typed($state['ingredients'] ?? [], withPreparations: false);
         $weight = (float) ($state['weight_after_g'] ?? 0);
-        $empty = ['rows' => $rows, 'complete' => count($lines), 'unconverted' => [], 'per100g' => array_fill_keys(self::SHOWN, null), 'grams' => null];
+        $empty = ['rows' => $rows, 'complete' => count($lines), 'unconverted' => [], 'per100g' => array_fill_keys(self::SHOWN, null), 'grams' => null, 'holds' => null];
         if ($lines === []) {
             return $empty;
         }
@@ -94,7 +97,9 @@ class RecipePreview
         }
 
         return [...$empty, 'unconverted' => array_column($result->unconvertedIngredients, 'label'), 'per100g' => $per100g,
-            'grams' => $weight > 0 ? $weight : $result->gramsTotal];
+            'grams' => $weight > 0 ? $weight : $result->gramsTotal,
+            // Its foods hold more than the weight typed for it: the grams it cannot weigh less than.
+            'holds' => $weight > 0 && RecipeAnalysisResult::cannotHold($weight, $result->macros()) ? $result->macros() : null];
     }
 
     /**

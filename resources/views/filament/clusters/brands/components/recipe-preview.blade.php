@@ -11,7 +11,7 @@
         $preview['unconverted'] !== [] ? 'كمّل سطر: '.implode('، ', $preview['unconverted']).' (اختار الحجم، أو اكتبه بالغرام)' : null,
         ! $preview['hasWeight'] ? 'اكتب وزن الطبخة بعد الطبخ' : null,
         // Heavier inside than the dish itself: a weight or a count typed wrong (RecipeAnalysisResult).
-        $preview['impossible'] ? $preview['impossible'].'. راجع وزن الطبخة أو العدد' : null,
+        $preview['impossible'] ? $preview['impossible'].($preview['preparation'] ? '. الغلط بوزن التحضير، صلّحه من «تحضيراتي»' : '. راجع وزن الطبخة أو العدد') : null,
     ]));
 @endphp
 

@@ -34,7 +34,7 @@
     @if ($todo || $preview['impossible'])
         <div class="rounded-lg bg-danger-50 px-3 py-2 text-sm font-semibold leading-6 text-danger-800 dark:bg-danger-400/10 dark:text-danger-200">
             @if ($todo)<p>ناقص: {{ implode('، ', $todo) }}</p>@endif
-            @if ($preview['impossible'])<p>{{ $preview['impossible'] }}. راجع الوزن أو العدد.</p>@endif
+            @if ($preview['impossible'])<p>{{ $preview['impossible'] }}. {{ $preview['preparation'] ? 'الغلط بوزن التحضير، مو بهالوجبة: افتحه من «التحضيرات اللي فيها».' : 'راجع الوزن أو العدد.' }}</p>@endif
         </div>
     @endif
 
