@@ -86,6 +86,7 @@ class RestaurantPagesTest extends TestCase
             ->assertSee('أكلات بيتية منذ 1990.')
             ->assertSee('حلب')
             ->assertSee('حلب، العزيزية')
+            ->assertDontSee('google.com/maps')              // the address is plain text (the owner's request)
             ->assertSee('يومياً 10 ص – 11 م')
             ->assertSee('توصيل لكل حلب')
             ->assertSee('href="https://wa.me/963912345678"', false)

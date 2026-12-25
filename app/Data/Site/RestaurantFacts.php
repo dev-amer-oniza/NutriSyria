@@ -42,14 +42,6 @@ final readonly class RestaurantFacts
         return route('site.brands.show', $this->slug ?? $this->id);
     }
 
-    /** A Google Maps search for its address, or null without one. */
-    public function mapUrl(): ?string
-    {
-        $place = array_filter([$this->address, $this->city]);
-
-        return $place ? 'https://www.google.com/maps/search/?api=1&query='.rawurlencode(implode('، ', [...$place, 'سوريا'])) : null;
-    }
-
     public function withMealCount(int $count): self
     {
         return new self(...[...get_object_vars($this), 'mealCount' => $count]);
