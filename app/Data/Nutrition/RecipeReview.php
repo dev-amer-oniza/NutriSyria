@@ -8,12 +8,13 @@ use App\Services\Nutrition\RecipeDiff;
 
 /**
  * One meal as whoever approves it reads it in the approvals table (RecipeReviews): its values for
- * what the restaurant sells (a bag, a plate, a piece), what is in it, what changed since its last
+ * what the restaurant sells (a bag, a plate, a piece), what changed since its last
  * approval, and why it cannot be approved in one press.
  */
 final readonly class RecipeReview
 {
     /**
+     * @param  array<string, float>  $weights  grams of each food in the whole recipe, by its name (RecipeReviews::contents)
      * @param  list<string>  $missing  what the recipe still lacks; its values would be wrong, so there are none
      * @param  array<string, ?float>  $values  by nutrient code, for one sold unit
      * @param  array<string, list<string>>  $partial  by nutrient code, the foods whose amount of it is not known: the value is at least that
@@ -25,7 +26,7 @@ final readonly class RecipeReview
         public NutritionApprovalStatus $status,
         public ServingUnit $unit,
         public ?float $grams,
-        public string $ingredients,
+        public array $weights,
         public array $values,
         public array $partial,
         public array $missing,

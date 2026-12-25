@@ -243,7 +243,9 @@ class RecipeReviewsTest extends TestCase
         Livewire::test(ListRecipeReviews::class)
             ->assertCanSeeTableRecords([$product])
             ->assertSee('كيس 100 غ')
-            ->assertSee($this->kept('عدس 400 غ، زيت 20 غ'))
+            // What is in it is behind «التفاصيل», and one client's name would repeat on every row.
+            ->assertDontSee($this->kept('عدس 400 غ'))
+            ->assertDontSeeHtml('>'.$this->brand->name.'</p>')
             ->assertSee("بانتظارك\u{A0}1")
             ->assertTableColumnStateSet('nutrient_energy_kcal', '116', $product)
             ->assertTableColumnStateSet('nutrient_protein_g', '8.0', $product)
@@ -253,6 +255,121 @@ class RecipeReviewsTest extends TestCase
             ->assertTableColumnStateSet('nutrient_fiber_g', '6.4+', $product)
             ->assertTableColumnStateSet('nutrient_sodium_mg', '4', $product)
             ->assertTableColumnStateSet('nutrient_iron_mg', '—', $product);
+    }
+
+    public function test_the_details_say_what_the_meal_is_made_of(): void
+    {
+        $cream = Preparation::create(['brand_id' => $this->brand->id, 'name' => 'كريمة', 'note' => 'سرّ المطعم', 'weight_after_g' => 200]);
+        PreparationIngredient::create(['preparation_id' => $cream->id, 'food_source_record_id' => $this->oil->id, 'measure_unit_id' => $this->grams->id, 'amount' => 50, 'sort_order' => 1]);
+        $cup = MeasureUnit::create(['code' => 'cup', 'name_ar' => 'كوب', 'dimension' => 'household']);
+        $kilo = MeasureUnit::create(['code' => 'kg', 'name_ar' => 'كيلوغرام', 'dimension' => 'mass', 'base_factor' => 1000]);
+        $product = $this->dish('كرات العدس');
+        $add = fn (array $line) => ProductRecipeIngredient::create(['product_recipe_id' => $product->recipe->id, 'measure_unit_id' => $this->grams->id, ...$line]);
+        $add(['preparation_id' => $cream->id, 'amount' => 80, 'is_added_after_cooking' => true, 'sort_order' => 3]);
+        $flour = $this->ingredient('طحين');
+        $add(['food_source_record_id' => $flour->id, 'measure_unit_id' => $kilo->id, 'amount' => 0.25, 'sort_order' => 4]);
+        $rice = $this->ingredient('رز');
+        $add(['food_source_record_id' => $rice->id, 'measure_unit_id' => $cup->id, 'amount' => 2, 'sort_order' => 5]);
+        $this->enter($this->rand);
+
+        Livewire::test(ListRecipeReviews::class)
+            ->mountAction(TestAction::make('details')->table($product))
+            ->assertMountedActionModalSee([
+                'كرات العدس', 'كيس 100 غ',
+                // No weight for a cup of rice: it cannot be approved, and the details say why.
+                'ناقصة: وزن «رز»',
+                $this->kept('كميات الطبخة كلها: 500 غ بعد الطبخ')."، والعدد\u{A0}5.",
+                $this->kept('400 غ'), $this->kept('20 غ'),
+                // A preparation with what is in it, and where it goes.
+                'كريمة', $this->kept('زيت 50 غ. بعد التحضير 200 غ'), $this->kept('80 غ'), 'على الوجه',
+                // Written in kilos, told in grams too.
+                $this->kept('0.25 كغ'), $this->kept('= 250 غ'),
+                $this->kept('2 كوب'),
+                'افتح الوصفة', 'إغلاق',
+            ])
+            ->assertMountedActionModalDontSee('سرّ المطعم');
+    }
+
+    /** The details are drawn alone, over a table still showing the old numbers: they do not count as read. */
+    public function test_opening_the_details_does_not_count_the_table_behind_as_read(): void
+    {
+        $product = $this->dish('كرات العدس');
+        $this->enter($this->rand);
+        $page = Livewire::test(ListRecipeReviews::class);
+        $read = $page->get('seen');
+        $this->assertNotSame('', $read[$product->id]);
+
+        $this->setOil($product, 60);
+        $page->mountAction(TestAction::make('details')->table($product))
+            ->assertMountedActionModalSee($this->kept('60 غ'))
+            ->assertSet('seen', $read);
+        // Closed, the table is drawn again with the new numbers.
+        $page->unmountAction()->assertTableColumnStateSet('nutrient_energy_kcal', '188', $product);
+        $this->assertNotSame($read, $page->get('seen'));
+    }
+
+    /** What is in a meal is read when its details are opened, not for every row of the table. */
+    public function test_the_details_cost_the_table_nothing(): void
+    {
+        $queries = function (\Closure $run): int {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $run();
+            DB::disableQueryLog();
+
+            return count(DB::getQueryLog());
+        };
+        $this->dish('طبق');
+        $this->dish('طبق تاني');
+        $this->enter($this->rand);
+        $open = fn () => Livewire::test(ListRecipeReviews::class)->assertOk();
+        $open();
+        $few = $queries($open);
+        foreach (range(1, 10) as $n) {
+            $this->dish("طبق {$n}");
+        }
+        $this->app->terminate();
+        $open();
+        $this->assertSame($few, $queries($open));
+    }
+
+    /** Every row has it, whatever stands beside it. */
+    public function test_the_details_open_for_every_meal_and_only_ones_own(): void
+    {
+        $waiting = $this->dish('ينتظر');
+        $unfinished = $this->dish('ناقص', ['weight_after_cooking_g' => null]);
+        $approved = $this->approvedDish('معتمد');
+        $changed = $this->approvedDish('متغيّر');
+        $this->setOil($changed, 40);
+        $noted = $this->dish('عليه ملاحظة');
+        app(ProductReviewNotes::class)->send($noted, $this->rand, 'الزيت كتير عالحبة');
+        $other = Brand::create(['name' => 'مطعم تاني']);
+        $theirs = $this->dish('طبق غيرهم', [], $other);
+        $this->enter($this->rand);
+
+        $page = Livewire::test(ListRecipeReviews::class);
+        foreach ([$waiting, $unfinished, $approved, $changed, $noted] as $product) {
+            $page->assertActionVisible(TestAction::make('details')->table($product));
+        }
+        $page->mountAction(TestAction::make('details')->table($changed))
+            ->assertMountedActionModalSee($this->kept('تغيّرت: زيت من 20 غ لـ 40 غ'));
+        Livewire::test(ListRecipeReviews::class)->mountAction(TestAction::make('details')->table($noted))
+            ->assertMountedActionModalSee('الملاحظة: الزيت كتير عالحبة');
+
+        $this->assertNull(RecipeReviewResource::getEloquentQuery()->find($theirs->id));
+    }
+
+    public function test_the_reviewer_of_several_clients_sees_whose_meal_it_is(): void
+    {
+        $other = Brand::create(['name' => 'مطعم تاني']);
+        $mine = $this->dish('كرات العدس');
+        $this->dish('شوربة', [], $other);
+        $this->enter($this->user(Access::REVIEWER, 'مراجع'));
+
+        Livewire::test(ListRecipeReviews::class)
+            ->assertSeeHtml('>'.$this->brand->name.'</p>')->assertSeeHtml('>مطعم تاني</p>')
+            ->mountAction(TestAction::make('details')->table($mine))
+            ->assertMountedActionModalSee("كيس 100 غ · {$this->brand->name}");
     }
 
     /** Before they press: a notice opens the recipe itself, so its page says it as the table does. */
