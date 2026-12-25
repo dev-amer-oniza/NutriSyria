@@ -5,6 +5,7 @@ namespace App\Filament\Clusters\Brands\Resources\Brands\Pages;
 use App\Filament\Clusters\Brands\Resources\Brands\BrandResource;
 use App\Models\Brand;
 use App\Services\Brands\BrandLinks;
+use App\Services\Brands\BrandNutritionist;
 use App\Services\Brands\ClientOwner;
 use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Support\Facades\DB;
@@ -34,6 +35,7 @@ class CreateBrand extends CreateRecord
     {
         if ($this->record instanceof Brand) {
             app(BrandLinks::class)->brandSaved($this->record, []);
+            app(BrandNutritionist::class)->assign($this->record, ((int) ($this->data['nutritionist_id'] ?? 0)) ?: null);
         }
     }
 }

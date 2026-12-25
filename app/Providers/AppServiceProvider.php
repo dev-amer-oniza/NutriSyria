@@ -17,8 +17,10 @@ use App\Models\ProductRecipe;
 use App\Models\ProductRecipeIngredient;
 use App\Models\ProductReviewNote;
 use App\Models\Role;
+use App\Models\User;
+use App\Services\Brands\BrandNutritionist;
 use App\Services\Nutrition\GramsConverter;
-use App\Services\Nutrition\ProductNotices;
+use App\Services\Nutrition\RecipeChanges;
 use App\Services\Site\PublicCatalogCache;
 use App\View\Composers\NotificationBellComposer;
 use App\View\Composers\ProfileReminderComposer;
@@ -36,32 +38,31 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(GramsConverter::class);
+        $this->app->scoped(RecipeChanges::class);
     }
 
     /**
      * What the public site shows is cached (PublicCatalogCache): any change to it clears the
      * cache, so the next visitor sees it at once.
      */
-    /** A restaurant's recipe that now waits for approval tells the nutritionists (ProductNotices, once per review). */
+    /** A restaurant's recipe that now waits for approval tells who approves it, once the whole save is done (RecipeChanges). */
     private function watchRecipes(): void
     {
         // None of these returns a value: a listener that returns false stops the ones after it.
-        $notices = function (?int $productId): void {
-            if ($productId) {
-                app(ProductNotices::class)->recipeChanged($productId);
-            }
-        };
+        ProductRecipe::saved(function (ProductRecipe $recipe): void {
+            app(RecipeChanges::class)->add($recipe->id);
+        });
+        ProductRecipeIngredient::saved(function (ProductRecipeIngredient $line): void {
+            app(RecipeChanges::class)->add($line->product_recipe_id);
+        });
+        $this->app->terminating(fn () => $this->app->make(RecipeChanges::class)->tell());
 
-        foreach (['saved', 'deleted'] as $event) {
-            ProductRecipe::$event(function (ProductRecipe $recipe) use ($notices): void {
-                $notices($recipe->product_id);
-            });
-        }
-        ProductRecipeIngredient::saved(function (ProductRecipeIngredient $line) use ($notices): void {
-            $notices(ProductRecipe::query()->whereKey($line->product_recipe_id)->value('product_id'));
+        // A nutritionist whose account is deleted hands their clients' recipes back to the reviewers.
+        User::deleting(function (User $user): void {
+            app(BrandNutritionist::class)->release($user);
         });
         // An ingredient taken out leaves no line to read a date from: the recipe's own moves (and
-        // saving it tells the reviewer, above).
+        // saving it tells who approves it, above).
         ProductRecipeIngredient::deleted(function (ProductRecipeIngredient $line): void {
             ProductRecipe::query()->find($line->product_recipe_id)?->touch();
         });

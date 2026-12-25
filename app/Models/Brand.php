@@ -7,6 +7,7 @@ use App\Enums\SyrianGovernorate;
 use App\Support\Site\RestaurantSlug;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -16,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $slug its English name in the page address (RestaurantSlug)
  * @property bool $is_platform
  * @property BrandKind $kind restaurant or brand; set by the admin only
+ * @property int|null $nutritionist_id who approves its recipes; set by the admin only (BrandNutritionist)
  * @property list<int|string>|null $open_days Carbon dayOfWeek numbers (cast to array)
  * @property string|null $opens_at
  * @property string|null $closes_at
@@ -86,6 +88,16 @@ class Brand extends Model
     public function managers(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'brand_user')->withTimestamps();
+    }
+
+    /**
+     * The nutritionist it works with, if any; whether they approve now is BrandNutritionist::of.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function nutritionist(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'nutritionist_id');
     }
 
     /** Brands the user manages; read straight from the pivot, so it works across connections. */

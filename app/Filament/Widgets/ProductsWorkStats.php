@@ -2,7 +2,6 @@
 
 namespace App\Filament\Widgets;
 
-use App\Auth\Access;
 use App\Auth\BrandScope;
 use App\Enums\FoodSourceStatus;
 use App\Enums\NutritionApprovalStatus;
@@ -15,7 +14,7 @@ use Filament\Widgets\StatsOverviewWidget\Stat;
 
 /**
  * What waits for the signed-in user: a brand owner sees where their products stand, the
- * nutritionist what waits for their review. Counts only what the user may see (BrandScope).
+ * reviewer and a client's nutritionist what waits for their review. Counts only what the user may see (BrandScope).
  */
 class ProductsWorkStats extends StatsOverviewWidget
 {
@@ -30,7 +29,7 @@ class ProductsWorkStats extends StatsOverviewWidget
     {
         $user = auth()->user();
 
-        return $user?->can('reviewAny', FoodSourceRecord::class) || $user?->allows(Access::NUTRITION_APPROVE)
+        return $user?->can('reviewAny', FoodSourceRecord::class) || $user?->approvesRecipes()
             ? 'بانتظار مراجعتك'
             : 'منتجاتي';
     }
@@ -59,7 +58,7 @@ class ProductsWorkStats extends StatsOverviewWidget
         // Products with an open review note: the brand owner's move.
         if ($requested = $count(NutritionApprovalStatus::ChangesRequested)) {
             $stats[] = Stat::make($user->can('create', Product::class) ? 'مطلوب منك تعديل' : 'تنتظر تعديل صاحب البراند', number_format($requested))
-                ->description('ملاحظات مراجع الوصفات مفتوحة')
+                ->description('ملاحظات مراجعة مفتوحة')
                 ->icon('heroicon-o-chat-bubble-left-ellipsis')
                 ->color('danger')
                 ->url($productsUrl);

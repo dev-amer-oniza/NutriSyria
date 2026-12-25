@@ -10,13 +10,15 @@ use App\Models\User;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use InvalidArgumentException;
 
 /**
  * The note loop between the nutritionist and the brand owner:
  *  - send(): the nutritionist (or admin) asks for a change; the brand's managers get a panel
  *    notification and the product shows "مطلوب تعديل";
- *  - resolve(): the owner says it is fixed, with an optional reply; the note's author is told;
+ *  - resolve(): the owner says it is fixed, with an optional reply; the note's author is told
+ *    while they may still approve it, and whoever approves it now if they never heard of it;
  *  - withdraw(): the author closes a note without a change.
  * Approving official values waits until no note is open. Callers check the permissions
  * (ProductPolicy::sendReviewNote / resolveReviewNote).
@@ -61,9 +63,11 @@ final class ProductReviewNotes
     {
         $this->close($note, $by, trim((string) $reply) ?: null);
 
+        $product = $note->product;
         $author = $note->author;
-        if ($author && $author->is_active !== false && ! $author->is($by)) {
-            $product = $note->product;
+        $tellAuthor = $author && $author->is_active !== false && ! $author->is($by)
+            && Gate::forUser($author)->allows('approveNutrition', $product);
+        if ($tellAuthor) {
             Notification::make()
                 ->title("عُدّلت: {$product->name}")
                 ->body($note->resolution ? "{$by->name}: {$note->resolution}" : "{$by->name} عدّل الوصفة حسب ملاحظتك.")
@@ -76,6 +80,11 @@ final class ProductReviewNotes
                         ->markAsRead(),
                 ])
                 ->sendToDatabase($author);
+        }
+
+        // Linked to a nutritionist while the note was open: they have not heard of this meal yet.
+        if ($recipeId = $product->loadMissing('recipe')->recipe?->id) {
+            app(ProductNotices::class)->recipesChanged([$recipeId], [(int) $by->id, ...($tellAuthor ? [(int) $author->id] : [])]);
         }
     }
 

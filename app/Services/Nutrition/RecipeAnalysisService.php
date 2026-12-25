@@ -45,6 +45,27 @@ final class RecipeAnalysisService
         return $this->analyzeDraft($this->draftOf($product));
     }
 
+    /**
+     * What the saved recipe still lacks before it can be approved, in the owner's words: empty
+     * when it is complete.
+     *
+     * @return list<string>
+     */
+    public function missing(Product $product): array
+    {
+        if (! $product->loadMissing('recipe.ingredients')->recipe?->ingredients->count()) {
+            return ['المكوّنات'];
+        }
+        $result = $this->analyze($product);
+
+        $missing = array_map(
+            fn (string $label) => "وزن «{$label}»",
+            array_values(array_unique(array_column($result->unconvertedIngredients, 'label'))),
+        );
+
+        return $result->hasWeightAfterCooking() ? $missing : [...$missing, 'وزن الطبخة بعد الطبخ'];
+    }
+
     /** A product's saved recipe, as the analysis reads it. */
     public function draftOf(Product $product): RecipeDraft
     {

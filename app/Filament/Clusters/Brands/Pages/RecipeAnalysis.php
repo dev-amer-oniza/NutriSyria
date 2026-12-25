@@ -5,8 +5,10 @@ namespace App\Filament\Clusters\Brands\Pages;
 use App\Filament\Clusters\Brands\BrandsCluster;
 use App\Filament\Clusters\Brands\Resources\Products\ProductResource;
 use App\Filament\Support\Concerns\HiddenFromAdmin;
+use App\Models\Brand;
 use App\Models\Preparation;
 use App\Models\Product;
+use App\Services\Brands\BrandNutritionist;
 use App\Services\Nutrition\RecipeAnalysisService;
 use App\Services\Nutrition\RecipePreview;
 use Filament\Notifications\Notification;
@@ -69,7 +71,16 @@ class RecipeAnalysis extends Page
         return $this->product !== null && Gate::allows('approveNutrition', $this->product);
     }
 
-    /** The product's page to go back to: the nutritionist may approve but not edit, so the one they may open. */
+    /** Who approves this one: the client's own nutritionist by name, or the reviewers. */
+    public function approvedByText(): string
+    {
+        $brand = $this->product?->loadMissing('brand')->brand;
+        $nutritionist = $brand instanceof Brand ? app(BrandNutritionist::class)->of($brand) : null;
+
+        return $nutritionist ? 'أخصائي التغذية '.BrandNutritionist::nameOf($nutritionist) : 'مراجع الوصفات';
+    }
+
+    /** The product's page to go back to: whoever approves may not edit, so the one they may open. */
     protected function productUrl(): string
     {
         return ProductResource::pageUrlFor($this->product);

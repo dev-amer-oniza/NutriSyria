@@ -80,7 +80,7 @@ class ProductsTable
                         ->with('brand:id,name')->menuOrder())
                     ->getOptionLabelFromRecordUsing(fn ($record) => "{$record->name} · {$record->brand->name}"),
                 Filter::make('awaiting')
-                    ->label('تنتظر اعتماد المراجع')
+                    ->label('تنتظر الاعتماد')
                     ->query(fn (Builder $query) => $query->has('recipeIngredients')->doesntHave('nutrientValues')),
             ])
             ->recordActions([

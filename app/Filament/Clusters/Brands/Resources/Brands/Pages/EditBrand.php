@@ -5,6 +5,7 @@ namespace App\Filament\Clusters\Brands\Resources\Brands\Pages;
 use App\Filament\Clusters\Brands\Resources\Brands\BrandResource;
 use App\Models\Brand;
 use App\Services\Brands\BrandLinks;
+use App\Services\Brands\BrandNutritionist;
 use App\Services\Brands\BrandQr;
 use App\Services\Brands\ClientOwner;
 use Filament\Actions\Action;
@@ -114,5 +115,10 @@ class EditBrand extends EditRecord
         }
 
         app(BrandLinks::class)->brandSaved($brand, $this->managersBefore);
+
+        // Who approves its recipes is the admin's to pick too, and may be nobody.
+        if (auth()->user()?->isSuperAdmin()) {
+            app(BrandNutritionist::class)->assign($brand, ((int) ($this->data['nutritionist_id'] ?? 0)) ?: null);
+        }
     }
 }

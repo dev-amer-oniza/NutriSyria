@@ -7,7 +7,10 @@ use App\Enums\BrandKind;
 use App\Enums\SyrianGovernorate;
 use App\Filament\Support\ImageUpload;
 use App\Models\Brand;
+use App\Services\Brands\BrandNutritionist;
 use App\Services\Brands\ClientOwner;
+use App\Services\Nutrition\ProductNotices;
+use App\Support\ArabicCount;
 use App\Support\Site\OpeningHours;
 use App\Support\Site\RestaurantSlug;
 use Filament\Forms\Components\CheckboxList;
@@ -45,6 +48,18 @@ class BrandForm
                             ->dehydrated(false)
                             ->visible(fn () => (bool) auth()->user()?->isSuperAdmin())
                             ->extraAttributes(['dir' => 'ltr'])
+                            ->columnSpanFull(),
+                        // Optional (the owner's decision): who approves its recipes. Handed to
+                        // BrandNutritionist by the pages, which passes on what waits.
+                        Select::make('nutritionist_id')
+                            ->label('أخصائي التغذية (اختياري)')
+                            ->placeholder('بلا أخصائي: بيعتمد المراجع')
+                            ->options(fn (?Brand $record) => app(BrandNutritionist::class)->options($record))
+                            ->searchable()
+                            ->live()
+                            ->helperText(fn (?Brand $record, mixed $state) => self::nutritionistHint($record, $state))
+                            ->dehydrated(false)
+                            ->visible(fn () => (bool) auth()->user()?->isSuperAdmin())
                             ->columnSpanFull(),
                         // Restaurant or brand: the admin's call (decision 1a), shown to the owner.
                         ToggleButtons::make('kind')
@@ -172,5 +187,24 @@ class BrandForm
                             ->avatar(),
                     ]),
             ]);
+    }
+
+    /** What saving the choice does: who gets what waits, and that nothing approved is touched. */
+    private static function nutritionistHint(?Brand $brand, mixed $state): string
+    {
+        $chosen = filled($state) ? (int) $state : null;
+        $now = $brand?->nutritionist_id !== null ? (int) $brand->nutritionist_id : null;
+        if ($brand === null || $chosen === $now) {
+            return $chosen === null
+                ? 'إذا كان متعامل مع أخصائي من المنصة، اختاره: هو بيعتمد وصفاته وبيوصله إشعارها.'
+                : 'هو بيعتمد وصفات هالعميل وبيوصله إشعارها. والمراجع بيضل فيه يعتمد عند الحاجة، بلا إشعارات.';
+        }
+
+        $waiting = app(ProductNotices::class)->readyCount($brand);
+        $moved = $waiting ? 'عنده '.ArabicCount::meals($waiting).' بانتظار الاعتماد، بتنتقل لعنده بإشعار واحد. ' : '';
+
+        return ($chosen === null
+            ? ($waiting ? 'عنده '.ArabicCount::meals($waiting).' بانتظار الاعتماد، بترجع للمراجع بإشعار واحد. ' : 'وصفاته بيرجع يعتمدها المراجع. ')
+            : 'بعد الحفظ بيصير هو المسؤول عن اعتماد وصفات هالعميل. '.$moved).'المعتمد بيضل معتمد.';
     }
 }

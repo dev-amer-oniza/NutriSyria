@@ -9,8 +9,9 @@ use App\Policies\Concerns\DeniesByDefault;
 
 /**
  * Products follow their brand: a brand owner manages the products of their own brands. The
- * nutritionist sees every product (to review it) but changes none, and is the one who
- * approves the official nutrition values. The admin manages restaurants, not their recipes:
+ * reviewer sees every product (to review it) but changes none, and approves the official
+ * nutrition values; a nutritionist linked to a client does the same for that client's products
+ * only (BrandNutritionist). The admin manages restaurants, not their recipes:
  * no product is theirs to see (the owner's decisions 1a 2a). The one exception is the
  * platform's own kitchen ("المطبخ السوري"): its dishes belong to whoever runs the kitchen (the
  * admin, or a role given «إدارة المطبخ السوري»), approved with no review (its pages are the
@@ -21,6 +22,12 @@ class ProductPolicy
     use DeniesByDefault;
 
     public function viewAny(User $user): bool
+    {
+        return $this->browsesMenus($user) || (! $user->isSuperAdmin() && $user->reviewedBrandIds() !== []);
+    }
+
+    /** The restaurant side as a whole, its sections and preparations included: more than approving a client's recipes. */
+    public function browsesMenus(User $user): bool
     {
         if ($user->isSuperAdmin()) {
             return false;
@@ -40,7 +47,7 @@ class ProductPolicy
             return false;
         }
 
-        return $user->readsAllProducts() || $this->update($user, $product);
+        return $user->readsAllProducts() || $user->reviewsBrand($product->brand_id) || $this->update($user, $product);
     }
 
     public function create(User $user): bool
@@ -85,7 +92,7 @@ class ProductPolicy
             return $user->managesKitchen();
         }
 
-        return $user->allows(Access::NUTRITION_APPROVE) && $this->view($user, $product);
+        return ($user->allows(Access::NUTRITION_APPROVE) || $user->reviewsBrand($product->brand_id)) && $this->view($user, $product);
     }
 
     /** Send the brand owner a note about the analysis: whoever may approve it (no review for the kitchen). */

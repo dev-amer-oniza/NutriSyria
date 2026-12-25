@@ -128,6 +128,9 @@ class NotificationsTest extends TestCase
             ProductRecipeIngredient::create(['product_recipe_id' => $recipe->id, 'food_source_record_id' => $this->lentils->id,
                 'measure_unit_id' => $this->grams->id, 'amount' => $grams, 'sort_order' => $i + 1]);
         }
+        // Told at the end of the request that saved it (RecipeChanges).
+        $this->assertSame(0, $this->panelNotices($nutritionist, 'ينتظر'));
+        $this->app->terminate();
         $this->assertSame(1, $this->panelNotices($nutritionist, '«مجدرة» من بيت المجدرة ينتظر اعتمادك'));
         $this->assertSame(0, $this->panelNotices($manager, 'ينتظر'));
         // The nutritionist no longer reviews recipes: the reviewer does (the owner's decision).
@@ -141,16 +144,18 @@ class NotificationsTest extends TestCase
 
         $this->travel(1)->hours();
         ProductRecipeIngredient::where('product_recipe_id', $recipe->id)->first()->update(['amount' => 280]);
+        $this->app->terminate();
         $this->assertSame(2, $this->panelNotices($nutritionist, 'ينتظر اعتمادك'));
     }
 
     public function test_the_platform_kitchen_tells_nobody(): void
     {
-        $nutritionist = $this->user(Access::NUTRITIONIST);
+        $nutritionist = $this->user(Access::REVIEWER);
         $product = Product::create(['brand_id' => Brand::platform()->id, 'name' => 'فتة']);
         $recipe = ProductRecipe::create(['product_id' => $product->id, 'servings' => 2, 'weight_after_cooking_g' => 500]);
         ProductRecipeIngredient::create(['product_recipe_id' => $recipe->id, 'food_source_record_id' => $this->lentils->id,
             'measure_unit_id' => $this->grams->id, 'amount' => 300, 'sort_order' => 1]);
+        $this->app->terminate();
 
         $this->assertSame(0, $nutritionist->notifications()->count());
     }

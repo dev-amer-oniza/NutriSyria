@@ -21,6 +21,7 @@ class Product extends Model
         return ['is_active' => 'boolean', 'eaten_with_bread' => 'boolean', 'price' => 'integer'];
     }
 
+    /** @return BelongsTo<Brand, $this> */
     public function brand(): BelongsTo
     {
         return $this->belongsTo(Brand::class);
@@ -38,6 +39,7 @@ class Product extends Model
         return (bool) $this->loadMissing('brand')->brand?->is_platform;
     }
 
+    /** @return HasOne<ProductRecipe, $this> */
     public function recipe(): HasOne
     {
         return $this->hasOne(ProductRecipe::class);
