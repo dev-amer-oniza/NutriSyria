@@ -907,8 +907,22 @@ function goToFirstError() {
     (empty ?? controls[0])?.focus({ preventScroll: true });
 }
 
+/*
+ * A row of cards swiped by hand on a phone, with nothing in it to tab to: while it does run past
+ * the screen it takes the focus itself, so the arrow keys move it. Where all of it shows, it is no stop.
+ */
+function reachSwipeRows() {
+    if (!('ResizeObserver' in window)) return;
+    const watch = new ResizeObserver((entries) => entries.forEach(({ target }) => {
+        if (target.scrollWidth > target.clientWidth + 1) target.setAttribute('tabindex', '0');
+        else target.removeAttribute('tabindex');
+    }));
+    document.querySelectorAll('[data-swipe-row]').forEach((row) => watch.observe(row));
+}
+
 function onReady() {
     bringToLife();
+    reachSwipeRows();
     typeHints();
     // After Alpine has drawn the repeater rows, so an error under them is in place.
     setTimeout(goToFirstError, 150);

@@ -18,6 +18,12 @@ use App\Services\Brands\BrandNutritionist;
  */
 class MealApprovers
 {
+    /** Whether what this person approves carries their name: the panel tells them before they press. */
+    public static function names(User $user): bool
+    {
+        return $user->hasRole(Access::NUTRITIONIST);
+    }
+
     public function of(MealFacts $meal): ?MealApprover
     {
         if ($meal->platform || $meal->approvedBy === null) {
@@ -25,7 +31,7 @@ class MealApprovers
         }
 
         $user = User::query()->with(['roles', 'nutritionistProfile'])->find($meal->approvedBy);
-        if (! $user instanceof User || ! $user->hasRole(Access::NUTRITIONIST)) {
+        if (! $user instanceof User || ! self::names($user)) {
             return null;
         }
         // The profile asks its account whether it may be listed: the one already read.

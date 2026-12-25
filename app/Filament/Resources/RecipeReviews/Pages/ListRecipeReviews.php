@@ -18,6 +18,7 @@ use App\Support\ArabicCount;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Support\Components\Attributes\Unexposed;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Livewire\Attributes\Locked;
@@ -57,12 +58,13 @@ class ListRecipeReviews extends ListRecords
     }
 
     #[Unexposed]
-    public function getSubheading(): string
+    public function getSubheading(): string|Htmlable
     {
         $user = auth()->user();
         $waiting = $user instanceof User ? app(RecipeReviews::class)->waitingFor($user) : 0;
 
-        return 'القيم لحجم البيع: الكيس، الصحن، القطعة. '.($waiting > 0 ? "بانتظارك\u{A0}{$waiting}." : 'ما في شي ينتظرك هلّق.');
+        return RecipeReviewResource::subheading('القيم لحجم البيع: الكيس، الصحن، القطعة. '
+            .($waiting > 0 ? "بانتظارك\u{A0}{$waiting}." : 'ما في شي ينتظرك هلّق.'));
     }
 
     // Not for the browser: a method that takes a model would load whichever id it is sent.

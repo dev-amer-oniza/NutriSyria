@@ -78,6 +78,7 @@
         /* A row to swipe, as the homepage services. */
         .ns-partners__benefits { display: flex; gap: var(--space-3); margin-inline: calc(var(--page-gutter) * -1); padding: 4px var(--page-gutter) var(--space-5); overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--page-gutter); scrollbar-width: none; overscroll-behavior-x: contain; }
         .ns-partners__benefits::-webkit-scrollbar { display: none; }
+        .ns-partners__benefits:focus-visible { outline: 2px solid var(--pine); outline-offset: -2px; border-radius: var(--radius-sm); }
         .ns-partners__privacy--pine { padding: var(--space-6); }
     }
 }

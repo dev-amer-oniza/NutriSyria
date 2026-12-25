@@ -30,6 +30,8 @@ class PartnersPageTest extends TestCase
             // Who may read a recipe, said exactly: a linked nutritionist is one of them.
             ->assertSee('الكميات لا تظهر على الموقع أبداً. يراها فقط من يعتمد وصفاتك (مراجع الوصفات، أو أخصائي التغذية المربوط بمطعمك) وإدارة المنصة.')
             ->assertSee('هل تظهر وصفتي للناس؟')
+            // The swiped row is named, and the script lets the keyboard into it on a phone.
+            ->assertSee('aria-labelledby="benefits-title" data-swipe-row', false)
             ->assertDontSee('مجاني')                    // no price until the owner decides (3b)
             ->assertDontSee('قريباً');
     }
