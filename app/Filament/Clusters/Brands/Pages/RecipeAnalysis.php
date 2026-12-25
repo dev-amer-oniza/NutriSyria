@@ -2,15 +2,19 @@
 
 namespace App\Filament\Clusters\Brands\Pages;
 
+use App\Exceptions\RecipeNotApprovable;
 use App\Filament\Clusters\Brands\BrandsCluster;
 use App\Filament\Clusters\Brands\Resources\Products\ProductResource;
 use App\Filament\Support\Concerns\HiddenFromAdmin;
 use App\Models\Brand;
 use App\Models\Preparation;
 use App\Models\Product;
+use App\Models\User;
 use App\Services\Brands\BrandNutritionist;
 use App\Services\Nutrition\RecipeAnalysisService;
 use App\Services\Nutrition\RecipePreview;
+use App\Services\Nutrition\RecipeReviews;
+use App\Services\Nutrition\RecipeSnapshots;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Support\Facades\Gate;
@@ -35,6 +39,10 @@ class RecipeAnalysis extends Page
     public ?Product $product = null;
 
     public ?array $result = null;
+
+    /** The recipe the numbers shown were worked out from: only that one may be approved here. */
+    #[Locked]
+    public string $seen = '';
 
     public ?string $errorMessage = null;
 
@@ -86,6 +94,12 @@ class RecipeAnalysis extends Page
         return ProductResource::pageUrlFor($this->product);
     }
 
+    /** Opened from the product, not from the section's menu: like the product's own page, without it. */
+    public function getSubNavigation(): array
+    {
+        return [];
+    }
+
     /** «رجوع للمنتج» (App\Filament\Support\BackLink). */
     public function backLink(): ?array
     {
@@ -127,11 +141,15 @@ class RecipeAnalysis extends Page
     {
         $this->errorMessage = null;
         $this->result = null;
+        $this->seen = RecipeSnapshots::version(app(RecipeSnapshots::class)->one($this->product));
 
         try {
             $this->result = app(RecipeAnalysisService::class)->analyze($this->product)->toArray();
-        } catch (Throwable $e) {
+        } catch (RecipeNotApprovable $e) {
             $this->errorMessage = $e->getMessage();
+        } catch (Throwable $e) {
+            report($e);
+            $this->errorMessage = 'ما قدرنا نحسب هالوصفة هلّق. جرّب من جديد، وإذا ضلّت بلّغ إدارة المنصة.';
         }
     }
 
@@ -140,9 +158,11 @@ class RecipeAnalysis extends Page
         // Checked again here, not only by hiding the button.
         abort_unless($this->canApprove(), 403);
 
+        $user = auth()->user();
+        assert($user instanceof User && $this->product !== null);
+
         try {
-            $freshResult = app(RecipeAnalysisService::class)->analyze($this->product);
-            app(RecipeAnalysisService::class)->approve($this->product, $freshResult, auth()->user());
+            app(RecipeReviews::class)->approve($this->product, $user, $this->seen);
 
             Notification::make()
                 ->title('تم اعتماد التحليل')
@@ -151,11 +171,14 @@ class RecipeAnalysis extends Page
                 ->send();
 
             $this->redirect($this->productUrl());
-        } catch (Throwable $e) {
+        } catch (RecipeNotApprovable $e) {
+            // Changed meanwhile: the new numbers are the ones to read before approving.
+            $this->runAnalysis();
             Notification::make()
-                ->title('تعذّر الاعتماد')
+                ->title('ما اعتُمدت')
                 ->body($e->getMessage())
                 ->danger()
+                ->persistent()
                 ->send();
         }
     }

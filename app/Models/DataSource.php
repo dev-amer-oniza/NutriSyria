@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Contracts\RefusesDeletion;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
@@ -13,7 +14,7 @@ use Illuminate\Support\Carbon;
  *
  * @property Carbon|null $published_at
  */
-class DataSource extends Model
+class DataSource extends Model implements RefusesDeletion
 {
     protected $fillable = [
         'code', 'name', 'type', 'publisher', 'version', 'published_at',

@@ -71,7 +71,7 @@
                                 </ul>
                             </details>
                         @else
-                            <div class="flex flex-wrap items-center gap-x-4 text-gray-400 dark:text-gray-500">
+                            <div class="flex flex-wrap items-center gap-x-4 text-gray-500 dark:text-gray-400">
                                 <span class="w-36">{{ \App\Support\Site\SyrianDate::long($d['date']) }}</span>
                                 <span class="text-sm">ما سجّل شيئاً</span>
                             </div>

@@ -1,6 +1,7 @@
 {{--
     The live summary under the recipe: what one plate holds so far (RecipePreview), and what is
-    still missing, as a short checklist. Param $preview. Not official: the nutritionist approves.
+    still missing, as a short checklist. Params $preview, $approved (approved already: saving it untouched
+    sends it nowhere). Not official: the nutritionist approves.
 --}}
 @php
     $kcal = $preview['perServing']['energy_kcal'];
@@ -18,12 +19,12 @@
 <div class="flex flex-col gap-4">
     <div class="flex items-end justify-between gap-4">
         <div>
-            <div class="text-sm text-gray-500 dark:text-gray-400">الحصة الواحدة (من {{ \App\Support\Amount::short($preview['servings']) }})</div>
+            <div class="text-sm text-gray-500 dark:text-gray-400">{{ $preview['grams'] !== null ? 'وزن '.$preview['unit']->definite().' '.\App\Support\Amount::short($preview['grams'], 0).' غ' : $preview['unit']->one() }}</div>
             <div class="text-3xl font-bold tabular-nums text-gray-950 dark:text-white">
                 {{ $kcal !== null ? number_format($kcal) : '—' }} <span class="text-base font-medium text-gray-500">سعرة</span>
             </div>
         </div>
-        <span class="rounded-full bg-gray-100 px-2.5 py-1 text-xs text-gray-600 dark:bg-white/5 dark:text-gray-300">تقريبي، قبل الاعتماد</span>
+        <span class="rounded-full bg-gray-100 px-2.5 py-1 text-xs text-gray-600 dark:bg-white/5 dark:text-gray-300">{{ $approved ? 'تقريبي' : 'تقريبي، قبل الاعتماد' }}</span>
     </div>
 
     <dl class="grid grid-cols-3 gap-2">
@@ -47,7 +48,7 @@
         </ul>
     @else
         <p class="flex items-center gap-2 text-sm font-medium text-success-700 dark:text-success-300">
-            <span aria-hidden="true">✓</span>الوصفة كاملة. احفظ وبتوصل للمراجع.
+            <span aria-hidden="true">✓</span>{{ $approved ? 'الوصفة كاملة.' : 'الوصفة كاملة. احفظها وبتروح للاعتماد لحالها.' }}
         </p>
     @endif
 </div>

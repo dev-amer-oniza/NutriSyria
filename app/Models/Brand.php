@@ -4,12 +4,14 @@ namespace App\Models;
 
 use App\Enums\BrandKind;
 use App\Enums\SyrianGovernorate;
+use App\Support\ArabicCount;
 use App\Support\Site\RestaurantSlug;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 
 /**
  * @property int $id
@@ -53,6 +55,28 @@ class Brand extends Model
                 $brand->slug = RestaurantSlug::suggest((string) $brand->name, $brand->id);
             }
         });
+    }
+
+    /**
+     * With its meals first: a recipe holds on to the preparations it uses, so the database refuses
+     * a client deleted in one go once a preparation of theirs is in a meal.
+     */
+    public function delete(): ?bool
+    {
+        return DB::transaction(function (): ?bool {
+            $this->products()->delete();
+
+            return parent::delete();
+        });
+    }
+
+    /** What goes with it, for whoever is about to delete it. */
+    public function deletionWarning(): string
+    {
+        $meals = $this->products()->count();
+
+        return "بينحذف «{$this->name}» وصفحته بالموقع".($meals > 0 ? '، ومعه '.ArabicCount::meals($meals).' بوصفاتها' : '')
+            .'، وما في رجعة. إذا بدك توقفه بس، طفّي «نشط».';
     }
 
     /** The platform's own kitchen ("المطبخ السوري"), made by its migration. */

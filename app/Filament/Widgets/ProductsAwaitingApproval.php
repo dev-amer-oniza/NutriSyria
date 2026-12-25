@@ -4,6 +4,7 @@ namespace App\Filament\Widgets;
 
 use App\Auth\BrandScope;
 use App\Enums\NutritionApprovalStatus;
+use App\Filament\Clusters\Brands\Resources\Brands\BrandResource;
 use App\Filament\Clusters\Brands\Resources\Products\ProductResource;
 use App\Models\Product;
 use Filament\Tables\Columns\TextColumn;
@@ -36,7 +37,8 @@ class ProductsAwaitingApproval extends TableWidget
             ->query(fn () => self::query())
             ->columns([
                 TextColumn::make('name')->label('المنتج')->weight('bold'),
-                TextColumn::make('brand.name')->label('البراند')->badge()->color('gray'),
+                // Whoever has one restaurant knows whose products these are.
+                TextColumn::make('brand.name')->label('البراند')->badge()->color('gray')->hidden(fn () => BrandResource::ownBrandId() !== null),
                 TextColumn::make('status')
                     ->label('الحالة')
                     ->state(fn (Product $record) => NutritionApprovalStatus::of($record))

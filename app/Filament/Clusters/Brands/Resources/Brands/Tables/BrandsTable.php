@@ -20,6 +20,7 @@ class BrandsTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->stackedOnMobile()
             // An owner not yet linked to their restaurant is told why the list is empty (decision 2a).
             ->emptyStateHeading(fn () => BrandResource::ownedBrandIds() === [] ? 'لم يُربط حسابك بمطعمك بعد' : null)
             ->emptyStateDescription(fn () => BrandResource::ownedBrandIds() === []
@@ -78,7 +79,8 @@ class BrandsTable
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
+                    DeleteBulkAction::make()
+                        ->modalDescription('بينحذفوا مع وجباتهم ووصفاتها وصفحاتهم بالموقع، وما في رجعة. إذا بدك توقفهم بس، طفّي «نشط» من صفحة كل واحد.'),
                 ]),
             ]);
     }

@@ -2,14 +2,13 @@
 
 namespace App\Filament\Clusters\ReferenceSettings\Resources\DataSources\Tables;
 
+use App\Filament\Support\GuardedDelete;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
-use Filament\Notifications\Notification;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use Illuminate\Support\Collection;
 
 class DataSourcesTable
 {
@@ -48,16 +47,8 @@ class DataSourcesTable
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make()
-                        // Sources holding records stay (DataSource::deletionBlocker): nothing is deleted.
-                        ->before(function (DeleteBulkAction $action, Collection $records) {
-                            $reasons = $records->map->deletionBlocker()->filter();
-
-                            if ($reasons->isNotEmpty()) {
-                                Notification::make()->title('لم يُحذف شيء.')->body($reasons->join("\n"))->danger()->persistent()->send();
-                                $action->cancel();
-                            }
-                        }),
+                    // Sources holding records stay (DataSource::deletionBlocker).
+                    GuardedDelete::many(DeleteBulkAction::make()),
                 ]),
             ]);
     }

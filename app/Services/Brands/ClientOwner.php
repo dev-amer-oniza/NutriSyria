@@ -6,6 +6,7 @@ use App\Auth\Access;
 use App\Models\Brand;
 use App\Models\User;
 use App\Notifications\SiteNotification;
+use App\Support\ArabicSearch;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -32,15 +33,43 @@ class ClientOwner
             ->whereDoesntHave('roles', fn (Builder $r) => $r->where('name', '!=', Access::BRAND_OWNER));
     }
 
-    /** @return array<int, string> user id => "email · name", for the picker */
-    public function options(): array
-    {
-        $options = [];
-        foreach ($this->candidates()->orderBy('email')->get(['id', 'email', 'name']) as $user) {
-            $options[(int) $user->id] = "{$user->email} · {$user->name}";
-        }
+    /** How many accounts the picker lists at once. */
+    public const LISTED = 50;
 
-        return $options;
+    /**
+     * For the picker: the newest accounts, or those a search finds by email or name. Whoever runs
+     * $brand now is always among them.
+     *
+     * @return array<int, string> user id => "email · name"
+     */
+    public function options(string $search = '', ?Brand $brand = null): array
+    {
+        $found = $this->candidates();
+        if (filled($search)) {
+            ArabicSearch::constrain($found, ['email', 'name'], $search);
+        }
+        $users = $found->latest('id')->limit(self::LISTED)->get(['id', 'email', 'name']);
+
+        $options = [];
+        foreach ($users as $user) {
+            $options[(int) $user->id] = self::labelOf($user);
+        }
+        $now = $brand ? $this->of($brand) : null;
+
+        return $now === null || isset($options[$now]) ? $options : [$now => (string) $this->label($now)] + $options;
+    }
+
+    /** One of the candidates, or null: a field sent anyone else's id is refused with it. */
+    public function label(int $userId): ?string
+    {
+        $user = $this->candidates()->find($userId, ['id', 'email', 'name']);
+
+        return $user instanceof User ? self::labelOf($user) : null;
+    }
+
+    private static function labelOf(User $user): string
+    {
+        return "{$user->email} · {$user->name}";
     }
 
     /** The account that runs this client now (the first linked), if any. */

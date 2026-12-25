@@ -64,6 +64,7 @@ class PermissionResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->stackedOnMobile()
             ->modifyQueryUsing(fn (Builder $query) => $query->with('roles'))
             ->defaultSort('id')
             ->description('كل صلاحية قفل بالكود. فيك تغيّر اسمها وشرحها، وتعطيها لدور من صفحة «الأدوار».')

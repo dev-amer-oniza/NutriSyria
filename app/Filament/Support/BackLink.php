@@ -3,6 +3,8 @@
 namespace App\Filament\Support;
 
 use App\Filament\Clusters\Brands\Resources\Brands\BrandResource;
+use App\Filament\Clusters\FoodDatabase\Resources\Food\FoodResource;
+use App\Models\Food;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Resources\Pages\Page as ResourcePage;
 use Livewire\Component;
@@ -28,6 +30,12 @@ final class BackLink
         }
         if (! $page instanceof ResourcePage || $page instanceof ListRecords) {
             return null;
+        }
+        // A food's source opens from the food, and goes back to it.
+        $food = $page->getParentRecord();
+        if ($food instanceof Food) {
+            return auth()->user()?->can('update', $food)
+                ? ['url' => FoodResource::getUrl('edit', ['record' => $food]), 'label' => 'رجوع إلى '.$food->name_ar] : null;
         }
         $resource = $page::getResource();
         // An owner of one restaurant: its list opens this very page, so there is nowhere to go back to.

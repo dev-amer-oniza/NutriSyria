@@ -26,6 +26,7 @@ use App\Models\ProductRecipeIngredient;
 use App\Services\Import\BundleImporter;
 use App\Services\Nutrition\GramsConverter;
 use Filament\Actions\Testing\TestAction;
+use Filament\Notifications\Notification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -89,7 +90,8 @@ class PanelFixesTest extends TestCase
 
         Livewire::test(EditDataSource::class, ['record' => $this->source->id])
             ->callAction('delete')
-            ->assertNotified('لا يمكن حذف «USDA SR Legacy»: عليه 1 سجلاً، وكل رقم معتمد يحتاج مصدره. أوقفه بدل حذفه إن لم تعد تستعمله.');
+            ->assertNotified(Notification::make()->title('ما فيك تحذفه هلق')->danger()->persistent()
+                ->body('لا يمكن حذف «USDA SR Legacy»: عليه 1 سجلاً، وكل رقم معتمد يحتاج مصدره. أوقفه بدل حذفه إن لم تعد تستعمله.'));
         $this->assertModelExists($this->source);
 
         Livewire::test(ListDataSources::class)

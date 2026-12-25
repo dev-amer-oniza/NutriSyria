@@ -17,6 +17,7 @@ class ImportBatchesTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->stackedOnMobile()
             ->modifyQueryUsing(fn (Builder $query) => $query->withCount([
                 'foodSourceRecords as pending_records_count' => fn (Builder $q) => $q->where('status', FoodSourceStatus::PendingReview->value),
             ]))
@@ -61,7 +62,7 @@ class ImportBatchesTable
             ])
             ->recordActions([
                 EditAction::make()->label('مراجعة'),
-                DeleteAction::make(),
+                DeleteAction::make()->modalDescription('الأغذية اللي انحفظت من هالدفعة بتضل بقاعدة الأغذية، بس بتختفي صفحة مراجعتها. إذا لسا فيها سجلات بلا مراجعة، راجعها قبل.'),
             ]);
     }
 }

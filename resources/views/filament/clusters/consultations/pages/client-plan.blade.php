@@ -10,7 +10,7 @@
             $macroLabels = ['carbs' => 'الكربوهيدرات', 'protein' => 'البروتين', 'fat' => 'الدهون'];
         @endphp
 
-        <div class="grid gap-6 lg:grid-cols-3">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
             <form wire:submit="save" class="space-y-6 lg:col-span-2">
                 {{ $this->form }}
 

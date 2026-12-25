@@ -2,8 +2,10 @@
 
 namespace App\Filament\Clusters\AccessControl\Resources\Users\Pages;
 
+use App\Auth\AccountRules;
 use App\Filament\Clusters\AccessControl\Resources\Users\Pages\Concerns\SavesRole;
 use App\Filament\Clusters\AccessControl\Resources\Users\UserResource;
+use App\Models\User;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
 
@@ -16,7 +18,7 @@ class EditUser extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
-            DeleteAction::make(),
+            DeleteAction::make()->modalDescription(fn (User $record) => AccountRules::deletionWarning($record)),
         ];
     }
 

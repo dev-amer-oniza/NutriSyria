@@ -1,3 +1,10 @@
+@php
+    // The unit it is sold by, as the restaurant chose it («شو بتبيع؟»).
+    $sold = $product?->recipe?->serving_unit ?? \App\Enums\ServingUnit::Plate;
+    // Asked for nowhere in the panel: only an old recipe still has the weight before cooking.
+    $hasBefore = (bool) array_filter(array_column($result['per_100g_before_cooking'] ?? [], 'amount'), fn ($v) => $v !== null);
+    $units = ['g' => 'غ', 'mg' => 'ملغ', 'ug' => 'مكغ', 'kcal' => 'سعرة', 'kJ' => 'كيلوجول'];
+@endphp
 <x-filament-panels::page>
     @if ($errorMessage)
         <x-filament::section>
@@ -12,7 +19,7 @@
                 </div>
                 <div class="text-sm text-gray-500 dark:text-gray-400 text-end">
                     <div>وزن المكونات: {{ number_format($result['grams_total'], 1) }} غ</div>
-                    <div>الحصص: {{ \App\Support\Amount::short($result['servings']) }}</div>
+                    <div>بتطلع: {{ \App\Support\Amount::short($result['servings']) }} {{ $sold->getLabel() }}</div>
                 </div>
             </div>
 
@@ -47,15 +54,17 @@
         </x-filament::section>
 
         <x-filament::section heading="القيم الغذائية" class="mt-6">
-            <div class="overflow-x-auto">
+            <div class="overflow-x-auto" tabindex="0" role="region" aria-label="القيم الغذائية">
                 <table class="w-full text-sm">
                     <thead>
                         <tr class="text-start border-b border-gray-200 dark:border-white/10">
                             <th class="py-2 pe-4">المغذي</th>
                             <th class="py-2 px-3">الإجمالي</th>
-                            <th class="py-2 px-3">لكل 100غ (قبل الطبخ)</th>
-                            <th class="py-2 px-3 font-bold text-success-700 dark:text-success-400">لكل 100غ (بعد الطبخ) — الرسمي</th>
-                            <th class="py-2 px-3">لكل حصة</th>
+                            @if ($hasBefore)
+                                <th class="py-2 px-3">لكل 100 غ قبل الطبخ</th>
+                            @endif
+                            <th class="py-2 px-3 font-bold text-success-700 dark:text-success-400">لكل 100 غ <span class="block text-xs font-normal">الرسمي</span></th>
+                            <th class="py-2 px-3">لكل {{ $sold->getLabel() }}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -64,23 +73,23 @@
                                 $before = $result['per_100g_before_cooking'][$nutrientId]['amount'] ?? null;
                                 $after = $result['per_100g_after_cooking'][$nutrientId]['amount'] ?? null;
                                 $perServing = $result['per_serving'][$nutrientId]['amount'] ?? null;
-                                $unit = $row['nutrient']['unit'];
+                                $unit = $units[$row['nutrient']['unit']] ?? $row['nutrient']['unit'];
                             @endphp
                             <tr class="border-b border-gray-100 dark:border-white/5">
                                 <td class="py-2 pe-4">
                                     <span class="font-medium text-gray-900 dark:text-white">{{ $row['nutrient']['name_ar'] }}</span>
                                     @if ($row['missing_from'])
-                                        <div class="text-xs text-warning-600 dark:text-warning-400">
+                                        <div class="text-xs text-warning-700 dark:text-warning-400">
                                             ⚠ ناقص من: {{ implode('، ', array_unique($row['missing_from'])) }}
                                         </div>
                                     @endif
                                     @if ($row['borrowed'] ?? [])
-                                        <div class="text-xs text-info-600 dark:text-info-400">
+                                        <div class="text-xs text-info-700 dark:text-info-400">
                                             ↺ مستعار: @foreach ($row['borrowed'] as $label => $source){{ $label }} ({{ $source }})@unless ($loop->last)، @endunless@endforeach
                                         </div>
                                     @endif
                                     @if ($row['computed'] ?? [])
-                                        <div class="text-xs text-info-600 dark:text-info-400">
+                                        <div class="text-xs text-info-700 dark:text-info-400">
                                             ≈ محسوب من البروتين والدهون والكربوهيدرات: {{ implode('، ', $row['computed']) }}
                                         </div>
                                     @endif
@@ -88,9 +97,11 @@
                                 <td class="py-2 px-3 text-gray-700 dark:text-gray-200">
                                     {{ $row['amount'] !== null ? number_format($row['amount'], 2).' '.$unit : '—' }}
                                 </td>
-                                <td class="py-2 px-3 text-gray-500 dark:text-gray-400">
-                                    {{ $before !== null ? number_format($before, 2) : '—' }}
-                                </td>
+                                @if ($hasBefore)
+                                    <td class="py-2 px-3 text-gray-500 dark:text-gray-400">
+                                        {{ $before !== null ? number_format($before, 2) : '—' }}
+                                    </td>
+                                @endif
                                 <td class="py-2 px-3 font-bold text-gray-900 dark:text-white">
                                     {{ $after !== null ? number_format($after, 2) : '—' }}
                                 </td>
@@ -109,7 +120,7 @@
                 </p>
             @elseif ($result['can_save_official_value'] && $this->canApprove())
                 <div class="mt-6">
-                    <x-filament::button wire:click="approveAnalysis" color="success">
+                    <x-filament::button wire:click="approveAnalysis" icon="heroicon-o-check-badge">
                         اعتماد هذا التحليل كقيمة رسمية
                     </x-filament::button>
                 </div>

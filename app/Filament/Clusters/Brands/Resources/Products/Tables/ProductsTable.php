@@ -81,7 +81,7 @@ class ProductsTable
                     ->getOptionLabelFromRecordUsing(fn ($record) => "{$record->name} · {$record->brand->name}"),
                 Filter::make('awaiting')
                     ->label('تنتظر الاعتماد')
-                    ->query(fn (Builder $query) => $query->has('recipeIngredients')->doesntHave('nutrientValues')),
+                    ->query(fn (Builder $query) => NutritionApprovalStatus::whereWaiting($query)),
             ])
             ->recordActions([
                 // Read-only for whoever may see but not change the product (the nutritionist).

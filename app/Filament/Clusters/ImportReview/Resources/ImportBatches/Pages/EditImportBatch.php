@@ -32,7 +32,7 @@ class EditImportBatch extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
-            DeleteAction::make(),
+            DeleteAction::make()->modalDescription('الأغذية اللي انحفظت من هالدفعة بتضل بقاعدة الأغذية، بس بتختفي صفحة مراجعتها. إذا لسا فيها سجلات بلا مراجعة، راجعها قبل.'),
         ];
     }
 }

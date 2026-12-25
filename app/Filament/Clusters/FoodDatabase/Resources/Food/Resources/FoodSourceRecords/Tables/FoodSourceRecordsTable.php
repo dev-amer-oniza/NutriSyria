@@ -2,6 +2,7 @@
 
 namespace App\Filament\Clusters\FoodDatabase\Resources\Food\Resources\FoodSourceRecords\Tables;
 
+use App\Filament\Support\GuardedDelete;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -42,7 +43,7 @@ class FoodSourceRecordsTable
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
+                    GuardedDelete::many(DeleteBulkAction::make()),
                 ]),
             ]);
     }

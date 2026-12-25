@@ -54,6 +54,7 @@ class ClientResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->stackedOnMobile()
             ->defaultSort('responded_at', 'desc')
             ->columns([
                 TextColumn::make('user.name')

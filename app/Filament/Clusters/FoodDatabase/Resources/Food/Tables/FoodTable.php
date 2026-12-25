@@ -3,6 +3,7 @@
 namespace App\Filament\Clusters\FoodDatabase\Resources\Food\Tables;
 
 use App\Enums\Allergen;
+use App\Filament\Support\GuardedDelete;
 use App\Filament\Support\Placeholders;
 use App\Models\Food;
 use App\Support\ArabicSearch;
@@ -40,6 +41,7 @@ class FoodTable
                     ->toggleable(),
                 TextColumn::make('category.name_ar')
                     ->label('التصنيف')
+                    ->placeholder('—')
                     ->badge()
                     ->color('success'),
                 IconColumn::make('is_active')
@@ -88,7 +90,7 @@ class FoodTable
                         ->modalDescription('تُعلَّم الأغذية المحددة مفحوصة وخالية من مسبّبات الحساسية.')
                         ->action(fn (Collection $records) => $records->each->update(['allergens' => [], 'allergens_checked' => true]))
                         ->deselectRecordsAfterCompletion(),
-                    DeleteBulkAction::make(),
+                    GuardedDelete::many(DeleteBulkAction::make()),
                 ]),
             ]);
     }

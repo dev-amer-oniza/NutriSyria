@@ -95,7 +95,7 @@ trait SavesRecipe
 
         return match (true) {
             $this->notApproved !== null => Notification::make()->title('انحفظت، بس ما اعتُمدت')->body($this->notApproved)->warning()->persistent(),
-            $this->approving => Notification::make()->title("اعتُمدت «{$this->product()->name}» وظهرت بالموقع")->success(),
+            $this->approving => Notification::make()->title("اعتُمدت «{$this->product()->name}»".($this->product()->hiddenBy() === null ? ' وظهرت بالموقع' : '، بس هي مخفية عن الموقع'))->success(),
             $this->wasApproved => Notification::make()->title('انحفظت، وهي معتمدة')->success(),
             $this->recipeStatus()->needsReview() => Notification::make()->title('انحفظت، ولسا بانتظار الاعتماد')->success(),
             default => parent::getSavedNotification(),

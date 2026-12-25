@@ -31,7 +31,8 @@ class BrandForm
         return $schema
             ->columns(1)
             ->components([
-                Section::make('بيانات العميل')
+                // «العميل» is the admin's word: its owner reads about their own place.
+                Section::make(fn (?Brand $record) => auth()->user()?->isSuperAdmin() || ! $record ? 'بيانات العميل' : 'معلومات '.($record->kind === BrandKind::Brand ? 'البراند' : 'المطعم'))
                     ->columns(2)
                     ->components([
                         // "إضافة عميل" starts from a signed-up account (the owner's decision): the
@@ -41,13 +42,15 @@ class BrandForm
                             ->helperText(fn (?Brand $record) => $record
                                 ? 'المسؤول عن هذا العميل. إذا غيّرته، بينتقل له وبينفك الربط عن القديم.'
                                 : 'اختار إيميل شخص مسجّل بالموقع. بيصير هو المسؤول، وبتنفتحله لوحة التحكم.')
-                            ->options(fn () => app(ClientOwner::class)->options())
+                            // The newest accounts, with the rest a search away: anyone may sign up on the site.
+                            ->options(fn (?Brand $record) => app(ClientOwner::class)->options(brand: $record))
+                            ->getSearchResultsUsing(fn (string $search) => app(ClientOwner::class)->options($search))
+                            ->getOptionLabelUsing(fn (mixed $value) => app(ClientOwner::class)->label((int) $value))
                             ->searchable()
                             // A new client needs one; an older one without an owner can be saved as it is.
                             ->required(fn (?Brand $record) => $record === null)
                             ->dehydrated(false)
                             ->visible(fn () => (bool) auth()->user()?->isSuperAdmin())
-                            ->extraAttributes(['dir' => 'ltr'])
                             ->columnSpanFull(),
                         // Optional (the owner's decision): who approves its recipes. Handed to
                         // BrandNutritionist by the pages, which passes on what waits.

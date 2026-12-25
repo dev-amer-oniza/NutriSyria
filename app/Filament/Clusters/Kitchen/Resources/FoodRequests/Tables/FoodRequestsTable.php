@@ -25,6 +25,7 @@ class FoodRequestsTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->stackedOnMobile()
             // How many asked for the same dish (one subquery, not a query per row), most asked first.
             ->modifyQueryUsing(fn (Builder $query) => $query
                 ->select('food_requests.*')

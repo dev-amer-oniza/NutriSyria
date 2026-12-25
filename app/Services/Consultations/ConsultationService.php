@@ -191,6 +191,23 @@ class ConsultationService
         }
     }
 
+    /**
+     * They no longer practise here (the account is deleted, or its role changed): each link ends as
+     * if they ended it, so nobody is left on numbers no one can change, and what waits is declined.
+     */
+    public function release(User $nutritionist): void
+    {
+        $open = ConsultationRequest::query()->open()->where('nutritionist_id', $nutritionist->getKey())
+            ->with(['user', 'nutritionist.nutritionistProfile'])->get();
+        foreach ($open as $request) {
+            if ($request->isAccepted()) {
+                $this->end($nutritionist, $request, 'ما عاد يستقبل مراجعين على المنصة. رجعت أرقامك لحسابنا، وفيك تختار أخصائي تاني.');
+            } elseif (now()->lt($request->expires_at)) {
+                $this->decline($nutritionist, $request, 'ما عاد يستقبل مراجعين على المنصة. فيك تختار أخصائي تاني.');
+            }
+        }
+    }
+
     /** Pending requests past their 7 days become expired (no scheduler needed on XAMPP). */
     public function expireStale(): int
     {

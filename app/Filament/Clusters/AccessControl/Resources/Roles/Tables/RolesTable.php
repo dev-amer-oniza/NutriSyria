@@ -16,6 +16,7 @@ class RolesTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->stackedOnMobile()
             ->modifyQueryUsing(fn (Builder $query) => $query->with('permissions')->withCount('users'))
             ->defaultSort('id')
             ->columns([

@@ -163,7 +163,7 @@ final class RecipeAnalysisService
     public function analyzeDraft(RecipeDraft $draft): RecipeAnalysisResult
     {
         if ($draft->lines === []) {
-            throw new RuntimeException('الوصفة لا تحتوي أي مكوّنات بعد.');
+            throw new RecipeNotApprovable('الوصفة لا تحتوي أي مكوّنات بعد.');
         }
 
         return $this->analyzeDrafts([$draft])[0];
@@ -453,7 +453,7 @@ final class RecipeAnalysisService
 
         $dataSource = DataSource::where('code', 'internal_product_recipes')->first();
         if (! $dataSource) {
-            throw new RecipeNotApprovable("data source 'internal_product_recipes' is not seeded — see data_sources_new_row.sql.");
+            throw new RecipeNotApprovable('مصدر «وصفات المنتجات» (internal_product_recipes) غير موجود بالقاعدة. بلّغ إدارة المنصة.');
         }
 
         $rows = collect($result->per100gAfterCooking())

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\DatedByTheRecipe;
+use App\Models\Contracts\RefusesDeletion;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -12,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * used as one ingredient in its products. Never shown or approved on its own: the analysis of
  * each product opens it into its foods, and the nutritionist approves the product.
  */
-class Preparation extends Model
+class Preparation extends Model implements RefusesDeletion
 {
     use DatedByTheRecipe;
 

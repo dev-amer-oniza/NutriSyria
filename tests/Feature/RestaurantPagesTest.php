@@ -10,6 +10,8 @@ use App\Filament\Clusters\Brands\Resources\Brands\Pages\ListBrands;
 use App\Models\Brand;
 use App\Models\Product;
 use App\Models\User;
+use App\Services\Brands\ClientOwner;
+use Filament\Forms\Components\Select;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -270,6 +272,36 @@ class RestaurantPagesTest extends TestCase
         $this->assertTrue($person->hasRole(Access::BRAND_OWNER));
         $this->assertTrue($person->notifications()->where('data->format', 'site')->exists());
         $this->assertTrue($person->notifications()->where('data->title', 'صرت المسؤول عن البراند «بوكس صحي»')->exists());
+    }
+
+    public function test_the_owner_picker_lists_the_newest_and_finds_the_rest(): void
+    {
+        $person = fn (string $name, string $email) => User::forceCreate(['name' => $name, 'email' => $email, 'password' => 'x-secret-1', 'is_active' => true]);
+        $first = $person('أبو عبدو', 'abdo.first@example.com');
+        $nutritionist = $person('أبو سامر', 'samer@example.com');
+        $nutritionist->assignRole(Access::NUTRITIONIST);
+        foreach (range(1, ClientOwner::LISTED) as $i) {
+            $person("شخص $i", "p$i@example.com");
+        }
+        $this->signInAs(Access::SUPER_ADMIN);
+        $form = Livewire::test(CreateBrand::class);
+        $field = $form->instance()->getSchema('form')->getComponent('owner_id');
+        assert($field instanceof Select);
+
+        $this->assertCount(ClientOwner::LISTED, $field->getOptions());
+        $this->assertArrayNotHasKey($first->id, $field->getOptions());
+        foreach (['abdo.first@', 'ابو'] as $search) {
+            $this->assertSame([$first->id => 'abdo.first@example.com · أبو عبدو'], $field->getSearchResults($search));
+        }
+
+        // One who cannot run a client is refused, however the field was filled.
+        $form->fillForm(['owner_id' => $nutritionist->id, 'name' => 'بوكس'])->call('create')->assertHasFormErrors(['owner_id']);
+        $form->fillForm(['owner_id' => $first->id, 'name' => 'بوكس'])->call('create')->assertHasNoFormErrors();
+
+        // Editing: whoever runs it now is on the list, old as their account is.
+        $edit = Livewire::test(EditBrand::class, ['record' => Brand::where('name', 'بوكس')->sole()->id]);
+        $this->assertSame($first->id, array_key_first($edit->instance()->getSchema('form')->getComponent('owner_id')->getOptions()));
+        $edit->call('save')->assertHasNoFormErrors();
     }
 
     public function test_the_clients_list_has_tabs_by_kind_with_their_counts(): void

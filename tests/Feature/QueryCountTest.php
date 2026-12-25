@@ -97,6 +97,23 @@ class QueryCountTest extends TestCase
         $this->assertSame($few, $this->queries($open));
     }
 
+    /** Each row opens the page its reader may use: that was a query a row for whoever approves. */
+    public function test_every_restaurants_products_for_the_reviewer(): void
+    {
+        $this->signInAs(Access::REVIEWER);
+        $add = fn (int $i) => $this->approvedMeal("وجبة $i");
+        $add(1);
+        $add(2);
+        $open = fn () => Livewire::test(ListProducts::class)->assertOk();
+        $open();
+        $few = $this->queries($open);
+        foreach (range(3, 9) as $i) {
+            $add($i);
+        }
+
+        $this->assertSame($few, $this->queries($open));
+    }
+
     public function test_the_kitchens_dishes(): void
     {
         $this->signInAs(Access::SUPER_ADMIN);

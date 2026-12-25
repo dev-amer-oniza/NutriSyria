@@ -41,7 +41,7 @@ class EditBrand extends EditRecord
     {
         return [
             $this->qrAction(),
-            DeleteAction::make(),
+            DeleteAction::make()->modalDescription(fn (Brand $record) => $record->deletionWarning()),
         ];
     }
 

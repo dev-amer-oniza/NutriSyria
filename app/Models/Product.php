@@ -27,6 +27,21 @@ class Product extends Model
         return $this->belongsTo(Brand::class);
     }
 
+    /**
+     * What keeps the public from seeing it, approved or not: its own switch («ظاهر بالموقع»), or
+     * its restaurant's. Null when both are on.
+     *
+     * @return 'product'|'brand'|null
+     */
+    public function hiddenBy(): ?string
+    {
+        return match (true) {
+            $this->is_active === false => 'product',
+            $this->loadMissing('brand')->brand?->is_active === false => 'brand',
+            default => null,
+        };
+    }
+
     /** The menu section it sits in, if any (one of its own brand's). */
     public function category(): BelongsTo
     {
