@@ -12,9 +12,11 @@ use App\Models\FoodForm;
 use App\Models\FoodPortion;
 use App\Models\FoodSourceRecord;
 use App\Models\MeasureUnit;
+use App\Models\Preparation;
 use App\Models\Product;
 use App\Models\ProductRecipe;
 use App\Models\ProductRecipeIngredient;
+use Filament\Forms\Components\Select;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
@@ -71,6 +73,37 @@ class RecipePortionFormTest extends TestCase
             ->call('save')
             ->assertHasNoFormErrors();
         $this->assertSame(1, ProductRecipeIngredient::count());
+    }
+
+    public function test_two_records_alike_are_told_apart_by_their_notes(): void
+    {
+        $brand = Brand::create(['name' => 'مطعم']);
+        $this->signInAs(Access::BRAND_OWNER)->brands()->attach($brand->id);
+        $source = DataSource::create(['code' => 'usda_fdc_sr_legacy', 'name' => 'USDA SR Legacy', 'type' => 'usda_fdc']);
+        [$beans, $boiled] = [Food::create(['name_ar' => 'فاصولياء <حمراء>']), FoodForm::create(['code' => 'boiled', 'name_ar' => 'مسلوق'])];
+        $record = fn (string $ref, string $note) => FoodSourceRecord::create(['food_id' => $beans->id, 'food_form_id' => $boiled->id,
+            'data_source_id' => $source->id, 'external_ref' => $ref, 'status' => 'active', 'notes' => $note]);
+        $plain = $record('175194', 'FDC: Beans, cooked, boiled, without salt (published 2019-04-01)');
+        $salted = $record('175242', "FDC: Beans, cooked, boiled, with salt (published 2019-04-01)\nاعتُمد رغم التنبيه (سامر) [ناقص]: مراجع");
+        // A name a restaurant types is drawn as text, never as the page's own HTML.
+        $prep = Preparation::create(['brand_id' => $brand->id, 'name' => '<img src=x onerror=alert(1)>']);
+        $product = Product::create(['brand_id' => $brand->id, 'name' => 'سلطة']);
+        $recipe = ProductRecipe::create(['product_id' => $product->id, 'servings' => 1]);
+        ProductRecipeIngredient::create(['product_recipe_id' => $recipe->id, 'food_source_record_id' => $salted->id, 'amount' => 50, 'sort_order' => 1,
+            'measure_unit_id' => MeasureUnit::create(['code' => 'g', 'name_ar' => 'غرام', 'dimension' => 'mass', 'base_factor' => 1])->id]);
+
+        $page = Livewire::test(EditProduct::class, ['record' => $product->getRouteKey()]);
+        $row = array_key_first($page->get('data.recipe.ingredients'));
+        $field = $page->instance()->getSchema('form')->getComponent("recipe.ingredients.{$row}.food_source_record_id");
+        assert($field instanceof Select);
+
+        $name = 'فاصولياء &lt;حمراء&gt; — مسلوق (SR Legacy) · ناقص: السعرات، البروتين، الدهون، الكربوهيدرات';
+        $drawn = [$plain->id => $name.' <span class="ns-opt-note" dir="auto">Beans, cooked, boiled, without salt</span>',
+            $salted->id => $name.' <span class="ns-opt-note" dir="auto">Beans, cooked, boiled, with salt</span>'];
+        $this->assertSame($drawn, $field->getSearchResults('فاصولياء'));
+        $this->assertSame(['p'.$prep->id => '&lt;img src=x onerror=alert(1)&gt; · تحضيري'] + $drawn, $field->getOptions());
+        // The row already picked says which one it is, too.
+        $this->assertSame($drawn[$salted->id], $field->getOptionLabel());
     }
 
     public function test_the_ingredient_and_unit_lists_load_once_however_many_rows(): void
