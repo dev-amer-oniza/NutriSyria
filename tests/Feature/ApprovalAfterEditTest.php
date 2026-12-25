@@ -122,7 +122,9 @@ class ApprovalAfterEditTest extends TestCase
         foreach ($data as $field => $value) {
             $page->set("data.{$field}", $value);
         }
-        $page->call('save')->assertHasNoFormErrors();
+        // Asked first when the meal leaves the menu (PreparationReviewsTest).
+        $page->call('save');
+        $stays ? $page->assertActionNotMounted()->assertHasNoFormErrors() : $page->assertActionMounted('confirmChange')->callMountedAction();
 
         $this->assertApproved($stays);
     }
@@ -152,7 +154,8 @@ class ApprovalAfterEditTest extends TestCase
     public function test_a_food_taken_out_of_a_preparation_sends_its_meals_back(): void
     {
         $page = Livewire::test(EditPreparation::class, ['record' => $this->cream->id]);
-        $page->set('data.ingredients', array_slice($page->get('data.ingredients'), 1, null, true))->call('save')->assertHasNoFormErrors();
+        $page->set('data.ingredients', array_slice($page->get('data.ingredients'), 1, null, true))
+            ->call('save')->assertActionMounted('confirmChange')->callMountedAction();
 
         $this->assertApproved(false);
     }

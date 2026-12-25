@@ -1,0 +1,173 @@
+<?php
+
+namespace App\Services\Nutrition;
+
+use App\Data\Nutrition\PreparationMeal;
+use App\Data\Nutrition\RecipeLine;
+use App\Enums\NutritionApprovalStatus;
+use App\Enums\ServingUnit;
+use App\Exceptions\RecipeNotApprovable;
+use App\Models\Preparation;
+use App\Models\Product;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
+
+/**
+ * A preparation moves every meal it is in (كريمة تمر in a parfait and a cake):
+ *  - changed by its restaurant, those on the menu leave it until they are approved again, so their
+ *    names are told before the save (the owner's decision 10a), and whoever approves them reads
+ *    them together (9a);
+ *  - changed by whoever approves the recipes, every approved meal using it is worked out again and
+ *    stays approved in the same save, or nothing is saved (the owner's rule, as RecipeReviews).
+ *
+ * @phpstan-import-type Prep from RecipeSnapshots
+ */
+final class PreparationReviews
+{
+    public function __construct(
+        private readonly RecipeAnalysisService $analysis,
+        private readonly RecipeSnapshots $snapshots,
+    ) {}
+
+    /**
+     * The meals whose recipe uses it, by name, with what their status is read from.
+     *
+     * @return Collection<int, Product>
+     */
+    public function meals(Preparation $preparation): Collection
+    {
+        return NutritionApprovalStatus::withApprovalData(Product::query())->with('brand')
+            ->whereHas('recipe.ingredients', fn (Builder $line) => $line->where('preparation_id', $preparation->getKey()))
+            ->orderBy('name')->orderBy('id')->get();
+    }
+
+    /**
+     * Of these, the ones people see on the site now with official numbers.
+     *
+     * @param  Collection<int, Product>  $meals
+     * @return Collection<int, Product>
+     */
+    public static function onMenu(Collection $meals): Collection
+    {
+        return self::approved($meals)->filter(fn (Product $meal) => $meal->is_active && $meal->brand?->is_active);
+    }
+
+    /**
+     * @param  Collection<int, Product>  $meals
+     * @return Collection<int, Product>
+     */
+    public static function approved(Collection $meals): Collection
+    {
+        return $meals->filter(fn (Product $meal) => NutritionApprovalStatus::of($meal) === NutritionApprovalStatus::Approved);
+    }
+
+    /**
+     * What changed in it since these meals were approved, when the same can be said of them all;
+     * else nothing: each meal's own row tells its own difference.
+     *
+     * @param  Collection<int, Product>  $meals  through meals()
+     * @return list<string>
+     */
+    public function changes(Preparation $preparation, Collection $meals): array
+    {
+        $now = $this->snapshots->preparation($preparation);
+        $told = [];
+        foreach ($meals as $meal) {
+            if (NutritionApprovalStatus::of($meal) !== NutritionApprovalStatus::Changed) {
+                continue;
+            }
+            $changes = RecipeDiff::preparation($meal->recipe?->approved_recipe['preparations'][$preparation->getKey()] ?? null, $now);
+            if ($changes !== []) {
+                $told[implode('|', $changes)] = $changes;
+            }
+        }
+
+        return count($told) === 1 ? array_values($told)[0] : [];
+    }
+
+    /**
+     * After whoever approves saved it: the meals approved before are worked out again and approved
+     * in their name. Call this inside the save's transaction. Its restaurant hears once, of the
+     * preparation, not once a meal.
+     *
+     * @param  Prep  $before  the preparation before this save
+     * @param  list<int>  $approved  the meals that were approved before it
+     *
+     * @throws RecipeNotApprovable some of them could not stay on the site like this: undo the save
+     */
+    public function saved(Preparation $preparation, User $by, array $before, array $approved): void
+    {
+        $changes = RecipeDiff::preparation($before, $this->snapshots->preparation($preparation));
+        $meals = $this->meals($preparation);
+        $kept = $meals->whereIn('id', $approved);
+        // Read from the dates too: a row saved again counts even where the words are the same.
+        if ($changes === [] && self::approved($kept)->count() === $kept->count()) {
+            return;
+        }
+
+        $results = $this->analysis->analyzeMany($kept);
+        $refused = [];
+        foreach ($kept as $meal) {
+            $why = self::blocker($meal, $results[(int) $meal->id] ?? null);
+            if ($why !== null) {
+                $refused[] = "«{$meal->name}» {$why}.";
+            }
+        }
+        if ($refused !== []) {
+            throw new RecipeNotApprovable(implode(' ', array_slice($refused, 0, 3)).(count($refused) > 3 ? ' وغيرها.' : ''));
+        }
+        foreach ($kept as $meal) {
+            $this->analysis->approve($meal, $results[(int) $meal->id], $by, kept: true);
+        }
+
+        app(ProductNotices::class)->preparationEdited($preparation, $by, $changes, $kept);
+    }
+
+    /**
+     * Every meal using it, by the preparation as saved and as it is being written.
+     *
+     * @param  Collection<int, Product>  $meals  through meals()
+     * @param  array{weight: ?float, lines: list<RecipeLine>}  $typed  RecipePreview::preparation
+     * @return list<PreparationMeal>
+     */
+    public function impact(Preparation $preparation, Collection $meals, array $typed): array
+    {
+        $saved = $this->analysis->analyzeMany($meals);
+        $now = $this->analysis->analyzeMany($meals, [(int) $preparation->getKey() => $typed]);
+
+        return array_values($meals->map(function (Product $meal) use ($saved, $now): PreparationMeal {
+            $result = $now[(int) $meal->id] ?? null;
+
+            return new PreparationMeal(
+                name: (string) $meal->name,
+                status: NutritionApprovalStatus::of($meal),
+                was: self::kcal($saved[(int) $meal->id] ?? null),
+                now: self::kcal($result),
+                blocker: self::blocker($meal, $result),
+            );
+        })->all());
+    }
+
+    private static function blocker(Product $meal, ?RecipeAnalysisResult $result): ?string
+    {
+        $missing = RecipeAnalysisService::missingFrom($result);
+
+        return $missing !== [] ? 'ناقصة: '.implode('، ', $missing) : $result?->impossible($meal->recipe->serving_unit ?? ServingUnit::Plate);
+    }
+
+    /** Of one sold unit; null while the recipe is not complete. */
+    private static function kcal(?RecipeAnalysisResult $result): ?float
+    {
+        if ($result === null || RecipeAnalysisService::missingFrom($result) !== []) {
+            return null;
+        }
+        foreach ($result->perServing() as $row) {
+            if ($row['nutrient']['code'] === 'energy_kcal') {
+                return $row['amount'];
+            }
+        }
+
+        return null;
+    }
+}

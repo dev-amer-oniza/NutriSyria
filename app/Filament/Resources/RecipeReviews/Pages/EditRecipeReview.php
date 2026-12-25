@@ -10,6 +10,7 @@ use App\Filament\Support\Concerns\HiddenFromAdmin;
 use App\Filament\Support\Concerns\SavesRecipe;
 use App\Services\Nutrition\RecipePreview;
 use App\Services\Nutrition\RecipeReviews;
+use App\Services\Nutrition\RecipeSnapshots;
 use Filament\Actions\Action;
 use Filament\Resources\Pages\EditRecord;
 use Filament\Support\Components\Attributes\Unexposed;
@@ -27,6 +28,9 @@ class EditRecipeReview extends EditRecord
 
     /** @var array<string, mixed>|null */
     private ?array $preview = null;
+
+    /** @var array<int|string, array<string, mixed>>|null */
+    private ?array $preparations = null;
 
     /** The saved recipe: where it stands, and what it was approved with. Once per drawing of the page. */
     #[Unexposed]
@@ -46,10 +50,21 @@ class EditRecipeReview extends EditRecord
         return $this->preview ??= app(RecipePreview::class)->of($this->data['recipe'] ?? null);
     }
 
+    /**
+     * The restaurant's preparations in the saved recipe, with what is in each.
+     *
+     * @return array<int|string, array<string, mixed>> by id
+     */
+    #[Unexposed]
+    public function preparations(): array
+    {
+        return $this->preparations ??= app(RecipeSnapshots::class)->one($this->product())['preparations'] ?? [];
+    }
+
     #[Unexposed]
     public function rendering(): void
     {
-        $this->review = $this->preview = null;
+        $this->review = $this->preview = $this->preparations = null;
     }
 
     #[Unexposed]

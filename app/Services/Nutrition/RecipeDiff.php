@@ -10,6 +10,7 @@ use App\Enums\ServingUnit;
  * restaurant gets when its nutritionist edits a recipe.
  *
  * @phpstan-import-type Line from RecipeSnapshots
+ * @phpstan-import-type Prep from RecipeSnapshots
  * @phpstan-import-type Snapshot from RecipeSnapshots
  */
 final class RecipeDiff
@@ -43,6 +44,33 @@ final class RecipeDiff
         }
 
         return $changes;
+    }
+
+    /**
+     * The same for a preparation read on its own: «تمر من 400 غ لـ 500 غ». Its name is not part of
+     * what it is made of.
+     *
+     * @param  Prep|null  $was
+     * @param  Prep|null  $now
+     * @return list<string>
+     */
+    public static function preparation(?array $was, ?array $now): array
+    {
+        return $was === null || $now === null ? []
+            : [...self::lines($was['lines'], $now['lines']), ...self::weight('الوزن بعد التحضير', $was['weight'], $now['weight'])];
+    }
+
+    /**
+     * What a preparation is made of, as written: «تمر 400 غ، حليب 200 غ. بعد التحضير 500 غ».
+     *
+     * @param  Prep  $preparation
+     */
+    public static function contents(array $preparation): string
+    {
+        $foods = array_map(fn (array $line) => $line['food'].($line['form'] ? " ({$line['form']})" : '').' '.self::amount($line), $preparation['lines']);
+
+        return ($foods === [] ? 'بلا مكوّنات بعد' : implode('، ', $foods))
+            .($preparation['weight'] !== null ? '. بعد التحضير '.self::number($preparation['weight']).' غ' : '');
     }
 
     /**
