@@ -28,11 +28,11 @@
     .ns-about__closing p { margin: 0 0 var(--space-3); font-size: 1.125rem; line-height: 2.0625rem; color: var(--sage); }
     .ns-about__closing .ns-btn { margin-top: var(--space-5); }
 
-    .ns-about__team { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-5); }
+    .ns-about__team { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5); }
     .ns-person-card { display: flex; align-items: center; gap: var(--space-5); padding: var(--space-6); background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-lg); }
     .ns-person-card__mark { flex: none; display: grid; place-items: center; width: 72px; height: 72px; border-radius: 0 var(--radius-full) var(--radius-full) var(--radius-full); background: var(--pine); color: var(--surface-raised); font-size: 2rem; font-weight: 600; }
     .ns-person-card__name { margin: 0; font-size: 1.25rem; line-height: 1.875rem; font-weight: 600; }
-    .ns-person-card__role { margin: var(--space-1) 0 0; font-size: 1rem; font-weight: 600; color: var(--pine); text-align: start; }
+    .ns-person-card__role { margin: var(--space-1) 0 0; font-size: 1rem; font-weight: 600; color: var(--pine); text-align: right; }
     .ns-person-card__role-ar { margin: 2px 0 0; font-size: 1rem; line-height: 1.5rem; color: var(--ink); }
     .ns-person-card__field { margin: var(--space-1) 0 0; font-size: 1rem; color: var(--ink-muted); }
 
