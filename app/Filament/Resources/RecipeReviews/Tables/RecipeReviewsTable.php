@@ -13,11 +13,13 @@ use App\Models\Product;
 use App\Models\User;
 use App\Services\Brands\BrandNutritionist;
 use App\Services\Nutrition\RecipeDiff;
+use App\Services\Nutrition\RecipeReviews;
 use App\Support\ArabicSearch;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
 use Filament\Support\Enums\Alignment;
 use Filament\Support\Enums\FontWeight;
+use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\ColumnGroup;
 use Filament\Tables\Columns\TextColumn;
@@ -31,7 +33,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * The owner's table (decisions 11a 12a): one row a meal with the numbers of what is sold (كيس
- * 100 غ), «اعتمد» at its end, and the whole recipe behind it. No filter to begin with: what waits
+ * 100 غ), «اعتمد» and «التفاصيل» at its end, and the whole recipe behind it. No filter to begin with: what waits
  * comes first. On a phone each row is a card (theme.css, .ns-reviews).
  */
 final class RecipeReviewsTable
@@ -59,7 +61,7 @@ final class RecipeReviewsTable
                 ViewColumn::make('name')
                     ->label('الوجبة وحجم البيع')
                     ->view('filament.resources.recipe-reviews.meal')
-                    ->viewData(fn (Product $record, ListRecipeReviews $livewire) => ['review' => $livewire->reviewOf($record)])
+                    ->viewData(fn (Product $record, ListRecipeReviews $livewire) => ['review' => $livewire->reviewOf($record), 'client' => self::clientOf($record)])
                     ->searchable(query: self::search(...)),
                 ColumnGroup::make('المغذيات الكبرى', self::columns(self::MACROS))->alignment(Alignment::Center),
                 ColumnGroup::make('المغذيات الصغرى والتفاصيل', [
@@ -103,6 +105,25 @@ final class RecipeReviewsTable
                     ->badge()->color('success')->icon(Heroicon::OutlinedCheckCircle),
                 self::link('withRestaurant', 'عند المطعم', fn (Product $record, ListRecipeReviews $livewire) => $livewire->reviewOf($record)->status === NutritionApprovalStatus::ChangesRequested)
                     ->badge()->color('gray'),
+                // What is in it, without leaving the table: the row itself keeps to the numbers.
+                Action::make('details')
+                    ->label('التفاصيل')
+                    ->button()->color('gray')
+                    ->modalHeading(fn (Product $record) => $record->name)
+                    ->modalDescription(fn (Product $record, ListRecipeReviews $livewire) => implode(' · ', array_filter([$livewire->reviewOf($record)->size(), self::clientOf($record)])))
+                    ->modalContent(fn (Product $record, ListRecipeReviews $livewire) => view('filament.resources.recipe-reviews.details', [
+                        'review' => $livewire->reviewOf($record),
+                        'recipe' => app(RecipeReviews::class)->contents($record, $livewire->reviewOf($record)),
+                    ]))
+                    ->modalWidth(Width::Large)
+                    // A long recipe opens at its top, its two buttons in reach.
+                    ->stickyModalHeader()->stickyModalFooter()
+                    ->modalSubmitAction(false)
+                    ->modalCancelActionLabel('إغلاق')
+                    ->extraModalFooterActions(fn (Product $record) => [
+                        Action::make('fullRecipe')->label('افتح الوصفة')->color('primary')
+                            ->url(RecipeReviewResource::getUrl('edit', ['record' => $record])),
+                    ]),
             ])
             ->toolbarActions([
                 BulkAction::make('approveSelected')
@@ -198,6 +219,12 @@ final class RecipeReviewsTable
         }
 
         return $memo->get('recipe_review_brands');
+    }
+
+    /** Whose meal it is, for a person with more than one client: with one, it would repeat on every row. */
+    private static function clientOf(Product $product): ?string
+    {
+        return count(self::brands()) > 1 ? $product->brand?->name : null;
     }
 
     /** By the meal, or anything in it: a food, or a preparation by its name. */

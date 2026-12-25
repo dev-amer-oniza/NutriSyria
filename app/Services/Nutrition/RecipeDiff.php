@@ -150,8 +150,12 @@ final class RecipeDiff
         return $out;
     }
 
-    /** @param  Line  $line */
-    private static function amount(array $line): string
+    /**
+     * "400 غ", "2 حبة (وسط)": as it was written.
+     *
+     * @param  Line  $line
+     */
+    public static function amount(array $line): string
     {
         return trim(self::number($line['amount'])." {$line['unit']}").($line['size'] ? " ({$line['size']})" : '');
     }

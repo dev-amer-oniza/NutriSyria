@@ -21,6 +21,7 @@ use Filament\Support\Components\Attributes\Unexposed;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\View\View;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 
@@ -139,10 +140,16 @@ class ListRecipeReviews extends ListRecords
         return array_values(array_filter($this->getTableRecords()->all(), fn (Product $meal) => $this->reviewOf($meal)->approvable()));
     }
 
-    /** What was drawn is what may be approved from here on. */
+    /**
+     * What was drawn is what may be approved from here on. Not when «التفاصيل» alone was drawn: the
+     * table behind it still shows the numbers it had.
+     */
     #[Unexposed]
-    public function rendered(): void
+    public function rendered(View $view): void
     {
+        if ($view->name() !== $this->getView()) {
+            return;
+        }
         $this->seen = array_map(fn (RecipeReview $review) => $review->version, $this->reviews ?? []);
     }
 
