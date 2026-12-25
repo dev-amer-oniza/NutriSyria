@@ -54,6 +54,12 @@ enum ServingUnit: string implements HasLabel
         return $this->getLabel().' '.($this->feminine() ? 'واحدة' : 'واحد');
     }
 
+    /** "كيس وزنه 100 غ", "علبة وزنها 100 غ" */
+    public function weighing(string $weight): string
+    {
+        return $this->getLabel().' '.($this->feminine() ? 'وزنها' : 'وزنه')." {$weight}";
+    }
+
     /** "صحنين", "علبتين", "قطعتين" */
     public function two(): string
     {

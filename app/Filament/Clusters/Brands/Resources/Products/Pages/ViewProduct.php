@@ -5,14 +5,15 @@ namespace App\Filament\Clusters\Brands\Resources\Products\Pages;
 use App\Filament\Clusters\Brands\Pages\RecipeAnalysis;
 use App\Filament\Clusters\Brands\Resources\Products\ProductResource;
 use App\Filament\Support\Concerns\HiddenFromAdmin;
+use App\Models\Product;
 use Filament\Actions\Action;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Support\Icons\Heroicon;
 
 /**
- * Read-only product page: the nutritionist reviews the recipe here (the ingredient list is
- * read-only on a view page) and goes on to the analysis to approve it. Whoever may edit the
- * product (its brand owner, the admin) is sent to the edit page instead.
+ * Read-only product page, for whoever may see every product and change none. Whoever may edit the
+ * product is sent to its edit page, and whoever approves its recipe to the recipe's own
+ * (RecipeReviewResource), once it has one.
  */
 class ViewProduct extends ViewRecord
 {
@@ -24,8 +25,9 @@ class ViewProduct extends ViewRecord
     {
         parent::mount($record);
 
-        if (auth()->user()?->can('update', $this->record)) {
-            $this->redirect(ProductResource::getUrl('edit', ['record' => $this->record]));
+        $url = $this->record instanceof Product ? ProductResource::pageUrlFor($this->record) : null;
+        if ($url !== null && $url !== ProductResource::getUrl('view', ['record' => $this->record])) {
+            $this->redirect($url);
         }
     }
 

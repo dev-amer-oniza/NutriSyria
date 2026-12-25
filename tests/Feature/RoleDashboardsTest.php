@@ -11,6 +11,8 @@ use App\Filament\Clusters\Brands\Resources\Products\Pages\ViewProduct;
 use App\Filament\Clusters\Brands\Resources\Products\ProductResource;
 use App\Filament\Clusters\ImportReview\Resources\ImportBatches\Pages\EditImportBatch;
 use App\Filament\Clusters\ImportReview\Resources\ImportBatches\RelationManagers\FoodSourceRecordsRelationManager;
+use App\Filament\Resources\RecipeReviews\Pages\ListRecipeReviews;
+use App\Filament\Resources\RecipeReviews\RecipeReviewResource;
 use App\Filament\Widgets\FoodDatabaseStats;
 use App\Filament\Widgets\ProductsAwaitingApproval;
 use App\Filament\Widgets\ProductsWorkStats;
@@ -122,7 +124,10 @@ class RoleDashboardsTest extends TestCase
         $waiting = $this->product($this->mine, 'ينتظر');
         $theirs = $this->product($this->theirs, 'منتج تاني');
 
-        Livewire::test(ProductsAwaitingApproval::class)->assertCanSeeTableRecords([$waiting, $theirs]);
+        Livewire::test(ListRecipeReviews::class)->assertCanSeeTableRecords([$waiting, $theirs]);
+        // The home page's list is the owners': whoever approves has the table, and its count.
+        $this->assertFalse(ProductsAwaitingApproval::canView());
+        $this->assertTrue(ProductsWorkStats::canView());
         $this->get(RecipeAnalysis::getUrl().'?product='.$waiting->id)->assertOk();
         $this->assertTrue($user->can('approveNutrition', $waiting));
         $this->assertFalse($user->can('update', $waiting));
@@ -144,7 +149,10 @@ class RoleDashboardsTest extends TestCase
         $this->signInAs(Access::REVIEWER);
         $product = $this->product($this->theirs, 'سندويشة شاورما');
 
-        $this->get(ProductResource::getUrl('view', ['record' => $product]))->assertOk()->assertSee('تحليل الوصفة');
+        // The product's page leads to its recipe, which is what they read and approve.
+        $recipe = RecipeReviewResource::getUrl('edit', ['record' => $product]);
+        $this->get(ProductResource::getUrl('view', ['record' => $product]))->assertRedirect($recipe);
+        $this->get($recipe)->assertOk()->assertSee('الاسم والصورة والسعر بيعدّلهن صاحب المطعم');
         $this->get(ProductResource::getUrl('edit', ['record' => $product]))->assertForbidden();
         Livewire::test(ProductsWorkStats::class)->assertSee('بانتظار مراجعتك')->assertSee('سجلات أغذية تنتظر المراجعة');
 
@@ -182,11 +190,11 @@ class RoleDashboardsTest extends TestCase
         Livewire::withQueryParams(['product' => $product->id])
             ->test(RecipeAnalysis::class)
             ->call('approveAnalysis')
-            ->assertRedirect(ProductResource::getUrl('view', ['record' => $product]));
+            ->assertRedirect(RecipeReviewResource::getUrl('edit', ['record' => $product]));
 
         $this->assertSame($nutritionist->id, (int) $product->recipe->fresh()->nutrition_approved_by);
         $this->assertSame(1, FoodNutrientValue::where('product_id', $product->id)->count());
-        $this->get(ProductResource::getUrl('view', ['record' => $product]))->assertOk()->assertSee('اعتمدها');
+        $this->get(RecipeReviewResource::getUrl('edit', ['record' => $product]))->assertOk()->assertSee('معتمدة وظاهرة للناس');
     }
 
     public function test_a_brand_owner_never_lands_on_the_read_only_product_page(): void

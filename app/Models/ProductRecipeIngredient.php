@@ -60,12 +60,17 @@ class ProductRecipeIngredient extends Model
         return $this->belongsTo(FoodForm::class);
     }
 
+    /** @return BelongsTo<MeasureUnit, $this> */
     public function measureUnit(): BelongsTo
     {
         return $this->belongsTo(MeasureUnit::class);
     }
 
-    /** The portion size picked on this line ("large"); null = the usual portion rules. */
+    /**
+     * The portion size picked on this line ("large"); null = the usual portion rules.
+     *
+     * @return BelongsTo<FoodPortion, $this>
+     */
     public function foodPortion(): BelongsTo
     {
         return $this->belongsTo(FoodPortion::class);

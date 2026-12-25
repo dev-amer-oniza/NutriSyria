@@ -4,7 +4,6 @@ namespace App\Filament\Widgets;
 
 use App\Auth\BrandScope;
 use App\Enums\NutritionApprovalStatus;
-use App\Filament\Clusters\Brands\Pages\RecipeAnalysis;
 use App\Filament\Clusters\Brands\Resources\Products\ProductResource;
 use App\Models\Product;
 use Filament\Tables\Columns\TextColumn;
@@ -13,9 +12,9 @@ use Filament\Widgets\TableWidget;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Products whose official nutrition values wait for the nutritionist: none approved yet, or
- * the recipe changed after the approval. The nutritionist goes straight to the analysis;
- * a brand owner sees what is still waiting.
+ * Products whose official nutrition values wait for whoever approves them: none approved yet, or
+ * the recipe changed after the approval. For the brand owner, to see what is still waiting;
+ * whoever approves works in «اعتماد الوصفات» instead (RecipeReviewResource).
  */
 class ProductsAwaitingApproval extends TableWidget
 {
@@ -25,7 +24,9 @@ class ProductsAwaitingApproval extends TableWidget
 
     public static function canView(): bool
     {
-        return (bool) auth()->user()?->can('viewAny', Product::class);
+        $user = auth()->user();
+
+        return $user !== null && $user->can('viewAny', Product::class) && ! $user->approvesRecipes();
     }
 
     public function table(Table $table): Table
@@ -43,9 +44,7 @@ class ProductsAwaitingApproval extends TableWidget
                 TextColumn::make('recipe_ingredients_count')->label('المكوّنات')->badge()->color('gray'),
                 TextColumn::make('updated_at')->label('آخر تعديل')->since(),
             ])
-            ->recordUrl(fn (Product $record) => auth()->user()?->can('approveNutrition', $record)
-                ? RecipeAnalysis::getUrl().'?product='.$record->id
-                : ProductResource::pageUrlFor($record))
+            ->recordUrl(fn (Product $record) => ProductResource::pageUrlFor($record))
             ->emptyStateHeading('لا شيء ينتظر')
             ->emptyStateDescription('كل المنتجات التي لها وصفة معتمدة قيمها، ولم تتغير بعد الاعتماد.')
             ->defaultSort('updated_at', 'desc')
@@ -56,19 +55,8 @@ class ProductsAwaitingApproval extends TableWidget
     /** Has a recipe, and either no official values or a recipe changed after their approval. */
     private static function query(): Builder
     {
-        $changedAfterApproval = fn (Builder $recipe) => $recipe
-            ->whereNotNull('product_recipes.nutrition_approved_at')
-            ->where(fn (Builder $q) => $q
-                ->whereColumn('product_recipes.updated_at', '>', 'product_recipes.nutrition_approved_at')
-                ->orWhereExists(fn ($line) => $line->selectRaw('1')
-                    ->from('product_recipe_ingredients')
-                    ->whereColumn('product_recipe_ingredients.product_recipe_id', 'product_recipes.id')
-                    ->whereColumn('product_recipe_ingredients.updated_at', '>', 'product_recipes.nutrition_approved_at')));
-
-        return BrandScope::products(NutritionApprovalStatus::withApprovalData(Product::query()->with('brand')))
-            ->has('recipeIngredients')
-            ->where(fn (Builder $q) => $q
-                ->doesntHave('nutrientValues')
-                ->orWhereHas('recipe', $changedAfterApproval));
+        return NutritionApprovalStatus::whereNotOfficial(
+            BrandScope::products(NutritionApprovalStatus::withApprovalData(Product::query()->with('brand'))),
+        );
     }
 }

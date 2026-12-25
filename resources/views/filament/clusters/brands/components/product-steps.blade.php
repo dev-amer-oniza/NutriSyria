@@ -40,10 +40,10 @@
             'text' => 'عبّي الخطوات ١ و٢ و٣ تحت واضغط «حفظ». الوصفة بتروح '.($nutritionist ? "لأخصائي {$place}" : 'لمراجع الوصفات').' لحالها، ما في شي تاني تعمله.',
         ],
         $approver => match ($status) {
-            S::Awaiting => ['title' => 'تنتظر الاعتماد', 'text' => 'افتح «تحليل الوصفة»: إذا القيم صح اعتمدها وبتظهر بالموقع، وإذا في شي غلط ابعت ملاحظة لصاحب المطعم.'],
-            S::Changed => ['title' => 'تغيّرت الوصفة، وتنتظر الاعتماد من جديد', 'text' => 'عدّلها صاحب المطعم بعد الاعتماد، فانشالت عن الموقع. افتح «تحليل الوصفة» وراجع القيم الجديدة.'],
+            S::Awaiting => ['title' => 'تنتظر الاعتماد', 'text' => 'إذا القيم صح، اضغط «احفظ واعتمد» وبتظهر بالموقع. وإذا في شي غلط عدّله هون، أو ابعت ملاحظة لصاحب المطعم.'],
+            S::Changed => ['title' => 'تغيّرت الوصفة، وتنتظر الاعتماد من جديد', 'text' => 'انشالت عن الموقع لحد ما تنعتمد. راجع القيم الجديدة واضغط «احفظ واعتمد».'],
             S::ChangesRequested => ['title' => 'عند صاحب المطعم للتعديل', 'text' => 'عليها ملاحظة مفتوحة. بيوصل إشعار لما يعدّلها.'],
-            default => ['title' => 'معتمدة وظاهرة للناس', 'text' => 'إذا عدّل صاحب المطعم الوصفة، بترجع لهون لتنعتمد من جديد.'],
+            default => ['title' => 'معتمدة وظاهرة للناس', 'text' => 'إذا عدّلتها إنت، بتنحسب من جديد وبتضل معتمدة. وإذا عدّلها صاحب المطعم، بترجع لتنعتمد من جديد.'],
         },
         $status === S::Awaiting => [
             'title' => $nutritionist ? "الوصفة عند {$who}" : 'الوصفة عند مراجع الوصفات هلق',
@@ -77,7 +77,7 @@
                 'bg-success-50 text-success-700 dark:bg-success-400/10 dark:text-success-300' => $done,
                 'bg-warning-50 text-warning-700 ring-2 ring-warning-400 dark:bg-warning-400/10 dark:text-warning-300' => $current && $attention,
                 'bg-primary-50 text-primary-700 ring-2 ring-primary-500 dark:bg-primary-400/10 dark:text-primary-300' => $current && ! $attention,
-                'bg-gray-100 text-gray-500 dark:bg-white/5 dark:text-gray-400' => ! $done && ! $current,
+                'bg-gray-100 text-gray-600 dark:bg-white/5 dark:text-gray-400' => ! $done && ! $current,
             ]) @if ($current) aria-current="step" @endif>
                 <span @class([
                     'grid h-6 w-6 place-items-center rounded-full text-xs',

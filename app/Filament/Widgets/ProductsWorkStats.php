@@ -7,8 +7,10 @@ use App\Enums\FoodSourceStatus;
 use App\Enums\NutritionApprovalStatus;
 use App\Filament\Clusters\Brands\Resources\Products\ProductResource;
 use App\Filament\Clusters\ImportReview\Resources\ImportBatches\ImportBatchResource;
+use App\Filament\Resources\RecipeReviews\RecipeReviewResource;
 use App\Models\FoodSourceRecord;
 use App\Models\Product;
+use App\Services\Nutrition\RecipeReviews;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 
@@ -41,7 +43,9 @@ class ProductsWorkStats extends StatsOverviewWidget
             ->get()
             ->map(fn (Product $product) => NutritionApprovalStatus::of($product));
         $count = fn (NutritionApprovalStatus ...$wanted) => $statuses->filter(fn ($s) => in_array($s, $wanted, true))->count();
-        $productsUrl = ProductResource::getUrl('index');
+        $approves = $user->approvesRecipes();
+        // Whoever approves recipes: everything about them is in one table, with the same count.
+        $productsUrl = $approves ? RecipeReviewResource::getUrl('index') : ProductResource::getUrl('index');
 
         $stats = [];
         if ($user->can('reviewAny', FoodSourceRecord::class)) {
@@ -53,7 +57,7 @@ class ProductsWorkStats extends StatsOverviewWidget
                 ->url(ImportBatchResource::getUrl('index'));
         }
 
-        $waiting = $count(NutritionApprovalStatus::Awaiting, NutritionApprovalStatus::Changed);
+        $waiting = $approves ? app(RecipeReviews::class)->waitingFor($user) : $count(NutritionApprovalStatus::Awaiting, NutritionApprovalStatus::Changed);
 
         // Products with an open review note: the brand owner's move.
         if ($requested = $count(NutritionApprovalStatus::ChangesRequested)) {
@@ -70,8 +74,8 @@ class ProductsWorkStats extends StatsOverviewWidget
                 ->description($count(NutritionApprovalStatus::NoRecipe).' بلا وصفة بعد')
                 ->icon('heroicon-o-shopping-bag')
                 ->url($productsUrl),
-            Stat::make('تنتظر اعتماد القيم الغذائية', number_format($waiting))
-                ->description($count(NutritionApprovalStatus::Changed).' تغيّرت وصفتها بعد الاعتماد')
+            Stat::make($approves ? 'وصفات بانتظار اعتمادك' : 'تنتظر اعتماد القيم الغذائية', number_format($waiting))
+                ->description($approves ? 'افتح الجدول واعتمدها' : $count(NutritionApprovalStatus::Changed).' تغيّرت وصفتها بعد الاعتماد')
                 ->icon('heroicon-o-clock')
                 ->color($waiting ? 'warning' : 'gray')
                 ->url($productsUrl),

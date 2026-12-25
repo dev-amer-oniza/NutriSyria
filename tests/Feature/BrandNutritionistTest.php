@@ -4,11 +4,13 @@ namespace Tests\Feature;
 
 use App\Auth\Access;
 use App\Filament\Clusters\AccessControl\Resources\Users\Pages\EditUser;
+use App\Filament\Clusters\Brands\BrandsCluster;
 use App\Filament\Clusters\Brands\Pages\RecipeAnalysis;
 use App\Filament\Clusters\Brands\Resources\Brands\Pages\EditBrand;
 use App\Filament\Clusters\Brands\Resources\Products\Pages\EditProduct;
-use App\Filament\Clusters\Brands\Resources\Products\Pages\ListProducts;
 use App\Filament\Clusters\Brands\Resources\Products\ProductResource;
+use App\Filament\Resources\RecipeReviews\Pages\ListRecipeReviews;
+use App\Filament\Resources\RecipeReviews\RecipeReviewResource;
 use App\Models\Brand;
 use App\Models\DataSource;
 use App\Models\FoodNutrientValue;
@@ -133,10 +135,17 @@ class BrandNutritionistTest extends TestCase
         }
 
         $this->assertSame([$mine->id], ProductResource::getEloquentQuery()->pluck('id')->all());
-        Livewire::test(ListProducts::class)->assertCanSeeTableRecords([$mine])->assertCanNotSeeTableRecords([$theirs, $kitchen]);
+        // Their list is «اعتماد الوصفات», not the menus; the old links lead there.
+        $this->get(ProductResource::getUrl('index'))->assertRedirect(RecipeReviewResource::getUrl('index'));
+        $this->get(ProductResource::getUrl('view', ['record' => $mine]))->assertRedirect(RecipeReviewResource::getUrl('edit', ['record' => $mine]));
+        Livewire::test(ListRecipeReviews::class)->assertCanSeeTableRecords([$mine])->assertCanNotSeeTableRecords([$theirs, $kitchen]);
+        foreach ([$theirs, $kitchen] as $product) {
+            $this->get(RecipeReviewResource::getUrl('edit', ['record' => $product]))->assertNotFound();
+        }
         $this->get(RecipeAnalysis::getUrl().'?product='.$theirs->id)->assertNotFound();
         $this->get(ProductResource::getUrl('view', ['record' => $theirs]))->assertNotFound();
-        $this->get(ProductResource::getUrl('view', ['record' => $mine]))->assertOk()->assertSee('تنتظر الاعتماد')->assertDontSee('ما عليك شي');
+        $this->get(RecipeReviewResource::getUrl('edit', ['record' => $mine]))->assertOk()->assertSee('بانتظار اعتمادك');
+        $this->assertFalse(BrandsCluster::shouldRegisterNavigation());
     }
 
     public function test_they_approve_it_from_the_analysis_and_the_reviewer_still_can(): void

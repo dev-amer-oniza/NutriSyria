@@ -4,14 +4,14 @@ namespace App\Services\Nutrition;
 
 use App\Auth\Access;
 use App\Enums\NutritionApprovalStatus;
-use App\Filament\Clusters\Brands\Pages\RecipeAnalysis;
 use App\Filament\Clusters\Brands\Resources\Products\Pages\EditProduct;
-use App\Filament\Clusters\Brands\Resources\Products\ProductResource;
+use App\Filament\Resources\RecipeReviews\RecipeReviewResource;
 use App\Models\Brand;
 use App\Models\Product;
 use App\Models\User;
 use App\Services\Brands\BrandNutritionist;
 use App\Support\ArabicCount;
+use Closure;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Illuminate\Database\Eloquent\Builder;
@@ -23,11 +23,15 @@ use Illuminate\Support\Facades\DB;
  *  - its recipe is complete and waits for approval: the client's nutritionist hears, or the
  *    reviewers when it has none, once per review (product_recipes.review_requested_at, written
  *    without touching the recipe's own dates, which tell whether it changed after approval);
- *  - its values are approved: the restaurant's managers hear, and the review starts over.
+ *  - its values are approved: the restaurant's managers hear, and the review starts over;
+ *  - whoever approves it edited the recipe themselves: the managers hear what changed, to cook it
+ *    that way from now on (the owner's decision 7a).
  * The platform's own kitchen is the admin's and approved by them: nobody is told.
  */
 class ProductNotices
 {
+    public function __construct(private readonly RecipeAnalysisService $analysis) {}
+
     /**
      * Recipes saved in one go (RecipeChanges): those complete and not announced yet are, in one
      * notice per client. One still missing something is announced when it is complete.
@@ -42,7 +46,8 @@ class ProductNotices
             ->get()
             ->filter(fn (Product $product) => NutritionApprovalStatus::of($product)->needsReview());
 
-        [$complete, $missing] = $products->partition(fn (Product $product) => $this->isComplete($product));
+        $lacks = $this->analysis->missingMany($products);
+        [$complete, $missing] = $products->partition(fn (Product $product) => $lacks[(int) $product->id] === []);
         $this->mark($missing->filter(fn (Product $product) => $product->recipe->review_requested_at !== null), false);
 
         foreach ($complete->filter(fn (Product $product) => $product->recipe->review_requested_at === null)->groupBy('brand_id') as $due) {
@@ -75,7 +80,7 @@ class ProductNotices
                 : 'عندك '.ArabicCount::meals($due->count()).' بانتظار اعتمادك. والجاي بيوصلك إشعاره هون.')
             ->icon('heroicon-o-clipboard-document-check')
             ->success()
-            ->actions([Action::make('open')->label('افتح المنتجات')->url(ProductResource::getUrl('index'))->markAsRead()])
+            ->actions([Action::make('open')->label('افتح الوصفات')->url(RecipeReviewResource::getUrl('index'))->markAsRead()])
             ->sendToDatabase($linked);
         $this->mark($due, true);
     }
@@ -86,11 +91,58 @@ class ProductNotices
         return $this->ready(self::waiting()->where('brand_id', $brand->id)->get())->count();
     }
 
-    /** The values became official: the restaurant hears, and a later change asks for review again. */
-    public function approved(Product $product): void
+    /**
+     * The values became official: the restaurant hears, and a later change asks for review again.
+     *
+     * @param  list<string>  $changes  what whoever approved it changed in the recipe first (RecipeDiff)
+     * @param  bool  $kept  it was approved already and stays so: only what they changed is news
+     */
+    public function approved(Product $product, array $changes = [], ?User $by = null, bool $kept = false): void
     {
         DB::table('product_recipes')->where('product_id', $product->id)->update(['review_requested_at' => null]);
 
+        if ($kept) {
+            $this->edited($product, $by, $changes, true);
+
+            return;
+        }
+
+        $this->tellManagers($product, $by, fn (Notification $notice) => $notice
+            ->title("اعتُمدت قيم «{$product->name}»")
+            ->body(($changes === [] ? '' : self::who($product, $by).' عدّل عليها قبل الاعتماد: '.RecipeDiff::text($changes).'. اطبخها هيك من هلّق. ')
+                .'صارت قيمه الغذائية رسمية، وظهر بصفحة مطعمك بالموقع.')
+            ->icon('heroicon-o-check-badge')
+            ->success(), onSite: true);
+    }
+
+    /**
+     * Whoever approves the recipe edited it: its restaurant hears what changed.
+     *
+     * @param  list<string>  $changes
+     * @param  bool  $approved  it is on the site with the new numbers; otherwise it still waits
+     */
+    public function edited(Product $product, ?User $by, array $changes, bool $approved): void
+    {
+        if ($changes === []) {
+            return;
+        }
+
+        $this->tellManagers($product, $by, fn (Notification $notice) => $notice
+            ->title(self::who($product, $by)." عدّل «{$product->name}»")
+            ->body(RecipeDiff::text($changes).'. '.($approved
+                ? 'ضلّت معتمدة وظاهرة بالموقع بأرقامها الجديدة. إذا التعديل صح، اطبخها هيك من هلّق.'
+                : 'لسا بانتظار الاعتماد. إذا التعديل مو صح، رجّعه من صفحة المنتج.'))
+            ->icon('heroicon-o-pencil-square')
+            ->info(), onSite: $approved);
+    }
+
+    /**
+     * To the restaurant's managers, but not to whoever did it when they manage it too.
+     *
+     * @param  Closure(Notification): Notification  $write
+     */
+    private function tellManagers(Product $product, ?User $by, Closure $write, bool $onSite): void
+    {
         $product->loadMissing('brand');
         /** @var Brand|null $brand */
         $brand = $product->brand;
@@ -98,21 +150,23 @@ class ProductNotices
             return;
         }
 
-        $managers = $brand->managers()->where('is_active', true)->get();
+        $managers = $brand->managers()->where('is_active', true)->when($by, fn ($users) => $users->whereKeyNot($by->id))->get();
         if ($managers->isEmpty()) {
             return;
         }
 
-        Notification::make()
-            ->title("اعتُمدت قيم «{$product->name}»")
-            ->body('صارت قيمه الغذائية رسمية، وظهر بصفحة مطعمك بالموقع.')
-            ->icon('heroicon-o-check-badge')
-            ->success()
+        $write(Notification::make())
             ->actions([
                 Action::make('open')->label('المنتج')->url(EditProduct::getUrl(['record' => $product]))->markAsRead(),
-                Action::make('site')->label('بالموقع')->url(route('site.meals.show', $product->id), shouldOpenInNewTab: true),
+                ...($onSite ? [Action::make('site')->label('بالموقع')->url(route('site.meals.show', $product->id), shouldOpenInNewTab: true)] : []),
             ])
             ->sendToDatabase($managers);
+    }
+
+    /** «أخصائيك» for the client's own nutritionist, else the reviewer. */
+    private static function who(Product $product, ?User $by): string
+    {
+        return $by !== null && $by->reviewsBrand($product->brand_id) ? 'أخصائيك' : 'مراجع الوصفات';
     }
 
     /**
@@ -137,13 +191,13 @@ class ProductNotices
                     ? "«{$one->name}» من {$brand->name} ينتظر اعتمادك"
                     : ArabicCount::meals($products->count())." من {$brand->name} تنتظر اعتمادك")
                 ->body($one
-                    ? 'أضاف صاحب المطعم الوصفة أو عدّلها. راجع التحليل واعتمد القيم.'
+                    ? 'أضاف صاحب المطعم الوصفة أو عدّلها. راجع أرقامها واعتمدها.'
                     : mb_strimwidth($products->pluck('name')->implode('، '), 0, 140, '…'))
                 ->icon('heroicon-o-clipboard-document-check')
                 ->warning()
                 ->actions([$one
-                    ? Action::make('open')->label('تحليل الوصفة')->url(RecipeAnalysis::getUrl().'?product='.$one->id)->markAsRead()
-                    : Action::make('open')->label('افتح المنتجات')->url(ProductResource::getUrl('index'))->markAsRead()])
+                    ? Action::make('open')->label('افتح الوصفة')->url(RecipeReviewResource::getUrl('edit', ['record' => $one]))->markAsRead()
+                    : Action::make('open')->label('افتح الوصفات')->url(RecipeReviewResource::getUrl('index'))->markAsRead()])
                 ->sendToDatabase($tell);
         }
 
@@ -175,12 +229,10 @@ class ProductNotices
      */
     private function ready(Collection $products): Collection
     {
-        return $products->filter(fn (Product $product) => NutritionApprovalStatus::of($product)->needsReview() && $this->isComplete($product));
-    }
+        $due = $products->filter(fn (Product $product) => NutritionApprovalStatus::of($product)->needsReview());
+        $lacks = $this->analysis->missingMany($due);
 
-    private function isComplete(Product $product): bool
-    {
-        return app(RecipeAnalysisService::class)->missing($product) === [];
+        return $due->filter(fn (Product $product) => $lacks[(int) $product->id] === []);
     }
 
     /** @param  Collection<int, Product>  $products */

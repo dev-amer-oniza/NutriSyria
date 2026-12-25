@@ -16,6 +16,7 @@
     --ns-sand-surface: #f4f0e9;
     --ns-sand-raised: #fbf9f5;
     --ns-line: #ddd4c6;
+    --ns-wheat-ink: #6b5428;
     --ns-on-pine: #f2f4ef;
     --ns-font-latin: 'Sora', ui-sans-serif, system-ui, sans-serif;
 }
@@ -213,7 +214,7 @@ html.dark {
  * when asked), the weight beside "على الوجه". Cells: 1 handle, 2 ingredient, 3 amount, 4 unit,
  * 5 size, 6 weight, 7 on top, 8 delete.
  */
-@container (width < 36rem) {
+@container (width < 32rem) {
     .ns-recipe-rows > table > tbody > tr {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 0.75rem 1rem;
@@ -228,6 +229,202 @@ html.dark {
         & > td:nth-child(6) { order: 6; align-self: center; }
         & > td:nth-child(7) { order: 7; align-self: center; }
     }
+}
+
+/*
+ * Between a phone and a wide page (the recipe beside its numbers, RecipeReviewForm; a tablet): the
+ * table's eight columns do not fit, so each food is one line of a list, its size on a second line
+ * only when it has one.
+ */
+@container (32rem <= width < 50rem) {
+    .ns-recipe-rows > table {
+        display: block;
+
+        & > thead { display: none; }
+
+        & > tbody { display: block; }
+
+        & > tbody > tr {
+            display: grid;
+            grid-template-columns: 1.25rem minmax(0, 1fr) 5.5rem 6.5rem 4.75rem 1.5rem;
+            align-items: center;
+            gap: 0.375rem 0.625rem;
+            padding: 0.625rem 0.75rem;
+
+            & > td { display: block; padding: 0; }
+            & .fi-fo-field,
+            & .fi-in-entry { row-gap: 0; }
+            & .fi-fo-field-label-content,
+            & .fi-in-entry-label { display: none; }
+            & > td:nth-child(1) { order: 0; }
+            & > td:nth-child(2) { order: 1; }
+            & > td:nth-child(3) { order: 2; }
+            & > td:nth-child(4) { order: 3; }
+            & > td:nth-child(6) { order: 4; }
+            & > td:nth-child(8) { order: 5; justify-self: end; }
+            & > td:nth-child(5) { order: 6; grid-column: 2; }
+            & > td:nth-child(7) { order: 7; grid-column: 3 / -1; }
+            & > td:nth-child(5):not(:has(.fi-fo-field)) { min-height: 0; }
+
+            /* "على الوجه" is the only field whose name is not plain from what is in it. */
+            & > td:nth-child(7) .fi-fo-field { display: flex; flex-direction: row-reverse; justify-content: flex-end; align-items: center; gap: 0.5rem; }
+            & > td:nth-child(7) .fi-fo-field-label-content { display: inline; font-size: 0.8125rem; font-weight: 400; color: var(--gray-600); }
+        }
+    }
+}
+
+html.dark .ns-recipe-rows .fi-fo-field-label-content { color: var(--gray-300); }
+
+/*
+ * «اعتماد الوصفات» (RecipeReviewsTable): ten numbers a row on a laptop, the button always in reach
+ * at the end; on a phone each meal is a card, its numbers in threes with their names on them.
+ */
+.ns-reviews-meal {
+    min-width: 14rem;
+    padding: 0.75rem 0;
+    white-space: normal;
+}
+.ns-reviews-head::after {
+    content: attr(data-unit);
+    display: block;
+    font-size: 0.8125rem;
+    font-weight: 400;
+    color: var(--gray-600);
+}
+html.dark .ns-reviews-head::after { color: var(--gray-400); }
+
+/* The two lists name themselves: no title over them, no "reset" beside "كل الحالات". */
+.ns-reviews .fi-ta-filters-header { display: none; }
+
+@media (min-width: 48rem) {
+    .ns-reviews {
+        & .fi-ta-header-cell,
+        & .ns-reviews-value .fi-ta-text { padding-inline: 0.4375rem; }
+
+        & .fi-ta-cell-name .fi-ta-col { display: block; }
+
+        & .fi-ta-header-cell-name,
+        & .ns-reviews-meal { padding-inline: 0.75rem; }
+
+        & .ns-reviews-kcal .fi-ta-text-item { font-size: 1.0625rem; }
+
+        & .ns-reviews-meal { text-wrap: pretty; }
+
+        /* More columns than the screen: they scroll under the button. */
+        & .fi-ta-row > td:last-child {
+            position: sticky;
+            inset-inline-end: 0;
+            background-color: var(--ns-sand-raised);
+        }
+
+        & .fi-ta-row > td:last-child .fi-ta-actions { justify-content: center; padding-inline: 0.75rem; }
+    }
+    html.dark .ns-reviews .fi-ta-row > td:last-child { background-color: var(--gray-900); }
+    html.dark .ns-reviews .fi-ta-row.fi-striped > td:last-child { background-color: color-mix(in srgb, var(--gray-900), #fff 5%); }
+}
+
+/* The ten numbers and the button on the smallest laptops too. */
+@media (min-width: 48rem) and (max-width: 84rem) {
+    .ns-reviews {
+        & .fi-ta-header-cell,
+        & .ns-reviews-value .fi-ta-text { padding-inline: 0.25rem; }
+
+        & .fi-ta-header-cell-name,
+        & .ns-reviews-meal { padding-inline: 0.5rem; }
+
+        & .ns-reviews-meal { min-width: 12.5rem; }
+
+        & .fi-ta-row > td:last-child .fi-ta-actions { padding-inline: 0.5rem; }
+    }
+}
+
+@media (max-width: 47.99rem) {
+    .ns-reviews {
+        & .fi-ta-table,
+        & .fi-ta-table > tbody { display: block; }
+
+        & .fi-ta-table > thead { display: none; }
+
+        & .fi-ta-table > tbody > .fi-ta-row {
+            position: relative;
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 0.5rem;
+            padding: 0.875rem;
+            border-top: 0.5rem solid var(--ns-sand-surface);
+        }
+
+        & .fi-ta-row > td { display: block; padding: 0; }
+
+        & .fi-ta-cell-name,
+        & .ns-reviews-kcal,
+        & .fi-ta-row > td:last-child { grid-column: 1 / -1; }
+
+        & .fi-ta-selection-cell { position: absolute; top: 1rem; inset-inline-end: 0.875rem; width: auto; z-index: 1; }
+        & .fi-ta-selection-cell:empty { display: none; }
+        & .fi-ta-selection-cell .fi-checkbox-input { width: 1.5rem; height: 1.5rem; }
+
+        & .ns-reviews-meal { min-width: 0; padding: 0 0 0.25rem; }
+        & .fi-ta-row:has(.fi-ta-record-checkbox) .ns-reviews-meal { padding-inline-end: 2.25rem; }
+
+        /* Two buttons above the cards, not an empty line; what is ticked is approved from the thumb. */
+        & .fi-ta-header-toolbar > .fi-ta-actions:has(> .fi-btn[style*="none"]) { display: none; }
+        & .fi-ta-header-toolbar > .fi-ta-actions:has(> .fi-btn:not([style*="none"])) {
+            position: fixed;
+            inset-inline: 1rem;
+            bottom: 1rem;
+            z-index: 20;
+            display: grid;
+            justify-content: stretch;
+
+            & > .fi-btn { min-height: 3rem; font-size: 1rem; box-shadow: 0 10px 24px -8px rgb(0 0 0 / 0.35); }
+        }
+
+        & .ns-reviews-value {
+            border: 1px solid var(--gray-200);
+            border-radius: 0.625rem;
+            background: #fff;
+            text-align: center;
+
+            &::before { content: attr(data-label); display: block; padding-top: 0.375rem; font-size: 0.8125rem; color: var(--gray-600); }
+            & .fi-ta-text { padding: 0 0.25rem 0.375rem; font-weight: 600; justify-content: center; text-align: center; }
+        }
+
+        & .ns-reviews-kcal {
+            border-color: transparent;
+            background: var(--primary-50);
+
+            & .fi-ta-text-item { font-size: 1.375rem; }
+        }
+
+        & .fi-ta-row > td:last-child .fi-ta-actions { display: grid; justify-content: stretch; padding: 0; }
+        & .fi-ta-row > td:last-child .fi-btn { min-height: 2.75rem; font-size: 1rem; }
+        & .fi-ta-row > td:last-child .fi-badge { justify-self: start; }
+    }
+    html.dark .ns-reviews {
+        & .fi-ta-table > tbody > .fi-ta-row { border-top-color: var(--gray-950); }
+        & .ns-reviews-value { background: transparent; border-color: rgb(255 255 255 / 0.1); &::before { color: var(--gray-400); } }
+        & .ns-reviews-kcal { background: rgb(255 255 255 / 0.05); }
+    }
+}
+
+/* The numbers stay in sight beside a long recipe, and come before it where there is no room beside. */
+@media (min-width: 80rem) {
+    .ns-review-values { position: sticky; top: 5rem; }
+}
+@media (max-width: 79.99rem) {
+    .fi-grid:has(> .fi-grid-col > .fi-sc-component > .ns-review-values) > .fi-grid-col:first-child { order: -2; }
+    .fi-grid-col:has(> .fi-sc-component > .ns-review-values) { order: -1; }
+}
+
+/* The macros in the site's colours (tokens.css). */
+.ns-key-protein { color: var(--ns-pine); }
+.ns-key-carbs { color: var(--ns-wheat-ink); }
+.ns-key-fat { color: var(--ns-terracotta-ink); }
+html.dark {
+    & .ns-key-protein { color: #a9cdb9; }
+    & .ns-key-carbs { color: #dcc08c; }
+    & .ns-key-fat { color: #eba690; }
 }
 
 /*

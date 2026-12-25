@@ -38,6 +38,41 @@ enum NutritionApprovalStatus: string implements HasColor, HasIcon, HasLabel
             ->withMax('recipeIngredients as ingredients_changed_at', 'product_recipe_ingredients.updated_at');
     }
 
+    /**
+     * Those with a recipe and no official values for it as it is now: never approved, or changed
+     * since. The same reading as of(), in the query.
+     *
+     * @param  Builder<Product>  $query
+     * @return Builder<Product>
+     */
+    public static function whereNotOfficial(Builder $query): Builder
+    {
+        $changed = fn (Builder $recipe) => $recipe
+            ->whereNotNull('product_recipes.nutrition_approved_at')
+            ->where(fn (Builder $q) => $q
+                ->whereColumn('product_recipes.updated_at', '>', 'product_recipes.nutrition_approved_at')
+                ->orWhereExists(fn ($line) => $line->selectRaw('1')
+                    ->from('product_recipe_ingredients')
+                    ->whereColumn('product_recipe_ingredients.product_recipe_id', 'product_recipes.id')
+                    ->whereColumn('product_recipe_ingredients.updated_at', '>', 'product_recipes.nutrition_approved_at')));
+
+        return $query
+            ->has('recipeIngredients')
+            ->where(fn (Builder $q) => $q->doesntHave('nutrientValues')->orWhereHas('recipe', $changed));
+    }
+
+    /**
+     * Those that need whoever approves them now (needsReview): one with an open note is its
+     * restaurant's turn.
+     *
+     * @param  Builder<Product>  $query
+     * @return Builder<Product>
+     */
+    public static function whereWaiting(Builder $query): Builder
+    {
+        return self::whereNotOfficial($query)->whereDoesntHave('reviewNotes', fn (Builder $note) => $note->whereNull('resolved_at'));
+    }
+
     public static function of(Product $product): self
     {
         // Whoever approves it asked for a change: the brand owner's turn, whatever else holds.
