@@ -20,7 +20,7 @@
         'restaurants' => [
             'tab' => 'للمطاعم والبراندات', 'short' => 'مطاعم', 'icon' => 'bowl',
             'title' => 'خلّي زبائنك يعرفوا شو عم ياكلوا',
-            'lead' => 'بتبعتلنا وصفاتك، منحسب قيم كل صحن، ومراجع الوصفات بيعتمدها.',
+            'lead' => 'بتبعتلنا وصفاتك، منحسب قيم كل صحن، وبتطلع معتمدة بعد المراجعة.',
             'points' => [
                 ['bowl', 'صفحة لمطعمك', 'المنيو والعنوان والدوام والتوصيل.'],
                 ['heart', 'وصفتك سرّية', 'الكميات ما بتظهر عالموقع أبداً.'],
@@ -103,7 +103,7 @@
                         @case('restaurants')
                             <div class="ns-float ns-float--a" aria-hidden="true">
                                 <span class="ns-float__badge ns-float__badge--good">@include('site.partials.icon', ['name' => 'check', 'size' => 'sm'])</span>
-                                <span><b>قيم معتمدة</b><small>اعتمدها مراجع الوصفات</small></span>
+                                <span><b>قيم معتمدة</b><small>بعد المراجعة</small></span>
                             </div>
                             <div class="ns-float ns-float--b" aria-hidden="true">
                                 <span class="ns-float__qr">@include('site.partials.icon', ['name' => 'qr'])</span>

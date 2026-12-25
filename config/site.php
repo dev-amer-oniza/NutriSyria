@@ -58,8 +58,9 @@ return [
     /*
      * Verification levels of a meal's figures (decided by the project owner):
      * verified = lab analysis of the dish itself; calculated = computed from
-     * sourced ingredients and approved by a nutritionist; estimated = at least
-     * one ingredient uses a close substitute food (a proxy).
+     * sourced ingredients and approved by whoever approves that restaurant's recipes;
+     * estimated = at least one ingredient uses a close substitute food (a proxy).
+     * "text" explains the level; a meal's own page says "meal_text", then who approved it.
      */
     'verification' => [
         'verified' => [
@@ -70,9 +71,8 @@ return [
         'calculated' => [
             'label' => 'محسوب',
             'icon' => 'M11 11H1A10 10 0 0 1 11 1Z',
-            'text' => 'محسوبة من مكوّنات موثّقة المصدر وفق كمياتها في الوصفة، وراجعها مراجع الوصفات واعتمدها.',
-            // The platform's own kitchen ("المطبخ السوري") is approved with no nutritionist review.
-            'platform_text' => 'محسوبة من مكوّنات موثّقة المصدر وفق كمياتها في الوصفة.',
+            'text' => 'محسوبة من مكوّنات موثّقة المصدر وفق كمياتها في الوصفة، وراجعها واعتمدها مراجع الوصفات أو أخصائي التغذية.',
+            'meal_text' => 'محسوبة من مكوّنات موثّقة المصدر وفق كمياتها في الوصفة.',
         ],
         'estimated' => [
             'label' => 'تقديري',

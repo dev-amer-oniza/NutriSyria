@@ -60,6 +60,8 @@ final readonly class MealFacts
         public ?string $brandSlug = null,
         /** What one serving is sold for, in new Syrian pounds; null when the restaurant wrote none. */
         public ?int $price = null,
+        /** The account that approved its values; who that is to the reader: App\Services\Site\MealApprovers. */
+        public ?int $approvedBy = null,
     ) {}
 
     /**
@@ -82,7 +84,7 @@ final readonly class MealFacts
         return new self($this->id, $this->name, $this->brand, $this->description, $serving, $nutrients,
             $this->verification, $this->image, $this->allergens, $this->allergensChecked, $this->ingredients,
             $this->brandId, $this->categoryId, $this->platform, $this->withBread,
-            servingUnit: $this->servingUnit, brandSlug: $this->brandSlug, price: $this->price);
+            servingUnit: $this->servingUnit, brandSlug: $this->brandSlug, price: $this->price, approvedBy: $this->approvedBy);
     }
 
     /** What $amount servings of it hold (½, 2…), to judge the amount a person picks. */
@@ -115,7 +117,6 @@ final readonly class MealFacts
         return $this->nutrients[$nutrient] ?? null;
     }
 
-    /** For site.components.dish-card. */
     /** The restaurant's page on the site (null for a meal without one, e.g. a test double). */
     public function brandUrl(): ?string
     {
@@ -126,14 +127,15 @@ final readonly class MealFacts
         return $this->brandId ? route('site.brands.show', $this->brandSlug ?? $this->brandId) : null;
     }
 
-    /** What the verification badge means for this meal: the kitchen's dishes have no review. */
+    /** How this meal's values were made; who approved them is a line of its own on its page. */
     public function verificationText(): string
     {
         $level = config("site.verification.{$this->verification}");
 
-        return $this->platform ? ($level['platform_text'] ?? $level['text']) : $level['text'];
+        return $level['meal_text'] ?? $level['text'];
     }
 
+    /** For site.components.dish-card. */
     public function card(?MealFit $fit = null): array
     {
         $rounded = fn (string $code) => isset($this->nutrients[$code]) ? (int) round($this->nutrients[$code]) : null;

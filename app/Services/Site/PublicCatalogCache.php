@@ -25,7 +25,7 @@ class PublicCatalogCache
      * Raise it whenever a cached object changes shape (a new MealFacts field): entries cached
      * by the old code are then never read back, where a missing readonly property would fail.
      */
-    private const SHAPE = 13;
+    private const SHAPE = 14;
 
     private const TTL_SECONDS = 86400;
 

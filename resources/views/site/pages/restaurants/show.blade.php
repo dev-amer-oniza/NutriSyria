@@ -110,7 +110,7 @@
             @if ($pending)
                 <section aria-labelledby="pending-title">
                     <h2 class="t-heading" id="pending-title">قيمها قيد المراجعة</h2>
-                    <p class="t-body ns-muted">من منيو المطعم، يراجع أخصائي التغذية قيمها قبل أن تظهر.</p>
+                    <p class="t-body ns-muted">من منيو المطعم، وتظهر قيمها بعد مراجعتها واعتمادها.</p>
                     <ul class="ns-pending">
                         @foreach ($pending as $product)
                             <li class="ns-pending__item">

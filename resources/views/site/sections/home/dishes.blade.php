@@ -24,7 +24,7 @@
                 </div>
             @else
                 <div class="ns-empty">
-                    <p class="t-body ns-muted">قريباً تظهر هنا وجبات المطاعم بعد أن يراجع مراجع الوصفات قيمها ويعتمدها.</p>
+                    <p class="t-body ns-muted">قريباً تظهر هنا وجبات المطاعم بعد مراجعة قيمها واعتمادها.</p>
                 </div>
             @endif
         </div>

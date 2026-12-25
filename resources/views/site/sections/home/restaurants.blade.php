@@ -5,7 +5,7 @@
             <div>
                 <p class="ns-eyebrow">المطاعم والبراندات</p>
                 <h2 class="t-title" id="restaurants-title">مطاعم وبراندات معنا</h2>
-                <p class="t-lead ns-muted">مطاعم وبراندات أكل صحي تشارك وصفاتها، فنحسب قيم وجباتها ويعتمدها مراجع الوصفات.</p>
+                <p class="t-lead ns-muted">مطاعم وبراندات أكل صحي تشارك وصفاتها، فنحسب قيم وجباتها، ولا تظهر إلا معتمدة بعد المراجعة.</p>
             </div>
             <a class="ns-btn ns-btn--secondary ns-btn--sm ns-more-btn" href="{{ route('site.brands') }}">كل المطاعم والبراندات@include('site.partials.icon', ['name' => 'arrow', 'size' => 'sm'])</a>
         </div>

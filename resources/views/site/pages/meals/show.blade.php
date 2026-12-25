@@ -34,10 +34,17 @@
                     <h1 class="t-title">{{ $meal->name }}</h1>
                     @if ($meal->description)<p class="ns-meal__desc">{{ $meal->description }}</p>@endif
                     @if ($meal->price)<p class="ns-meal__price">@include('site.components.price', ['price' => $meal->price, 'unit' => $meal->servingUnit])</p>@endif
-                    <p class="ns-meal__verify">
+                    <div class="ns-meal__verify">
                         @include('site.components.verify-badge', ['level' => $meal->verification])
-                        <span>{{ $meal->verificationText() }}</span>
-                    </p>
+                        <p>{{ $meal->verificationText() }}</p>
+                        {{-- Who approved it: a nutritionist by name (3a), «ويعمل مع» only while linked (13a);
+                             the kitchen's dishes are the platform's own, with no review to tell. --}}
+                        @if ($approver)
+                            <p>راجعها واعتمدها: @if ($approver->url)<a class="ns-link" href="{{ $approver->url }}">{{ $approver->name }}</a>@else<b>{{ $approver->name }}</b>@endif، من أخصائيي التغذية{{ $approver->worksThere ? "، ويعمل مع {$meal->brand}" : '' }}.</p>
+                        @elseif (! $meal->platform)
+                            <p>قيمها معتمدة بعد المراجعة.</p>
+                        @endif
+                    </div>
                 </div>
             </article>
 

@@ -7,6 +7,7 @@ use App\Enums\BrandKind;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Meals\MealSearchRequest;
 use App\Services\Nutrition\Fit\MealFitService;
+use App\Services\Site\MealApprovers;
 use App\Services\Site\MealCatalog;
 use App\Support\Site\Pages;
 use Illuminate\Contracts\View\View;
@@ -52,7 +53,7 @@ class MealController extends Controller
         return $meal->platform ? 'kitchen' : ($meal->brandKind === BrandKind::Brand->getLabel() ? 'brand' : 'restaurant');
     }
 
-    public function show(Request $request, int $meal, MealCatalog $catalog, MealFitService $fits): View
+    public function show(Request $request, int $meal, MealCatalog $catalog, MealFitService $fits, MealApprovers $approvers): View
     {
         $facts = $catalog->find($meal) ?? abort(404);
 
@@ -60,6 +61,7 @@ class MealController extends Controller
 
         return view('site.pages.meals.show', [
             'meal' => $facts,
+            'approver' => $approvers->of($facts),
             'fit' => $fit,
             'suggestions' => $fits->suggest($request->user(), $facts, $fit),
             'personal' => $fits->sheetFor($request->user()) !== null,
