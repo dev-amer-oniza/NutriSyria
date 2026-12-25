@@ -36,6 +36,7 @@ final class RecipeCalculator
         $gramsTotal = 0.0;           // every ingredient, including those added after cooking
         $unconverted = [];           // lines with unknown grams: reported, never counted as zero
         $lineGrams = [];             // each ingredient's grams, as by_line groups them (step 6)
+        $preparations = [];          // the labels whose weight was typed on their own page
 
         foreach ($ingredients as $line) {
             if ($line['grams'] === null) {
@@ -44,6 +45,9 @@ final class RecipeCalculator
                 continue;
             }
             $weighs = (float) ($line['weighs'] ?? $line['grams']);
+            if (isset($line['weighs'])) {
+                $preparations[$line['label']] = $line['label'];
+            }
             $gramsTotal += $weighs;
             $key = $line['label'].($line['is_added_after_cooking'] ? '|after' : '');
             $lineGrams[$key] ??= ['label' => $line['label'], 'amount' => 0.0, 'after' => $line['is_added_after_cooking']];
@@ -123,6 +127,7 @@ final class RecipeCalculator
             weightWarning: $weightWarning,
             unconvertedIngredients: $unconverted,
             lineGrams: array_values($lineGrams),
+            preparations: array_values($preparations),
         );
     }
 }

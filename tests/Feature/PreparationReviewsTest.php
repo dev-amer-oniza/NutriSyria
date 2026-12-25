@@ -6,6 +6,7 @@ use App\Auth\Access;
 use App\Enums\NutritionApprovalStatus as Status;
 use App\Filament\Clusters\Brands\Resources\Preparations\Pages\EditPreparation;
 use App\Filament\Clusters\Brands\Resources\Preparations\PreparationResource;
+use App\Filament\Clusters\Brands\Resources\Products\Pages\EditProduct;
 use App\Filament\Resources\PreparationReviews\Pages\EditPreparationReview;
 use App\Filament\Resources\PreparationReviews\PreparationReviewResource;
 use App\Filament\Resources\RecipeReviews\Pages\EditRecipeReview;
@@ -484,5 +485,66 @@ class PreparationReviewsTest extends TestCase
         }
         $count();
         $this->assertSame($few, $count());
+    }
+
+    /** A plate of the preparation alone, 100 g of it, the preparation typed at 200 g: 242 g of macros in it. */
+    private function impossibleDish(): Product
+    {
+        $this->cream->update(['weight_after_g' => 200]);
+        $dish = $this->dish('كريمة لحالها', $this->cream);
+        $dish->recipe->ingredients()->whereNotNull('food_source_record_id')->sole()->delete();
+        $dish->recipe->update(['servings' => 1, 'weight_after_cooking_g' => 90]);
+
+        return $dish;
+    }
+
+    public function test_an_impossible_number_names_the_preparation_that_brings_it(): void
+    {
+        $dish = $this->impossibleDish();
+        $this->actingAs($this->rand);
+
+        Livewire::test(EditRecipeReview::class, ['record' => $dish->id])
+            ->assertSee('رقم مستحيل: كل 100 غ من تحضير «كريمة تمر» فيها 121 غ مغذيات. الغلط بوزن التحضير')
+            ->assertDontSee('راجع الوزن أو العدد');
+        Livewire::test(EditPreparationReview::class, ['record' => $this->cream->id])
+            ->assertSee('مكوّناته فيها 242 غ مغذيات، فما بيصير يوزن 200 غ')
+            ->fillForm(['weight_after_g' => 300])
+            ->assertDontSee('فما بيصير يوزن');
+
+        // A preparation that can be true leaves the mistake with the meal's own weight.
+        $this->cream->update(['weight_after_g' => null]);
+        $dish->recipe->update(['weight_after_cooking_g' => 50]);
+        Livewire::test(EditRecipeReview::class, ['record' => $dish->id])
+            ->assertSee('رقم مستحيل: 61 غ مغذيات بصحن وزنه 50 غ. راجع الوزن أو العدد.');
+    }
+
+    public function test_the_owner_reads_the_impossible_weight_where_it_is_typed(): void
+    {
+        $dish = $this->impossibleDish();
+        $this->actingAs($this->owner);
+
+        Livewire::test(EditProduct::class, ['record' => $dish->id])
+            ->assertSee('كل 100 غ من تحضير «كريمة تمر» فيها 121 غ مغذيات. الغلط بوزن التحضير، صلّحه من «تحضيراتي»');
+        Livewire::test(EditPreparation::class, ['record' => $this->cream->id])->assertSee('فما بيصير يوزن 200 غ');
+    }
+
+    /** Filament draws no drag handle for a row alone: the cells are named, so nothing moves one place. */
+    public function test_a_row_alone_keeps_every_field_in_its_own_place(): void
+    {
+        $two = $this->dish('طبقين', $this->cream);
+        $one = $this->dish('لحالها');
+        $this->actingAs($this->rand);
+        $cells = function (Product $dish): array {
+            $page = new \DOMDocument;
+            @$page->loadHTML('<?xml encoding="utf-8">'.Livewire::test(EditRecipeReview::class, ['record' => $dish->id])->html());
+            $row = (new \DOMXPath($page))->query('//div[contains(@class, "ns-recipe-rows")]//tbody/tr')->item(0);
+
+            return array_map(fn (\DOMElement $cell) => $cell->getAttribute('class'), iterator_to_array((new \DOMXPath($page))->query('./td', $row)));
+        };
+
+        $named = ['ns-cell-food', 'ns-cell-amount', 'ns-cell-unit', 'fi-hidden', 'ns-cell-weight', 'ns-cell-top', ''];
+        $this->assertSame($named, $cells($one));
+        $this->assertSame(['', ...$named], $cells($two));
+        $this->assertDoesNotMatchRegularExpression('/nth-(last-)?child/', (string) file_get_contents(resource_path('css/filament/admin/theme.css')));
     }
 }

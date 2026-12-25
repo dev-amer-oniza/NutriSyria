@@ -45,14 +45,8 @@ class IngredientRows
             ->relationship('ingredients')
             ->orderColumn('sort_order')
             // One line per ingredient, like a shopping list: easy to scan, no card per row.
-            ->table([
-                TableColumn::make('المكوّن')->markAsRequired()->width('34%'),
-                TableColumn::make('الكمية')->markAsRequired()->width('11%'),
-                TableColumn::make('الوحدة')->markAsRequired()->width('16%'),
-                TableColumn::make('أي حجم؟')->width('17%'),
-                TableColumn::make('الوزن')->width('12%'),
-                TableColumn::make('على الوجه')->width('10%'),
-            ])
+            ->table([...self::columns(food: 34, amount: 11, unit: 16, size: 17, weight: 12),
+                TableColumn::make('على الوجه')->width('10%')->verticalAlignment('ns-cell-top')])
             ->schema(self::fields())
             // A new dish opens on its first row. A row left completely empty is not saved, so a
             // dish can be kept before its recipe is written; a started row asks for the rest.
@@ -80,13 +74,7 @@ class IngredientRows
             ->hiddenLabel()
             ->relationship('ingredients')
             ->orderColumn('sort_order')
-            ->table([
-                TableColumn::make('المكوّن')->markAsRequired()->width('40%'),
-                TableColumn::make('الكمية')->markAsRequired()->width('14%'),
-                TableColumn::make('الوحدة')->markAsRequired()->width('18%'),
-                TableColumn::make('أي حجم؟')->width('16%'),
-                TableColumn::make('الوزن')->width('12%'),
-            ])
+            ->table(self::columns(food: 40, amount: 14, unit: 18, size: 16, weight: 12))
             ->schema(array_slice(self::fields(withPreparations: false), 0, 5))
             ->defaultItems(1)
             ->minItems(1)
@@ -94,6 +82,26 @@ class IngredientRows
             ->extraAttributes(['class' => 'ns-recipe-rows'])
             ->reorderable()
             ->live();
+    }
+
+    /**
+     * The five columns both kinds of rows share, their widths in percent. Each cell carries its
+     * own class (Filament writes an alignment it does not know as a class on the cell), and
+     * theme.css places it by that name, never by its position: a row alone has no drag handle, a
+     * read-only one no bin, and counting cells then put the ingredient in the handle's 20 pixels
+     * (the owner's report).
+     *
+     * @return list<TableColumn>
+     */
+    private static function columns(int $food, int $amount, int $unit, int $size, int $weight): array
+    {
+        return [
+            TableColumn::make('المكوّن')->markAsRequired()->width("{$food}%")->verticalAlignment('ns-cell-food'),
+            TableColumn::make('الكمية')->markAsRequired()->width("{$amount}%")->verticalAlignment('ns-cell-amount'),
+            TableColumn::make('الوحدة')->markAsRequired()->width("{$unit}%")->verticalAlignment('ns-cell-unit'),
+            TableColumn::make('أي حجم؟')->width("{$size}%")->verticalAlignment('ns-cell-size'),
+            TableColumn::make('الوزن')->width("{$weight}%")->verticalAlignment('ns-cell-weight'),
+        ];
     }
 
     /** A preparation's value in the ingredient field: "p12". */

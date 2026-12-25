@@ -27,6 +27,10 @@
             </div>
         @endforeach
     </dl>
+    @if ($preview['holds'] !== null)
+        <p class="rounded-lg bg-danger-50 px-3 py-2 text-sm font-semibold leading-6 text-danger-800 dark:bg-danger-400/10 dark:text-danger-200">
+            رقم مستحيل: مكوّناته فيها {{ number_format($preview['holds']) }} غ مغذيات، فما بيصير يوزن {{ number_format($preview['grams']) }} غ. راجع «كم بتوزن بعد التحضير؟» أو كميات المكوّنات.</p>
+    @endif
     @if ($preview['unconverted'] !== [])
         <p class="text-sm text-warning-700 dark:text-warning-300">○ كمّل سطر: {{ implode('، ', $preview['unconverted']) }} (اختار الحجم، أو اكتبه بالغرام)</p>
     @endif
