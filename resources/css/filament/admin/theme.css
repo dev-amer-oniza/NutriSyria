@@ -295,6 +295,25 @@ html.dark {
 
 html.dark .ns-recipe-rows .fi-fo-field-label-content { color: var(--gray-300); }
 
+/* A source's note under the food's name (IngredientRows::withNote), in the list and in the row once
+   picked. Read to its end, where «with salt» is: wrapped, never cut. */
+.ns-opt-note {
+    display: block;
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+    text-align: right;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    color: var(--gray-600);
+}
+html.dark .ns-opt-note { color: var(--gray-400); }
+
+/* Each food takes two or three lines there: room for a few to compare. A phone keeps the short
+   list, over its keyboard. */
+@media (min-width: 640px) {
+    .ns-cell-food .fi-select-input .fi-dropdown-panel { max-height: 23rem; }
+}
+
 /*
  * «اعتماد الوصفات» (RecipeReviewsTable): ten numbers a row on a laptop, the two buttons always in reach
  * at the end; on a phone each meal is a card, its numbers in threes with their names on them.

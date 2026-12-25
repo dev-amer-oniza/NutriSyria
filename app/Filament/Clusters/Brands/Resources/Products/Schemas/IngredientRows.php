@@ -12,6 +12,7 @@ use App\Services\Import\ArabicNormalizer;
 use App\Services\Nutrition\GramsConversion;
 use App\Services\Nutrition\GramsConverter;
 use App\Support\ArabicSearch;
+use App\Support\SourceNote;
 use Filament\Forms\Components\Field;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Repeater\TableColumn;
@@ -136,18 +137,21 @@ class IngredientRows
                 // Approved records only: pending or rejected data never reaches a recipe. The
                 // brand's own preparations first (كريمة تمر · تحضيري).
                 // The same list for every row: built once per request, not once per row.
-                ->options(fn ($livewire) => ($withPreparations ? self::preparationOptions($livewire) : [])
-                    + self::memo('ingredient_options', fn () => self::options()))
-                ->getSearchResultsUsing(fn (string $search, $livewire) => ($withPreparations ? self::preparationOptions($livewire, $search) : [])
-                    + self::options($search))
+                ->options(fn ($livewire) => ($withPreparations ? array_map(e(...), self::preparationOptions($livewire)) : [])
+                    + self::memo('ingredient_options', fn () => self::options(withNotes: true)))
+                ->getSearchResultsUsing(fn (string $search, $livewire) => ($withPreparations ? array_map(e(...), self::preparationOptions($livewire, $search)) : [])
+                    + self::options($search, withNotes: true))
                 ->getOptionLabelUsing(fn ($value, $livewire) => self::preparationId($value) !== null
-                    ? (self::preparationOptions($livewire)[$value] ?? self::preparationLabel((int) self::preparationId($value)))
-                    : (self::memo('ingredient_options', fn () => self::options())[(int) $value]
+                    ? (($name = self::preparationOptions($livewire)[$value] ?? self::preparationLabel((int) self::preparationId($value))) === null ? null : e($name))
+                    : (self::memo('ingredient_options', fn () => self::options(withNotes: true))[(int) $value]
                     ?? self::memo("ingredient_label.{$value}", function () use ($value) {
                         $r = FoodSourceRecord::with(['food', 'foodForm', 'dataSource'])->find($value);
 
-                        return $r ? self::labelFor($r) : null;
+                        return $r ? self::withNote(self::labelFor($r), $r) : null;
                     })))
+                // For the note's own line under the name (withNote). Written into the page as it
+                // is, so every name in these lists goes through e(): a restaurant types some.
+                ->allowHtml()
                 ->searchable()
                 // Always open below the field: flipping above it on a phone moved the search box,
                 // and the page jumped when the keyboard came up (the owner's report).
@@ -399,9 +403,9 @@ class IngredientRows
      * (data_sources.priority: Foundation before SR Legacy). A search matches the Arabic and
      * English names and the food's aliases, whatever the spelling ("ارز" finds "أرز").
      *
-     * @return array<int, string>
+     * @return array<int, string> plain text, or HTML with each source's note under its name
      */
-    public static function options(?string $search = null): array
+    public static function options(?string $search = null, bool $withNotes = false): array
     {
         $options = [];
         $records = FoodSourceRecord::query()
@@ -428,10 +432,23 @@ class IngredientRows
         }
         foreach ($records as $record) {
             $key = $record->getAttribute('food_id').'|'.$record->getAttribute('food_form_id');
-            $options[(int) $record->getKey()] = self::labelFor($record, $shared[$key] > 1);
+            $label = self::labelFor($record, $shared[$key] > 1);
+            $options[(int) $record->getKey()] = $withNotes ? self::withNote($label, $record) : $label;
         }
 
         return $options;
+    }
+
+    /**
+     * The name with the source's note under it, as HTML (the owner's request): two records of a
+     * food may share its form and source, and only the note says which is cooked with salt.
+     */
+    private static function withNote(string $label, FoodSourceRecord $r): string
+    {
+        // The space keeps the name and the note two words for a screen reader.
+        return e($label).implode('', array_map(
+            fn (string $part) => ' <span class="ns-opt-note" dir="auto">'.e($part).'</span>',
+            SourceNote::parts($r->notes)));
     }
 
     /** "عدس — نيء", with its source when another record shares the food and form. */
