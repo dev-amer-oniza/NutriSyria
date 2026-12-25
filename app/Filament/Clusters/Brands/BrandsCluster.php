@@ -5,6 +5,8 @@ namespace App\Filament\Clusters\Brands;
 use App\Auth\Access;
 use App\Enums\BrandKind;
 use App\Filament\Clusters\Brands\Resources\Brands\BrandResource;
+use App\Models\Brand;
+use App\Policies\ProductPolicy;
 use BackedEnum;
 use Filament\Clusters\Cluster;
 use Filament\Support\Icons\Heroicon;
@@ -23,6 +25,18 @@ class BrandsCluster extends Cluster
     protected static string|UnitEnum|null $navigationGroup = 'المطاعم والبراندات';
 
     protected static ?int $navigationSort = 1;
+
+    /**
+     * Not for a nutritionist who only approves a client's recipes: that is «اعتماد الوصفات»
+     * (RecipeReviewResource), and nothing else in here is theirs.
+     */
+    public static function shouldRegisterNavigation(): bool
+    {
+        $user = auth()->user();
+
+        return parent::shouldRegisterNavigation()
+            && ($user === null || $user->isSuperAdmin() || (new ProductPolicy)->browsesMenus($user) || $user->can('viewAny', Brand::class));
+    }
 
     /**
      * Named after what each role finds in it: a brand owner their restaurant and its products,

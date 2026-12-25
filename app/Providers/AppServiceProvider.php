@@ -7,6 +7,7 @@ use App\Models\Brand;
 use App\Models\DataSource;
 use App\Models\Food;
 use App\Models\FoodNutrientValue;
+use App\Models\FoodPortion;
 use App\Models\FoodSourceRecord;
 use App\Models\Permission;
 use App\Models\Preparation;
@@ -102,7 +103,9 @@ class AppServiceProvider extends ServiceProvider
         $models = [Brand::class, Product::class, ProductRecipe::class, ProductRecipeIngredient::class,
             FoodNutrientValue::class, Food::class, FoodSourceRecord::class, ProductCategory::class, Preparation::class, PreparationIngredient::class,
             // An open note takes a meal off the site; a source's name and priority are told on /method.
-            ProductReviewNote::class, DataSource::class];
+            ProductReviewNote::class, DataSource::class,
+            // The weight of a cup or a piece can complete a recipe that waited for it (RecipeReviews).
+            FoodPortion::class];
 
         foreach ($models as $model) {
             foreach (['saved', 'deleted'] as $event) {

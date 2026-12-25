@@ -2,6 +2,8 @@
 
 namespace App\Services\Nutrition;
 
+use App\Enums\ServingUnit;
+
 /**
  * The outcome of one RecipeCalculator::calculate() call. Carries absolute totals plus the
  * three derived views (per 100g before cooking, per 100g after cooking, per serving) —
@@ -75,6 +77,30 @@ final readonly class RecipeAnalysisResult
     public function canSaveOfficialValue(): bool
     {
         return $this->hasWeightAfterCooking() && $this->unconvertedIngredients === [];
+    }
+
+    /**
+     * Protein, carbohydrate and fat together heavier than the dish itself: a weight or a count
+     * typed wrong, which no approval may turn into official values (the owner's decision 12a). One
+     * percent over is only rounding: pure oil is all fat. Null when the numbers can be true.
+     */
+    public function impossible(ServingUnit $unit): ?string
+    {
+        if (! $this->hasWeightAfterCooking()) {
+            return null;
+        }
+        $macros = 0.0;
+        foreach ($this->totals as $row) {
+            if (in_array($row['nutrient']['code'], ['protein_g', 'carbohydrate_g', 'fat_g'], true)) {
+                $macros += (float) $row['amount'];
+            }
+        }
+        if ($macros <= $this->weightAfterCookingG * 1.01) {
+            return null;
+        }
+
+        return 'رقم مستحيل: '.RecipeDiff::number(round($macros / $this->servings)).' غ مغذيات ب'
+            .$unit->weighing(RecipeDiff::number(round($this->weightAfterCookingG / $this->servings, 1)).' غ');
     }
 
     /**

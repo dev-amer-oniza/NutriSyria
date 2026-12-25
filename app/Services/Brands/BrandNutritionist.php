@@ -61,6 +61,20 @@ class BrandNutritionist
         return $user instanceof User && $user->is_active !== false && $user->hasRole(Access::NUTRITIONIST) ? $user : null;
     }
 
+    /**
+     * The clients whose recipes a nutritionist approves now, whoever that is (of() for all of them,
+     * in one query): the reviewers' own list is what is left.
+     *
+     * @return list<int>
+     */
+    public static function linkedBrandIds(): array
+    {
+        return Brand::query()->where('is_platform', false)
+            ->whereHas('nutritionist', fn (Builder $user) => $user->where('is_active', true)
+                ->whereHas('roles', fn (Builder $role) => $role->where('name', Access::NUTRITIONIST)))
+            ->pluck('id')->map(fn ($id) => (int) $id)->all();
+    }
+
     /** Their name as they show it on the site, else the account's. */
     public static function nameOf(User $nutritionist): string
     {

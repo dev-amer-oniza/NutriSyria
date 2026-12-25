@@ -10,6 +10,7 @@ use App\Filament\Clusters\Brands\Resources\Products\Pages\ListProducts;
 use App\Filament\Clusters\Brands\Resources\Products\Pages\ViewProduct;
 use App\Filament\Clusters\Brands\Resources\Products\Schemas\ProductForm;
 use App\Filament\Clusters\Brands\Resources\Products\Tables\ProductsTable;
+use App\Filament\Resources\RecipeReviews\RecipeReviewResource;
 use App\Filament\Support\ArabicGlobalSearch;
 use App\Models\Product;
 use BackedEnum;
@@ -48,10 +49,18 @@ class ProductResource extends Resource
         return BrandScope::products(parent::getEloquentQuery());
     }
 
-    /** The product's page for the signed-in user: edit when they may change it, else the read-only view. */
+    /**
+     * The product's page for the signed-in user: edit when it is theirs to change, its recipe when
+     * they approve it («اعتماد الوصفات»), else the read-only view.
+     */
     public static function pageUrlFor(Product $product): string
     {
-        return static::getUrl(auth()->user()?->can('update', $product) ? 'edit' : 'view', ['record' => $product]);
+        $user = auth()->user();
+        if (! $user?->can('update', $product) && $user?->can('approveNutrition', $product) && $product->recipeIngredients()->exists()) {
+            return RecipeReviewResource::getUrl('edit', ['record' => $product]);
+        }
+
+        return static::getUrl($user?->can('update', $product) ? 'edit' : 'view', ['record' => $product]);
     }
 
     public static function getGlobalSearchResultUrl(Model $record): string

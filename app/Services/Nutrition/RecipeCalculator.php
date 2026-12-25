@@ -14,12 +14,14 @@ final class RecipeCalculator
      * @param  list<array{
      *     label: string,
      *     grams: ?float,
+     *     weighs?: float,
      *     problem?: ?string,
      *     is_added_after_cooking: bool,
      *     nutrients: array<int, array{amount: float, unit: string, origin?: array{type: string, source?: string}}>,
      * }>  $ingredients  one entry per recipe line, nutrients keyed by nutrient_id,
      *     amount is the source's amount_per_100g (not yet scaled by grams). grams is null when
-     *     the line could not be converted to grams; problem says why
+     *     the line could not be converted to grams; problem says why. weighs is what the line
+     *     adds to the pan when that is not its grams: a preparation cooked down before it is used
      * @param  list<array{id: int, code: string, name_ar: string, unit: string, is_core: bool, display_order: int}>  $nutrientDefs
      *                                                                                                                              every nutrient to report on, even ones no ingredient has a value for
      */
@@ -41,12 +43,13 @@ final class RecipeCalculator
 
                 continue;
             }
-            $gramsTotal += $line['grams'];
+            $weighs = (float) ($line['weighs'] ?? $line['grams']);
+            $gramsTotal += $weighs;
             $key = $line['label'].($line['is_added_after_cooking'] ? '|after' : '');
             $lineGrams[$key] ??= ['label' => $line['label'], 'amount' => 0.0, 'after' => $line['is_added_after_cooking']];
-            $lineGrams[$key]['amount'] += (float) $line['grams'];
+            $lineGrams[$key]['amount'] += $weighs;
             if (! $line['is_added_after_cooking']) {
-                $gramsBeforeCooking += $line['grams'];
+                $gramsBeforeCooking += $weighs;
             }
         }
 

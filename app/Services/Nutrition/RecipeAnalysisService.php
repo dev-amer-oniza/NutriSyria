@@ -7,6 +7,8 @@ use App\Data\Nutrition\RecipeLine;
 use App\Enums\ConfidenceLevel;
 use App\Enums\FoodSourceStatus;
 use App\Enums\NutrientValueMethod;
+use App\Enums\ServingUnit;
+use App\Exceptions\RecipeNotApprovable;
 use App\Models\DataSource;
 use App\Models\FoodNutrientValue;
 use App\Models\FoodSourceRecord;
@@ -15,8 +17,10 @@ use App\Models\Nutrient;
 use App\Models\Preparation;
 use App\Models\PreparationIngredient;
 use App\Models\Product;
+use App\Models\ProductRecipe;
 use App\Models\ProductRecipeIngredient;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Facades\Cache;
@@ -38,6 +42,7 @@ final class RecipeAnalysisService
         private readonly RecipeCalculator $calculator = new RecipeCalculator,
         private readonly GramsConverter $gramsConverter = new GramsConverter,
         private readonly NutrientGapFiller $gapFiller = new NutrientGapFiller,
+        private readonly RecipeSnapshots $snapshots = new RecipeSnapshots,
     ) {}
 
     public function analyze(Product $product): RecipeAnalysisResult
@@ -53,17 +58,70 @@ final class RecipeAnalysisService
      */
     public function missing(Product $product): array
     {
-        if (! $product->loadMissing('recipe.ingredients')->recipe?->ingredients->count()) {
+        return $this->missingMany(new EloquentCollection([$product]))[(int) $product->getKey()];
+    }
+
+    /**
+     * The same for many saved recipes, in a fixed number of queries: the foods are weighed, their
+     * values are not read.
+     *
+     * @param  EloquentCollection<int, Product>  $products
+     * @return array<int, list<string>> by product id
+     */
+    public function missingMany(EloquentCollection $products): array
+    {
+        $results = $this->analyzeDrafts($this->draftsOf($products), withValues: false);
+
+        $out = [];
+        foreach ($products as $product) {
+            $out[(int) $product->getKey()] = self::missingFrom($results[(int) $product->getKey()] ?? null);
+        }
+
+        return $out;
+    }
+
+    /** @return list<string> what stops this analysis (null: a recipe with no foods) from being approved */
+    public static function missingFrom(?RecipeAnalysisResult $result): array
+    {
+        if ($result === null) {
             return ['المكوّنات'];
         }
-        $result = $this->analyze($product);
-
         $missing = array_map(
             fn (string $label) => "وزن «{$label}»",
             array_values(array_unique(array_column($result->unconvertedIngredients, 'label'))),
         );
 
         return $result->hasWeightAfterCooking() ? $missing : [...$missing, 'وزن الطبخة بعد الطبخ'];
+    }
+
+    /**
+     * Many products' saved recipes analysed together, in a fixed number of queries (the approvals
+     * table). A product whose recipe has no foods yet is left out.
+     *
+     * @param  EloquentCollection<int, Product>  $products
+     * @return array<int, RecipeAnalysisResult> by product id
+     */
+    public function analyzeMany(EloquentCollection $products): array
+    {
+        return $this->analyzeDrafts($this->draftsOf($products));
+    }
+
+    /**
+     * @param  EloquentCollection<int, Product>  $products
+     * @return array<int, RecipeDraft> by product id, only those with foods
+     */
+    private function draftsOf(EloquentCollection $products): array
+    {
+        $out = [];
+        $recipes = ProductRecipe::query()->whereIn('product_id', $products->modelKeys())
+            ->with(['ingredients' => fn ($lines) => $lines->orderBy('id')])->get();
+        foreach ($recipes as $recipe) {
+            if ($recipe->ingredients->isNotEmpty()) {
+                $out[(int) $recipe->product_id] = self::draft($recipe, $recipe->ingredients);
+            }
+        }
+
+        return $out;
     }
 
     /** A product's saved recipe, as the analysis reads it. */
@@ -74,8 +132,14 @@ final class RecipeAnalysisService
             throw new RuntimeException("Product #{$product->id} has no recipe row (should be auto-created on product creation).");
         }
 
+        return self::draft($recipe, $recipe->ingredients()->orderBy('sort_order')->orderBy('id')->get());
+    }
+
+    /** @param  EloquentCollection<int, ProductRecipeIngredient>  $lines */
+    private static function draft(ProductRecipe $recipe, EloquentCollection $lines): RecipeDraft
+    {
         return new RecipeDraft(
-            lines: $recipe->ingredients()->orderBy('sort_order')->orderBy('id')->get()
+            lines: $lines
                 ->map(fn (ProductRecipeIngredient $i) => new RecipeLine(
                     recordId: (int) $i->food_source_record_id,
                     unitId: (int) $i->measure_unit_id,
@@ -101,10 +165,30 @@ final class RecipeAnalysisService
             throw new RuntimeException('الوصفة لا تحتوي أي مكوّنات بعد.');
         }
 
+        return $this->analyzeDrafts([$draft])[0];
+    }
+
+    /**
+     * Several recipes, each with foods, loading what they share once: a page of recipes costs no
+     * more queries than one.
+     *
+     * @template TKey of int
+     *
+     * @param  array<TKey, RecipeDraft>  $drafts
+     * @param  bool  $withValues  false: only weigh the foods (what is missing), without their nutrients
+     * @return array<TKey, RecipeAnalysisResult>
+     */
+    private function analyzeDrafts(array $drafts, bool $withValues = true): array
+    {
+        if ($drafts === []) {
+            return [];
+        }
+        $allLines = array_merge(...array_map(fn (RecipeDraft $draft) => $draft->lines, array_values($drafts)));
+
         // A brand's preparation (كريمة تمر) is opened into its own foods: they are weighed,
         // gap-filled and counted like any line, scaled to the grams the product uses of it.
-        $preparations = $this->preparationsOf($draft);
-        $recordLines = array_values(array_filter($draft->lines, fn (RecipeLine $l) => ! $l->isPreparation()));
+        $preparations = $this->preparationsOf($allLines);
+        $recordLines = array_values(array_filter($allLines, fn (RecipeLine $l) => ! $l->isPreparation()));
         foreach ($preparations as $prep) {
             array_push($recordLines, ...$prep['lines']);
         }
@@ -113,18 +197,21 @@ final class RecipeAnalysisService
             ->whereKey(array_unique(array_map(fn (RecipeLine $l) => $l->recordId, $recordLines)))
             ->get()
             ->keyBy('id');
-        $donorsByRecord = $this->donorsFor($records->values());
+        $donorsByRecord = $withValues ? $this->donorsFor($records->values()) : collect();
 
-        $valuesByRecord = FoodNutrientValue::query()
-            ->whereIn('food_source_record_id', $records->keys()->merge($donorsByRecord->flatten(1)->pluck('id'))->unique())
-            ->whereNotNull('amount_per_100g')
-            ->get()
-            ->groupBy('food_source_record_id');
-        $valuesOf = fn (int $recordId) => $valuesByRecord->get($recordId, collect())
-            ->mapWithKeys(fn (FoodNutrientValue $v) => [$v->nutrient_id => ['amount' => (float) $v->amount_per_100g, 'unit' => $v->unit]])
-            ->all();
+        /** @var array<int, array<int, array{amount: float, unit: string}>> $values by record, then nutrient */
+        $values = [];
+        if ($withValues) {
+            $rows = FoodNutrientValue::query()
+                ->whereIn('food_source_record_id', $records->keys()->merge($donorsByRecord->flatten(1)->pluck('id'))->unique())
+                ->whereNotNull('amount_per_100g')
+                ->toBase()->get(['food_source_record_id', 'nutrient_id', 'amount_per_100g', 'unit']);
+            foreach ($rows as $v) {
+                $values[(int) $v->food_source_record_id][(int) $v->nutrient_id] = ['amount' => (float) $v->amount_per_100g, 'unit' => (string) $v->unit];
+            }
+        }
 
-        $nutrientDefs = $this->nutrientDefs();
+        $nutrientDefs = $withValues ? $this->nutrientDefs() : [];
         $idByCode = array_column($nutrientDefs, 'id', 'code');
         $resolved = $this->gramsConverter->resolveMany(array_map(fn (RecipeLine $l) => $l->toConversion(), $recordLines));
         $conversionOf = new \SplObjectStorage;
@@ -132,57 +219,64 @@ final class RecipeAnalysisService
             $conversionOf[$line] = $resolved[$i];
         }
         // The chosen record's own values; what it does not report is filled from the same
-        // food and form in the other approved sources (see NutrientGapFiller).
-        $nutrientsOf = fn (RecipeLine $line) => $this->gapFiller->fill(
-            $valuesOf($line->recordId),
-            $donorsByRecord->get($line->recordId, collect())
-                ->map(fn (array $d) => ['source' => $d['source'], 'values' => $valuesOf($d['id'])])
-                ->all(),
-            $idByCode,
-        );
+        // food and form in the other approved sources (see NutrientGapFiller). Once per record: oil
+        // and salt are in most recipes of a page.
+        $filled = [];
+        $nutrientsOf = function (RecipeLine $line) use (&$filled, $values, $donorsByRecord, $idByCode, $withValues): array {
+            return ! $withValues ? [] : $filled[$line->recordId] ??= $this->gapFiller->fill(
+                $values[$line->recordId] ?? [],
+                $donorsByRecord->get($line->recordId, collect())
+                    ->map(fn (array $d) => ['source' => $d['source'], 'values' => $values[$d['id']] ?? []])
+                    ->all(),
+                $idByCode,
+            );
+        };
         $labelOf = fn (RecipeLine $line) => $records->get($line->recordId)?->food?->name_ar ?? "سجل #{$line->recordId}";
 
-        $lines = [];
-        foreach ($draft->lines as $line) {
-            if ($line->isPreparation()) {
-                array_push($lines, ...$this->openPreparation($line, $preparations[$line->preparationId] ?? null, $conversionOf, $nutrientsOf, $labelOf));
+        return array_map(function (RecipeDraft $draft) use ($preparations, $conversionOf, $nutrientsOf, $labelOf, $nutrientDefs): RecipeAnalysisResult {
+            $lines = [];
+            foreach ($draft->lines as $line) {
+                if ($line->isPreparation()) {
+                    array_push($lines, ...$this->openPreparation($line, $preparations[$line->preparationId] ?? null, $conversionOf, $nutrientsOf, $labelOf));
 
-                continue;
+                    continue;
+                }
+                $conversion = $conversionOf[$line];
+
+                $lines[] = [
+                    'label' => $labelOf($line),
+                    // null = not convertible: the calculator reports the line and blocks approval
+                    // instead of counting it as zero grams.
+                    'grams' => $conversion->grams,
+                    'problem' => $conversion->message,
+                    'is_added_after_cooking' => $line->addedAfterCooking,
+                    'nutrients' => $nutrientsOf($line),
+                ];
             }
-            $conversion = $conversionOf[$line];
 
-            $lines[] = [
-                'label' => $labelOf($line),
-                // null = not convertible: the calculator reports the line and blocks approval
-                // instead of counting it as zero grams.
-                'grams' => $conversion->grams,
-                'problem' => $conversion->message,
-                'is_added_after_cooking' => $line->addedAfterCooking,
-                'nutrients' => $nutrientsOf($line),
-            ];
-        }
-
-        return $this->calculator->calculate(
-            ingredients: $lines,
-            nutrientDefs: $nutrientDefs,
-            weightBeforeCookingG: $draft->weightBeforeCookingG,
-            weightAfterCookingG: $draft->weightAfterCookingG,
-            servings: $draft->servings,
-        );
+            return $this->calculator->calculate(
+                ingredients: $lines,
+                nutrientDefs: $nutrientDefs,
+                weightBeforeCookingG: $draft->weightBeforeCookingG,
+                weightAfterCookingG: $draft->weightAfterCookingG,
+                servings: $draft->servings,
+            );
+        }, $drafts);
     }
 
     /**
-     * The draft's preparations with their foods, two queries whatever their number.
+     * The preparations these lines use, with their foods, two queries whatever their number.
      *
+     * @param  list<RecipeLine>  $recipeLines
      * @return array<int, array{name: string, weight: ?float, lines: list<RecipeLine>, units: Collection<int, MeasureUnit>}>
      */
-    private function preparationsOf(RecipeDraft $draft): array
+    private function preparationsOf(array $recipeLines): array
     {
-        $ids = array_values(array_unique(array_filter(array_map(fn (RecipeLine $l) => $l->preparationId, $draft->lines))));
+        $ids = array_values(array_unique(array_filter(array_map(fn (RecipeLine $l) => $l->preparationId, $recipeLines))));
         if ($ids === []) {
             return [];
         }
-        $units = MeasureUnit::query()->whereKey(array_map(fn (RecipeLine $l) => $l->unitId, $draft->lines))->get(['id', 'dimension', 'base_factor'])->keyBy('id');
+        $units = MeasureUnit::query()->whereKey(array_unique(array_map(fn (RecipeLine $l) => $l->unitId, $recipeLines)))->get(['id', 'dimension', 'base_factor'])->keyBy('id');
 
         $out = [];
         foreach (Preparation::with('ingredients')->whereKey($ids)->get() as $prep) {
@@ -233,7 +327,8 @@ final class RecipeAnalysisService
             }
             $parts[] = [$sub, (float) $conversion->grams];
         }
-        $batch = $prep['weight'] ?? array_sum(array_column($parts, 1));
+        $raw = array_sum(array_column($parts, 1));
+        $batch = $prep['weight'] ?? $raw;
         if ($batch <= 0) {
             return $blocked($prep['name'], 'وزن التحضير صفر.');
         }
@@ -243,6 +338,8 @@ final class RecipeAnalysisService
         return array_map(fn (array $part) => [
             'label' => $prep['name'],
             'grams' => $part[1] * $scale,
+            // Cooked down (or with water added) it weighs what the recipe says it uses, not its raw foods.
+            'weighs' => $raw > 0 ? $part[1] * $scale * $batch / $raw : 0.0,
             'problem' => null,
             'is_added_after_cooking' => $line->addedAfterCooking,
             'nutrients' => $nutrientsOf($part[0]),
@@ -329,23 +426,29 @@ final class RecipeAnalysisService
      * same shape as any food's values, just owned by product_id instead of
      * food_source_record_id. Replaces whatever was stored before (a product has exactly one
      * current analysis, never a history of competing ones — see the design discussion).
+     *
+     * @param  list<string>  $changes  what whoever approves changed in the recipe themselves (RecipeDiff), told to its restaurant
+     * @param  bool  $kept  it was approved before that change and stays so (the owner's rule)
      */
-    public function approve(Product $product, RecipeAnalysisResult $result, ?User $approvedBy = null): void
+    public function approve(Product $product, RecipeAnalysisResult $result, ?User $approvedBy = null, array $changes = [], bool $kept = false): void
     {
         if ($result->unconvertedIngredients) {
-            throw new RuntimeException('لا يمكن اعتماد التحليل: مكوّنات لم يمكن تحويلها إلى غرام: '
+            throw new RecipeNotApprovable('لا يمكن اعتماد التحليل: مكوّنات لم يمكن تحويلها إلى غرام: '
                 .implode('، ', array_unique(array_column($result->unconvertedIngredients, 'label'))).'.');
         }
         if (! $result->canSaveOfficialValue()) {
-            throw new RuntimeException('لا يمكن اعتماد التحليل بلا إدخال الوزن بعد الطبخ.');
+            throw new RecipeNotApprovable('لا يمكن اعتماد التحليل بلا إدخال الوزن بعد الطبخ.');
+        }
+        if ($impossible = $result->impossible(self::soldAs($product))) {
+            throw new RecipeNotApprovable("لا يمكن اعتماد التحليل. {$impossible}.");
         }
         if ($product->reviewNotes()->open()->exists()) {
-            throw new RuntimeException('على هذا المنتج ملاحظة مفتوحة: ينتظر تعديل صاحب البراند، أو أغلق الملاحظة أولاً.');
+            throw new RecipeNotApprovable('على هذا المنتج ملاحظة مفتوحة: ينتظر تعديل صاحب البراند، أو أغلق الملاحظة أولاً.');
         }
 
         $dataSource = DataSource::where('code', 'internal_product_recipes')->first();
         if (! $dataSource) {
-            throw new RuntimeException("data source 'internal_product_recipes' is not seeded — see data_sources_new_row.sql.");
+            throw new RecipeNotApprovable("data source 'internal_product_recipes' is not seeded — see data_sources_new_row.sql.");
         }
 
         $rows = collect($result->per100gAfterCooking())
@@ -365,10 +468,11 @@ final class RecipeAnalysisService
             ->all();
 
         if (! $rows) {
-            throw new RuntimeException('لا توجد قيم قابلة للاعتماد (كل النتائج فارغة).');
+            throw new RecipeNotApprovable('لا توجد قيم قابلة للاعتماد (كل النتائج فارغة).');
         }
 
-        DB::transaction(function () use ($product, $rows, $approvedBy, $result) {
+        $snapshot = $this->snapshots->one($product);
+        DB::transaction(function () use ($product, $rows, $approvedBy, $result, $snapshot) {
             FoodNutrientValue::where('product_id', $product->id)->delete();
             FoodNutrientValue::insert($rows);
             // Who made these the official values, and when.
@@ -378,9 +482,18 @@ final class RecipeAnalysisService
                 'nutrition_approved_at' => now(),
                 // What each ingredient brings, kept with the values it explains (step 4, 1a).
                 'contributions' => $result->contributions(),
+                // And the recipe itself, to say what changed when it comes back (RecipeDiff).
+                'approved_recipe' => $snapshot,
             ])->save();
         });
 
-        app(ProductNotices::class)->approved($product);
+        app(ProductNotices::class)->approved($product, $changes, $approvedBy, $kept);
+    }
+
+    private static function soldAs(Product $product): ServingUnit
+    {
+        $unit = $product->loadMissing('recipe')->recipe?->serving_unit;
+
+        return $unit instanceof ServingUnit ? $unit : ServingUnit::Plate;
     }
 }

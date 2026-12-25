@@ -11,6 +11,7 @@ use App\Filament\Clusters\Brands\Resources\Preparations\Pages\ListPreparations;
 use App\Filament\Clusters\Brands\Resources\Preparations\PreparationResource;
 use App\Filament\Clusters\Brands\Resources\Products\Pages\EditProduct;
 use App\Filament\Clusters\Brands\Resources\Products\ProductResource;
+use App\Filament\Resources\RecipeReviews\RecipeReviewResource;
 use App\Models\Brand;
 use App\Models\FoodNutrientValue;
 use App\Models\FoodSourceRecord;
@@ -108,6 +109,11 @@ class PreparationsTest extends TestCase
         // Cooked down to 200 g: 200 g of it is the whole 300 g of dates (840 kcal).
         $product = $this->product([[null, 200, $this->cream(weightAfter: 200)]]);
         $this->assertEqualsWithDelta(840, $this->kcal($product), 0.001);
+
+        // And still only the 200 g written in the recipe, not the 400 g it was made of.
+        $result = app(RecipeAnalysisService::class)->analyze($product);
+        $this->assertEqualsWithDelta(200, $result->lineGrams[0]['amount'], 0.001);
+        $this->assertEqualsWithDelta(200, $result->gramsTotal, 0.001);
     }
 
     public function test_a_preparation_is_weighed_in_grams_or_kilos_only(): void
@@ -244,7 +250,7 @@ class PreparationsTest extends TestCase
 
         // The product page names it, never "p1".
         // (The select's label is written into the page as JSON.)
-        $this->get(ProductResource::getUrl('view', ['record' => $product]))->assertOk()
+        $this->get(RecipeReviewResource::getUrl('edit', ['record' => $product]))->assertOk()
             ->assertSee(trim(json_encode('كريمة تمر (تحضير خاص)'), '"'), false)
             ->assertSee('رجوع إلى');
 

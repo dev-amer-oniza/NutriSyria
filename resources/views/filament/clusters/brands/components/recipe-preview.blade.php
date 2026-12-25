@@ -10,6 +10,8 @@
         $preview['complete'] > 0 && $preview['complete'] < $preview['rows'] ? 'كمّل الأسطر الناقصة' : null,
         $preview['unconverted'] !== [] ? 'كمّل سطر: '.implode('، ', $preview['unconverted']).' (اختار الحجم، أو اكتبه بالغرام)' : null,
         ! $preview['hasWeight'] ? 'اكتب وزن الطبخة بعد الطبخ' : null,
+        // Heavier inside than the dish itself: a weight or a count typed wrong (RecipeAnalysisResult).
+        $preview['impossible'] ? $preview['impossible'].'. راجع وزن الطبخة أو العدد' : null,
     ]));
 @endphp
 

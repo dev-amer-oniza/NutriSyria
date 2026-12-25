@@ -2,8 +2,8 @@
 
 namespace App\Services\Nutrition;
 
-use App\Filament\Clusters\Brands\Pages\RecipeAnalysis;
 use App\Filament\Clusters\Brands\Resources\Products\ProductResource;
+use App\Filament\Resources\RecipeReviews\RecipeReviewResource;
 use App\Models\Product;
 use App\Models\ProductReviewNote;
 use App\Models\User;
@@ -75,8 +75,8 @@ final class ProductReviewNotes
                 ->success()
                 ->actions([
                     Action::make('open')
-                        ->label('مراجعة التحليل')
-                        ->url(RecipeAnalysis::getUrl().'?product='.$product->id)
+                        ->label('افتح الوصفة')
+                        ->url(RecipeReviewResource::getUrl('edit', ['record' => $product]))
                         ->markAsRead(),
                 ])
                 ->sendToDatabase($author);

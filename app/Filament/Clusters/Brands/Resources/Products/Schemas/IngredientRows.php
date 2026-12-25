@@ -161,6 +161,8 @@ class IngredientRows
 
             TextInput::make('amount')
                 ->label('الكمية')
+                // The table hides each field's label (its column names it); this keeps it for screen readers.
+                ->extraInputAttributes(['aria-label' => 'الكمية'])
                 ->numeric()
                 ->minValue(0)
                 // The number keypad with a decimal point on phones (½ كوب = 0.5).
@@ -209,6 +211,7 @@ class IngredientRows
 
             Toggle::make('is_added_after_cooking')
                 ->label('على الوجه')
+                ->extraAttributes(['aria-label' => 'على الوجه'])
                 ->columnSpan(['default' => 12, 'md' => 7]),
         ];
     }
@@ -222,27 +225,32 @@ class IngredientRows
 
     /**
      * The brand's own preparations, "كريمة تمر · تحضيري" by "p12", for the product being
-     * written (its brand field, or the product itself). Only those the user may write with.
+     * written (its brand field, or the product itself). Only those the user may write with: the
+     * brand's own people, and whoever approves its recipes («كريمة تمر (تحضير خاص)»).
      *
      * @return array<string, string>
      */
     public static function preparationOptions(mixed $livewire, ?string $search = null): array
     {
-        $brandId = (int) (data_get($livewire, 'data.brand_id')
-            ?: (method_exists($livewire, 'getRecord') && $livewire->getRecord() instanceof Product ? $livewire->getRecord()->brand_id : 0));
-        if (! $brandId) {
+        $user = auth()->user();
+        $product = method_exists($livewire, 'getRecord') && $livewire->getRecord() instanceof Product ? $livewire->getRecord() : null;
+        // One who only approves the recipe has no brand to pick: it is the product's, whatever the
+        // browser sends.
+        $brandId = (int) ($product !== null && ! $user?->can('update', $product) ? $product->brand_id
+            : (data_get($livewire, 'data.brand_id') ?: $product?->brand_id));
+        if (! $user || ! $brandId) {
             return [];
         }
 
-        $all = self::memo("ingredient_preparations.{$brandId}", function () use ($brandId) {
-            $user = auth()->user();
-            if (! $user || ! $user->can('create', Preparation::class)
-                || ! ($user->allows(Access::BRANDS_MANAGE_ALL) || $user->managesBrand($brandId))) {
+        $all = self::memo("ingredient_preparations.{$brandId}", function () use ($user, $brandId) {
+            $owns = $user->can('create', Preparation::class) && ($user->allows(Access::BRANDS_MANAGE_ALL) || $user->managesBrand($brandId));
+            $approves = ! $user->isSuperAdmin() && ($user->allows(Access::NUTRITION_APPROVE) || $user->reviewsBrand($brandId));
+            if (! $owns && ! $approves) {
                 return [];
             }
 
             return Preparation::query()->where('brand_id', $brandId)->orderBy('name')->pluck('name', 'id')
-                ->mapWithKeys(fn (string $name, int $id) => [self::PREPARATION.$id => $name.' · تحضيري'])->all();
+                ->mapWithKeys(fn (string $name, int $id) => [self::PREPARATION.$id => $name.($owns ? ' · تحضيري' : ' (تحضير خاص)')])->all();
         });
 
         return blank($search) ? $all : array_filter($all, fn (string $label) => str_contains(ArabicNormalizer::normalize($label), ArabicNormalizer::normalize($search)));

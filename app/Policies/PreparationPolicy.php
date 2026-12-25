@@ -8,8 +8,8 @@ use App\Models\User;
 use App\Policies\Concerns\DeniesByDefault;
 
 /**
- * A preparation follows its brand, like its products: its owner writes it, a nutritionist may
- * read it. Not the admin's (the restaurant side is hidden from them), and never the platform
+ * A preparation follows its brand, like its products: its owner writes it, whoever approves the
+ * brand's recipes may read it. Not the admin's (the restaurant side is hidden from them), and never the platform
  * kitchen's (the owner's decision 4a: brands and restaurants only).
  */
 class PreparationPolicy
@@ -25,7 +25,7 @@ class PreparationPolicy
 
     public function view(User $user, Preparation $preparation): bool
     {
-        return $user->readsAllProducts() && ! $user->isSuperAdmin() && ! self::platform($preparation)
+        return ($user->readsAllProducts() || $user->reviewsBrand($preparation->brand_id)) && ! $user->isSuperAdmin() && ! self::platform($preparation)
             || $this->update($user, $preparation);
     }
 

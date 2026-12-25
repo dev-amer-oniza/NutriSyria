@@ -40,4 +40,14 @@ class PreparationIngredient extends Model
     {
         return $this->belongsTo(MeasureUnit::class);
     }
+
+    /**
+     * The portion size picked on this line ("large"); null = the usual portion rules.
+     *
+     * @return BelongsTo<FoodPortion, $this>
+     */
+    public function foodPortion(): BelongsTo
+    {
+        return $this->belongsTo(FoodPortion::class);
+    }
 }

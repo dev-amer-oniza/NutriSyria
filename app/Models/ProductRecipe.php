@@ -19,6 +19,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $nutrition_approved_at
  * @property string|null $review_requested_at when the nutritionists were last told it waits for them
  * @property array<string, list<array{label: string, amount: float, after: bool}>>|null $contributions what each ingredient brings to the whole recipe (step 4)
+ * @property array<string, mixed>|null $approved_recipe the recipe as it was approved (App\Services\Nutrition\RecipeSnapshots)
  *
  * A brand's product recipe. Mirrors Recipe, but belongs to a Product instead of a
  * FoodSourceRecord — the product is a commercial item, not a general food.
@@ -42,6 +43,7 @@ class ProductRecipe extends Model
             'status' => RecipeStatus::class,
             'nutrition_approved_at' => 'datetime',
             'contributions' => 'array',
+            'approved_recipe' => 'array',
         ];
     }
 
@@ -50,6 +52,7 @@ class ProductRecipe extends Model
         return ['serving_unit', 'status', 'notes'];
     }
 
+    /** @return BelongsTo<Product, $this> */
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
