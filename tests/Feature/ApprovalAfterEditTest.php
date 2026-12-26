@@ -38,7 +38,7 @@ class ApprovalAfterEditTest extends TestCase
         parent::setUp();
         $this->withoutVite();
         $this->setUpMeals();
-        $oil = $this->ingredient('زيت', allergens: []);
+        $oil = $this->ingredient('زيت');
         foreach ([$this->lentils, $oil] as $record) {
             foreach (['energy_kcal' => 116, 'protein_g' => 9, 'fat_g' => 0.4, 'carbohydrate_g' => 20] as $code => $amount) {
                 FoodNutrientValue::create(['food_source_record_id' => $record->id, 'nutrient_id' => $this->nutrients[$code]->id,

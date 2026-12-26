@@ -16,11 +16,12 @@ use Illuminate\Database\Eloquent\Collection;
  * A recipe as it is written now, in plain values and in the owner's words: its rows, how many it
  * makes and weighs, and what its preparations are made of. One is kept with every approval
  * (product_recipes.approved_recipe), so whoever approves sees what changed since (RecipeDiff); and
- * its version tells whether a page still shows the recipe it was opened on.
+ * its version tells whether a page still shows the recipe it was opened on. The dish's allergens are
+ * part of it: whoever approves signs them too, and neither page writes over the other's answer.
  *
  * @phpstan-type Line array{key: string, ref: string, food: string, form: ?string, amount: float, unit: string, size: ?string, after: bool}
  * @phpstan-type Prep array{name: string, weight: ?float, lines: list<Line>}
- * @phpstan-type Snapshot array{sold: string, servings: float, weight: ?float, lines: list<Line>, preparations: array<int|string, Prep>}
+ * @phpstan-type Snapshot array{sold: string, servings: float, weight: ?float, lines: list<Line>, allergens?: list<string>|null, preparations: array<int|string, Prep>}
  */
 final class RecipeSnapshots
 {
@@ -36,16 +37,16 @@ final class RecipeSnapshots
     public function of(Collection $products): array
     {
         $recipes = ProductRecipe::query()->whereIn('product_id', $products->modelKeys())->with([
+            'product:id,brand_id,allergens',
             ...array_map(fn (string $row) => "ingredients.{$row}", self::ROWS),
             ...array_map(fn (string $row) => "ingredients.preparation.ingredients.{$row}", self::ROWS),
         ])->get();
-        $brands = $products->pluck('brand_id', 'id');
 
         $out = [];
         foreach ($recipes as $recipe) {
             $preparations = [];
             foreach ($recipe->ingredients as $line) {
-                if ($line->preparation instanceof Preparation && (int) $line->preparation->brand_id !== (int) $brands[$recipe->product_id]) {
+                if ($line->preparation instanceof Preparation && (int) $line->preparation->brand_id !== (int) $recipe->product->brand_id) {
                     // Another restaurant's is never read, as in the calculation (RecipeDraft::$brandId).
                     $line->setRelation('preparation', null);
                 }
@@ -58,6 +59,7 @@ final class RecipeSnapshots
                 'servings' => (float) $recipe->servings,
                 'weight' => self::number($recipe->weight_after_cooking_g),
                 'lines' => $recipe->ingredients->map(self::line(...))->values()->all(),
+                'allergens' => $recipe->product->allergens,
                 'preparations' => $preparations,
             ];
         }

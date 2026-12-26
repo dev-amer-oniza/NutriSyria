@@ -78,7 +78,6 @@ class ManualFoodTest extends TestCase
             ->fillForm($this->form([
                 'values' => ['fiber_g' => 10, 'iron_mg' => 9],
                 'portions' => [['measure_unit_id' => MeasureUnit::where('code', 'tsp')->value('id'), 'amount' => 1, 'gram_weight' => 3]],
-                'allergens_checked' => true,
             ]))
             ->call('save')
             ->assertHasNoFormErrors();
@@ -92,7 +91,6 @@ class ManualFoodTest extends TestCase
         $this->assertStringContainsString('ملصق المنتج', $record->notes);
         $this->assertEqualsCanonicalizing(['energy_kcal', 'protein_g', 'fat_g', 'carbohydrate_g', 'fiber_g', 'iron_mg'], $record->nutrientValues->pluck('nutrient.code')->all());
         $this->assertSame(3.0, (float) $record->portions->sole()->gram_weight);
-        $this->assertTrue($record->food->allergens_checked);
     }
 
     public function test_a_warning_needs_a_reason_written_into_the_note(): void

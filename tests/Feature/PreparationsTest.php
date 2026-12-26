@@ -49,8 +49,8 @@ class PreparationsTest extends TestCase
         $this->withoutVite();
         $this->setUpMeals();
         // Made-up test values per 100 g.
-        $this->dates = $this->ingredient('تمر', allergens: []);
-        $this->water = $this->ingredient('ماء', allergens: []);
+        $this->dates = $this->ingredient('تمر');
+        $this->water = $this->ingredient('ماء');
         foreach ([[$this->dates, 280, 2, 0.2, 75], [$this->water, 0, 0, 0, 0], [$this->lentils, 116, 9, 0.4, 20]] as [$record, $kcal, $protein, $fat, $carbs]) {
             foreach (['energy_kcal' => $kcal, 'protein_g' => $protein, 'fat_g' => $fat, 'carbohydrate_g' => $carbs] as $code => $amount) {
                 FoodNutrientValue::create(['food_source_record_id' => $record->id, 'nutrient_id' => $this->nutrients[$code]->id,
@@ -74,7 +74,7 @@ class PreparationsTest extends TestCase
     /** @param  list<array{0: ?FoodSourceRecord, 1: float, 2?: ?Preparation, 3?: ?MeasureUnit}>  $lines */
     private function product(array $lines, int $servings = 1): Product
     {
-        $product = Product::create(['brand_id' => $this->brand->id, 'name' => 'كرالا']);
+        $product = Product::create(['brand_id' => $this->brand->id, 'name' => 'كرالا', 'allergens' => []]);
         $recipe = ProductRecipe::create(['product_id' => $product->id, 'servings' => $servings]);
         foreach ($lines as $i => $line) {
             ProductRecipeIngredient::create([
@@ -136,8 +136,8 @@ class PreparationsTest extends TestCase
     /** The owner's own sauce: 7 g of oil in 22 g read as "32 g of fat" here and 7 g on the product. */
     public function test_the_page_shows_all_of_it_first_the_same_as_a_product_made_of_it(): void
     {
-        $oil = $this->ingredient('زيت زيتون', allergens: []);
-        $lemon = $this->ingredient('عصير ليمون', allergens: []);
+        $oil = $this->ingredient('زيت زيتون');
+        $lemon = $this->ingredient('عصير ليمون');
         foreach ([[$oil, 884, 0, 100, 0], [$lemon, 22, 0.35, 0.24, 6.9]] as [$record, $kcal, $protein, $fat, $carbs]) {
             foreach (['energy_kcal' => $kcal, 'protein_g' => $protein, 'fat_g' => $fat, 'carbohydrate_g' => $carbs] as $code => $amount) {
                 FoodNutrientValue::create(['food_source_record_id' => $record->id, 'nutrient_id' => $this->nutrients[$code]->id,
@@ -300,12 +300,9 @@ class PreparationsTest extends TestCase
         $this->assertSame(NutritionApprovalStatus::Changed, NutritionApprovalStatus::of(NutritionApprovalStatus::withApprovalData(Product::query())->find($product->id)));
     }
 
-    public function test_the_site_names_the_preparation_and_counts_its_allergens(): void
+    public function test_the_site_names_the_preparation_not_its_foods(): void
     {
-        $milk = $this->ingredient('حليب', allergens: ['milk']);
         $cream = $this->cream();
-        PreparationIngredient::create(['preparation_id' => $cream->id, 'food_source_record_id' => $milk->id,
-            'measure_unit_id' => $this->grams->id, 'amount' => 20]);
         $product = $this->approvedMeal('كرالا', ingredient: $this->lentils);
         ProductRecipeIngredient::create(['product_recipe_id' => $product->recipe->id, 'preparation_id' => $cream->id,
             'measure_unit_id' => $this->grams->id, 'amount' => 100]);
@@ -313,7 +310,6 @@ class PreparationsTest extends TestCase
 
         $meal = app(MealCatalog::class)->find($product->id);
         $this->assertEqualsCanonicalizing(['عدس', 'كريمة تمر'], $meal->ingredients);
-        $this->assertContains('milk', $meal->allergens);
     }
 
     public function test_the_reviewer_sees_the_preparation_by_name_and_per_100_g(): void

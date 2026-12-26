@@ -60,7 +60,7 @@ class ReviewNotesTest extends TestCase
         $energy = Nutrient::create(['code' => 'energy_kcal', 'name_ar' => 'الطاقة', 'name_en' => 'Energy', 'unit' => 'kcal', 'group' => 'energy', 'is_core' => true]);
         FoodNutrientValue::create(['food_source_record_id' => $lentils->id, 'nutrient_id' => $energy->id, 'amount_per_100g' => 352, 'unit' => 'kcal']);
 
-        $this->product = Product::create(['brand_id' => $this->brand->id, 'name' => 'مجدرة']);
+        $this->product = Product::create(['brand_id' => $this->brand->id, 'name' => 'مجدرة', 'allergens' => []]);
         $recipe = ProductRecipe::create(['product_id' => $this->product->id, 'servings' => 1, 'weight_after_cooking_g' => 250]);
         ProductRecipeIngredient::create([
             'product_recipe_id' => $recipe->id, 'food_source_record_id' => $lentils->id,

@@ -2,7 +2,7 @@
 
 namespace App\Enums;
 
-/** Allergies a person can declare; the same list will tag foods. A meal with one never suits them. */
+/** Allergies a person can declare, and what a meal is said to hold (products.allergens). A meal with one never suits them. */
 enum Allergen: string
 {
     case Gluten = 'gluten';
@@ -13,6 +13,7 @@ enum Allergen: string
     case Eggs = 'eggs';
     case Fish = 'fish';
     case Soy = 'soy';
+    case Strawberry = 'strawberry';
 
     public function label(): string
     {
@@ -25,6 +26,7 @@ enum Allergen: string
             self::Eggs => 'البيض',
             self::Fish => 'السمك',
             self::Soy => 'الصويا',
+            self::Strawberry => 'الفريز',
         };
     }
 
@@ -40,6 +42,7 @@ enum Allergen: string
             self::Eggs => 'بيض وأكل فيه بيض',
             self::Fish => 'سمك وتونة',
             self::Soy => 'زيت أو صلصة صويا',
+            self::Strawberry => 'فريز، مربى أو عصير فريز',
         };
     }
 }

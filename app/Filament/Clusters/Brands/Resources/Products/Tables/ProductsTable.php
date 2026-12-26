@@ -46,7 +46,8 @@ class ProductsTable
                     ->label('الاسم')
                     ->searchable(query: ArabicSearch::column('name'))
                     ->sortable()
-                    ->weight('bold'),
+                    ->weight('bold')
+                    ->description(self::lacksAllergens(...)),
                 // Next to the name: seen on a phone with no sideways scroll.
                 ...self::priceColumns(),
                 TextColumn::make('category.name')
@@ -93,6 +94,23 @@ class ProductsTable
                     DeleteBulkAction::make(),
                 ]),
             ]);
+    }
+
+    /**
+     * Said under a dish's name while nobody chose its allergens: one waiting is not approved before
+     * they are, one approved before they were asked for stays on the site without them.
+     */
+    public static function lacksAllergens(Product $record): ?string
+    {
+        if ($record->allergens !== null) {
+            return null;
+        }
+
+        return match (NutritionApprovalStatus::of($record)) {
+            NutritionApprovalStatus::NoRecipe => null,
+            NutritionApprovalStatus::Approved => 'مسبّبات الحساسية مو محدّدة',
+            default => 'ناقصة: مسبّبات الحساسية',
+        };
     }
 
     /**

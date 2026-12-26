@@ -191,7 +191,7 @@ class GramsConverterTest extends TestCase
             FoodNutrientValue::create(['food_source_record_id' => $record->id, 'nutrient_id' => $energy->id, 'amount_per_100g' => $kcal, 'unit' => 'kcal']);
         }
 
-        $product = Product::create(['brand_id' => Brand::create(['name' => 'مطعم'])->id, 'name' => 'حمص بزيت']);
+        $product = Product::create(['brand_id' => Brand::create(['name' => 'مطعم'])->id, 'name' => 'حمص بزيت', 'allergens' => []]);
         $recipe = ProductRecipe::create(['product_id' => $product->id, 'servings' => 1, 'weight_after_cooking_g' => 350]);
         $line = fn (FoodSourceRecord $r, string $unit, float $amount, int $order) => ProductRecipeIngredient::create([
             'product_recipe_id' => $recipe->id, 'food_source_record_id' => $r->id,
@@ -248,7 +248,7 @@ class GramsConverterTest extends TestCase
         $this->assertStringStartsWith('كبيرة', $choices[2]['label']);
         $this->assertSame([], $this->converter()->choices($onion->id, $this->units['g']->id));
 
-        $product = Product::create(['brand_id' => Brand::create(['name' => 'مطعم'])->id, 'name' => 'بصل مشوي']);
+        $product = Product::create(['brand_id' => Brand::create(['name' => 'مطعم'])->id, 'name' => 'بصل مشوي', 'allergens' => []]);
         $recipe = ProductRecipe::create(['product_id' => $product->id, 'servings' => 1, 'weight_after_cooking_g' => 250]);
         $line = ProductRecipeIngredient::create([
             'product_recipe_id' => $recipe->id, 'food_source_record_id' => $onion->id,

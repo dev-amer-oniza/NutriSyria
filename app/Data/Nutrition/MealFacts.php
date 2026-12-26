@@ -12,7 +12,7 @@ final readonly class MealFacts
 {
     /**
      * @param  array<string, float>  $nutrients  nutrient code => amount in one portion
-     * @param  list<string>  $allergens  App\Enums\Allergen values found in its ingredients
+     * @param  list<string>  $allergens  App\Enums\Allergen values it holds, as chosen on the meal
      * @param  list<string>  $ingredients  ingredient food names
      */
     public function __construct(
@@ -27,7 +27,7 @@ final readonly class MealFacts
         public string $verification,
         public ?string $image,
         public array $allergens = [],
-        /** Every ingredient food has had its allergens checked. */
+        /** Somebody said what it holds of them (even none). */
         public bool $allergensChecked = false,
         public array $ingredients = [],
         public int $brandId = 0,

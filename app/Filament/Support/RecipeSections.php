@@ -3,6 +3,7 @@
 namespace App\Filament\Support;
 
 use App\Data\Nutrition\PreviewedRecipe;
+use App\Filament\Clusters\Brands\Resources\Products\Schemas\AllergenField;
 use App\Filament\Clusters\Brands\Resources\Products\Schemas\IngredientRows;
 use App\Filament\Clusters\Brands\Resources\Products\Schemas\ProductForm;
 use App\Filament\Support\Contracts\ShowsRecipe;
@@ -29,6 +30,8 @@ final class RecipeSections
     private const COOKING = 'recipe-cooking';
 
     private const PREPARATIONS = 'recipe-preparations';
+
+    private const ALLERGENS = 'recipe-allergens';
 
     private const NOTES = 'recipe-notes';
 
@@ -69,6 +72,12 @@ final class RecipeSections
                     View::make('filament.recipe.preparations')
                         ->viewData(fn (ShowsRecipe $livewire) => ['preparations' => $livewire->preparations(), 'url' => $livewire->preparationUrl(...)]),
                 ]),
+            self::tab(self::ALLERGENS, 'مسبّبات الحساسية', fn (ShowsRecipe $livewire) => $livewire->recipeBegun() && $livewire->preview()->lacksAllergens ? self::INCOMPLETE : null)
+                ->schema([
+                    AllergenField::make(),
+                    View::make('filament.recipe.allergen-foods')
+                        ->viewData(fn (ShowsRecipe $livewire) => ['foods' => $livewire->preview()->foods()]),
+                ]),
             self::tab(self::NOTES, 'ملاحظات المراجعة', fn (ShowsRecipe $livewire) => ($open = $livewire->openNotes()) > 0 ? (string) $open : null)
                 ->visible(fn (?Product $record) => $record !== null)
                 ->schema([Livewire::make(ReviewNotesPanel::class, fn (Product $record) => ['productId' => $record->id])]),
@@ -91,6 +100,7 @@ final class RecipeSections
             $preview->lacksWeight() => self::COOKING,
             $preview->wrongPreparation !== null => self::PREPARATIONS,
             $preview->impossible !== null => self::COOKING,
+            $preview->lacksAllergens => self::ALLERGENS,
             default => null,
         };
     }

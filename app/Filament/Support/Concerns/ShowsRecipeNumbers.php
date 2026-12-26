@@ -4,6 +4,7 @@ namespace App\Filament\Support\Concerns;
 
 use App\Data\Nutrition\PreviewedRecipe;
 use App\Data\Nutrition\RecipeReview;
+use App\Filament\Clusters\Brands\Resources\Products\Schemas\AllergenField;
 use App\Filament\Clusters\Brands\Resources\Products\Schemas\IngredientRows;
 use App\Filament\Support\RecipeSections;
 use App\Models\Product;
@@ -34,7 +35,9 @@ trait ShowsRecipeNumbers
     #[Unexposed]
     public function preview(): PreviewedRecipe
     {
-        return $this->preview ??= app(RecipePreview::class)->of($this->data['recipe'] ?? null, IngredientRows::preparationBrand($this));
+        return $this->preview ??= app(RecipePreview::class)->of(
+            $this->data['recipe'] ?? null, IngredientRows::preparationBrand($this), AllergenField::answer($this->data['allergens'] ?? null) === null,
+        );
     }
 
     #[Unexposed]

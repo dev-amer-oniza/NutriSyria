@@ -5,6 +5,7 @@ namespace App\Filament\Clusters\Kitchen\Resources\Dishes;
 use App\Enums\NutritionApprovalStatus;
 use App\Filament\Clusters\Brands\Resources\Categories\ProductCategoryResource;
 use App\Filament\Clusters\Brands\Resources\Products\Schemas\ProductForm;
+use App\Filament\Clusters\Brands\Resources\Products\Tables\ProductsTable;
 use App\Filament\Clusters\Kitchen\Concerns\KitchenAccess;
 use App\Filament\Clusters\Kitchen\KitchenCluster;
 use App\Filament\Clusters\Kitchen\Pages\KitchenRecipeAnalysis;
@@ -112,7 +113,8 @@ class KitchenDishResource extends Resource
             ->defaultSort('name')
             ->columns([
                 ImageColumn::make('img')->disk('public')->label('')->circular()->defaultImageUrl(Placeholders::image('product')),
-                TextColumn::make('name')->label('الوجبة')->searchable(query: ArabicSearch::column('name'))->sortable()->weight('bold'),
+                TextColumn::make('name')->label('الوجبة')->searchable(query: ArabicSearch::column('name'))->sortable()->weight('bold')
+                    ->description(ProductsTable::lacksAllergens(...)),
                 TextColumn::make('category.name')->label('التصنيف')->placeholder('بلا تصنيف'),
                 TextColumn::make('nutrition_status')
                     ->label('القيم الغذائية')

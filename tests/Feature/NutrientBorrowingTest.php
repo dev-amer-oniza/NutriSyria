@@ -62,7 +62,7 @@ class NutrientBorrowingTest extends TestCase
     private function analyse(FoodSourceRecord $record): array
     {
         $g = MeasureUnit::firstOrCreate(['code' => 'g'], ['name_ar' => 'غرام', 'dimension' => 'mass', 'base_factor' => 1]);
-        $product = Product::create(['brand_id' => Brand::create(['name' => 'مطعم'])->id, 'name' => 'منتج']);
+        $product = Product::create(['brand_id' => Brand::create(['name' => 'مطعم'])->id, 'name' => 'منتج', 'allergens' => []]);
         $recipe = ProductRecipe::create(['product_id' => $product->id, 'servings' => 1, 'weight_after_cooking_g' => 100]);
         ProductRecipeIngredient::create(['product_recipe_id' => $recipe->id, 'food_source_record_id' => $record->id,
             'measure_unit_id' => $g->id, 'amount' => 100]);

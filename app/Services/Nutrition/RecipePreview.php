@@ -24,8 +24,9 @@ class RecipePreview
     /**
      * @param  array<string, mixed>|null  $recipe  the form's "recipe" state (servings, weight, ingredients)
      * @param  int|null  $brandId  whose preparations it may open (RecipeDraft): decided on the server, never typed
+     * @param  bool  $lacksAllergens  the dish's own answer about them is not given yet
      */
-    public function of(?array $recipe, ?int $brandId): PreviewedRecipe
+    public function of(?array $recipe, ?int $brandId, bool $lacksAllergens = false): PreviewedRecipe
     {
         [$rows, $lines] = self::typed($recipe['ingredients'] ?? []);
 
@@ -45,6 +46,7 @@ class RecipePreview
             unit: $unit instanceof ServingUnit ? $unit : (ServingUnit::tryFrom((string) $unit) ?? ServingUnit::Plate),
             unfinished: $rows - count($lines),
             result: $result,
+            lacksAllergens: $lacksAllergens,
         );
     }
 

@@ -45,10 +45,10 @@ trait MealFixtures
         }
     }
 
-    /** An approved ingredient record for a food, with its allergens (checked when given). */
-    protected function ingredient(string $name, ?int $sourceId = null, ?array $allergens = null, string $notes = 'FDC: 1'): FoodSourceRecord
+    /** An approved ingredient record for a food. */
+    protected function ingredient(string $name, ?int $sourceId = null, string $notes = 'FDC: 1'): FoodSourceRecord
     {
-        $food = Food::create(['name_ar' => $name, 'allergens' => $allergens ?? [], 'allergens_checked' => $allergens !== null]);
+        $food = Food::create(['name_ar' => $name]);
 
         return FoodSourceRecord::create([
             'food_id' => $food->id, 'data_source_id' => $sourceId ?? $this->lentils->data_source_id,
@@ -57,7 +57,8 @@ trait MealFixtures
     }
 
     /**
-     * An approved product: 500 g cooked, 2 servings, so one serving is 250 g.
+     * An approved product: 500 g cooked, 2 servings, so one serving is 250 g. Nobody chose its
+     * allergens unless given: approved before they were asked for.
      *
      * @param  list<FoodSourceRecord>|FoodSourceRecord|null  $ingredient
      * @param  array<string, float>|null  $per100g

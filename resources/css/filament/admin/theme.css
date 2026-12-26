@@ -615,6 +615,36 @@ html:has(.ns-recipe-tabs) { overflow-anchor: none; }
     & .fi-sc-tabs-tab.fi-active { padding: 1.125rem; }
 }
 
+/* What the dish holds that people are allergic to (AllergenField): each one a card to press, the last "none of them". */
+.ns-allergens {
+    &.fi-fo-checkbox-list-options { gap: 0.625rem; }
+    & .fi-fo-checkbox-list-option {
+        height: 100%;
+        align-items: flex-start;
+        gap: 0.625rem;
+        padding: 0.75rem 0.875rem;
+        border: 1px solid var(--gray-300);
+        border-radius: 0.875rem;
+        cursor: pointer;
+
+        &:hover { border-color: var(--primary-600); }
+        &:has(:checked) { border-color: var(--primary-600); box-shadow: inset 0 0 0 1px var(--primary-600); background-color: var(--primary-50); }
+        &:has(:focus-visible) { outline: 2px solid var(--primary-600); outline-offset: 2px; }
+        &:has(:disabled) { cursor: default; }
+    }
+    & .fi-fo-checkbox-list-option-label { font-size: 0.9375rem; font-weight: 600; }
+    & .fi-fo-checkbox-list-option-description { font-size: 0.8125rem; line-height: 1.6; }
+    /* Read, not only pressed: whoever may not change it still has to see it. */
+    & .fi-fo-checkbox-list-option:has(:disabled) :is(.fi-fo-checkbox-list-option-label, .fi-fo-checkbox-list-option-description) { color: var(--gray-700); }
+}
+html.dark .ns-allergens .fi-fo-checkbox-list-option {
+    border-color: var(--gray-700);
+
+    &:hover { border-color: var(--primary-400); }
+    &:has(:checked) { border-color: var(--primary-400); box-shadow: inset 0 0 0 1px var(--primary-400); background-color: rgb(255 255 255 / 0.05); }
+    &:has(:disabled) :is(.fi-fo-checkbox-list-option-label, .fi-fo-checkbox-list-option-description) { color: var(--gray-300); }
+}
+
 /* The save bar: the buttons, and at its end the numbers they would save. */
 .fi-ac:has(> .ns-totals) { align-items: center; }
 .ns-totals { margin-inline-start: auto; font-size: 0.90625rem; text-align: end; }

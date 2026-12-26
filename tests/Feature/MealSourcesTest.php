@@ -126,6 +126,7 @@ class MealSourcesTest extends TestCase
         $product = $this->mealWithValues();
         $analysis = app(RecipeAnalysisService::class);
 
+        $product->update(['allergens' => []]);
         $analysis->approve($product, $analysis->analyze($product));
 
         $this->assertSame('عدس', $product->recipe->fresh()->contributions['fat_g'][0]['label']);

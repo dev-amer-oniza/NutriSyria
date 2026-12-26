@@ -49,7 +49,7 @@ class EditRecipeReview extends EditRecord implements ShowsRecipe
         return [...$this->recipeActions(), $this->totals()];
     }
 
-    /** The form holds the recipe alone: nothing of the product itself is sent to the browser. */
+    /** The form reads the recipe and the dish's allergens itself: nothing else of the product is sent to the browser. */
     protected function mutateFormDataBeforeFill(array $data): array
     {
         return [];

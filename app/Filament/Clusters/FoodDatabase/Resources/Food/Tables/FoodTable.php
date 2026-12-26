@@ -2,12 +2,9 @@
 
 namespace App\Filament\Clusters\FoodDatabase\Resources\Food\Tables;
 
-use App\Enums\Allergen;
 use App\Filament\Support\GuardedDelete;
 use App\Filament\Support\Placeholders;
-use App\Models\Food;
 use App\Support\ArabicSearch;
-use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -17,7 +14,6 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
-use Illuminate\Support\Collection;
 
 class FoodTable
 {
@@ -47,13 +43,6 @@ class FoodTable
                 IconColumn::make('is_active')
                     ->label('نشط')
                     ->boolean(),
-                TextColumn::make('allergens')
-                    ->label('مسبّبات الحساسية')
-                    ->badge()
-                    ->color('danger')
-                    ->formatStateUsing(fn (string $state) => Allergen::tryFrom($state)?->label() ?? $state)
-                    ->placeholder(fn (Food $record) => $record->allergens_checked ? 'لا شيء' : 'لم تُفحص')
-                    ->toggleable(),
                 TextColumn::make('created_at')
                     ->label('تاريخ الإضافة')
                     ->dateTime('Y-m-d')
@@ -66,11 +55,6 @@ class FoodTable
                     ->label('التصنيف')
                     ->relationship('category', 'name_ar')
                     ->searchable(),
-                TernaryFilter::make('allergens_checked')
-                    ->label('فحص الحساسية')
-                    ->placeholder('الكل')
-                    ->trueLabel('مفحوصة')
-                    ->falseLabel('لم تُفحص بعد'),
                 TernaryFilter::make('is_active')
                     ->label('الحالة')
                     ->placeholder('الكل')
@@ -82,14 +66,6 @@ class FoodTable
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    BulkAction::make('noAllergens')
-                        ->label('تحققتُ: بلا مسبّبات حساسية')
-                        ->icon('heroicon-o-shield-check')
-                        ->authorizeIndividualRecords('update')
-                        ->requiresConfirmation()
-                        ->modalDescription('تُعلَّم الأغذية المحددة مفحوصة وخالية من مسبّبات الحساسية.')
-                        ->action(fn (Collection $records) => $records->each->update(['allergens' => [], 'allergens_checked' => true]))
-                        ->deselectRecordsAfterCompletion(),
                     GuardedDelete::many(DeleteBulkAction::make()),
                 ]),
             ]);

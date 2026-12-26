@@ -29,7 +29,7 @@ final readonly class MealFit
         public ?array $why = null,
         /** @var array{code: string, name: string, unit: string, amount: float, limit: float, over: bool, scope: string}|null the headline's figures: in the meal, and the person's share in a meal */
         public ?array $focus = null,
-        /** A warning that stays in sight whatever leads: the ingredients' allergens are not all checked yet. */
+        /** A warning that stays in sight whatever leads: nobody said yet which allergens it holds. */
         public ?string $caution = null,
     ) {}
 

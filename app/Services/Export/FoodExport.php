@@ -3,7 +3,6 @@
 namespace App\Services\Export;
 
 use App\Data\Import\ReviewFlag;
-use App\Enums\Allergen;
 use App\Enums\FoodSourceStatus;
 use App\Models\DataSource;
 use App\Models\Food;
@@ -72,7 +71,7 @@ final class FoodExport
             'الغذاء' => 24, 'الشكل' => 14, 'الحالة' => 14, 'التنبيهات' => 26, 'شرح التنبيهات' => 50,
             'حصص تحتاج اختيار افتراضية' => 18, 'المصدر' => 24, 'الرقم في المصدر' => 16, 'أولوية المصدر' => 10,
             'الاسم بالإنكليزية' => 26, 'أسماء أخرى' => 26, 'الاسم العلمي' => 22, 'التصنيف' => 20,
-            'مسبّبات الحساسية' => 20, 'عدد الحصص' => 10, "عناصر لها رقم (من {$nutrients->count()})" => 14,
+            'عدد الحصص' => 10, "عناصر لها رقم (من {$nutrients->count()})" => 14,
         ];
         foreach ($nutrients as $nutrient) {
             // The code keeps two nutrients of one name apart.
@@ -160,7 +159,6 @@ final class FoodExport
             $food->aliases->pluck('name_ar')->implode('، '),
             $food->scientific_name,
             $food->category?->name_ar,
-            $this->allergens($food),
             $record ? (int) $record->getAttribute('portions_count') : null,
             $record ? $values->whereNotNull('amount_per_100g')->count() : null,
             ...$nutrients->map(fn (Nutrient $n) => $this->figure($values->get($n->id)))->all(),
@@ -289,17 +287,6 @@ final class FoodExport
     private function figure(?FoodNutrientValue $value): string|float|null
     {
         return self::number($value?->amount_per_100g) ?? $value?->value_qualifier?->getLabel();
-    }
-
-    private function allergens(Food $food): string
-    {
-        if ($food->allergens) {
-            $names = array_map(fn (string $code) => Allergen::tryFrom($code)?->label() ?? $code, $food->allergens);
-
-            return implode('، ', $names).($food->allergens_checked ? '' : ' (لم تُفحص)');
-        }
-
-        return $food->allergens_checked ? 'لا شيء' : 'لم تُفحص';
     }
 
     private static function number(mixed $value): ?float

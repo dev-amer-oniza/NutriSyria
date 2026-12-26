@@ -21,8 +21,8 @@ use App\Enums\ServingUnit;
  *    lower level; a target is not a need, so being under it says nothing (protein is measured
  *    against its RDA, protein_min_g), and each nutrient gets one note at most;
  *  - an 'info_only' criterion (total sugars: its reference is for free sugars) never judges;
- *  - a meal holding one of the person's allergens is "not for you now"; when an ingredient's
- *    allergens were not checked yet, people with allergies are told so;
+ *  - a meal holding one of the person's allergens is "not for you now"; when nobody said yet what
+ *    it holds of them, people with allergies are told so;
  *  - a value the meal lacks is left out and named, never guessed;
  *  - the suitable portion is the largest part of the serving within every counted limit, said
  *    as a plate: whole, ¾, ½ or ¼, rounded down so it never passes a limit (stage 3, 1a);
@@ -95,7 +95,7 @@ class MealFitCalculator
         $reasons = [
             ...array_map(fn (string $a) => ['فيها '.(Allergen::tryFrom($a)?->label() ?? $a).'، وكتبتَ في ملفك أنه يسبّب لك حساسية.', null], $found),
             ...($sheet->allergens && ! $meal->allergensChecked && ! $found
-                ? [['لم نتحقق بعد من مسبّبات الحساسية في كل مكوّناتها، فتأكد منها مع المطعم.', null]] : []),
+                ? [[self::unchecked($meal), null]] : []),
             ...array_map(fn (array $o) => [$this->overReason($sheet, ...array_slice($o, 0, 4)), $o[0]->nutrient], $overs),
         ];
         if (! $overs && ! $found) {
@@ -123,8 +123,14 @@ class MealFitCalculator
             why: $why,
             focus: $focus,
             caution: $sheet->allergens && ! $meal->allergensChecked && ! $found
-                ? 'لم نتحقق بعد من مسبّبات الحساسية في كل مكوّناتها، فتأكد منها مع المطعم.' : null,
+                ? self::unchecked($meal) : null,
         );
+    }
+
+    /** Nobody said yet what it holds: a kitchen dish has no restaurant to ask. */
+    private static function unchecked(MealFacts $meal): string
+    {
+        return 'لم نتحقق بعد من مسبّبات الحساسية فيها، '.($meal->platform ? 'فراجع مكوّناتها.' : 'فتأكد منها مع المطعم.');
     }
 
     /**
@@ -139,7 +145,7 @@ class MealFitCalculator
         if ($found) {
             $name = Allergen::tryFrom($found[0])?->label() ?? $found[0];
 
-            return ["فيها {$name}، وعندك حساسية منه.", ['steps' => ["كتبتَ في ملفك أن {$name} يسبّب لك حساسية، وأحد مكوّنات هذه الوجبة فيه {$name}."], 'refs' => []], null];
+            return ["فيها {$name}، وعندك حساسية منه.", ['steps' => ["كتبتَ في ملفك أن {$name} يسبّب لك حساسية، وهذه الوجبة تحتوي على {$name}."], 'refs' => []], null];
         }
 
         [$criterion, $amount, $limit, $over, $level] = $overs[0] ?? [null, 0.0, 0.0, 0.0, 4];
@@ -153,7 +159,7 @@ class MealFitCalculator
             return [$this->nutrientName($criterion).' فيها أكثر '.$than.'.', $this->why($sheet, $criterion, $amount, $limit, $over), $this->focus($criterion, $amount, $limit, true)];
         }
         if ($sheet->allergens && ! $meal->allergensChecked) {
-            return ['لم نتحقق بعد من مسبّبات الحساسية فيها، فاسأل المطعم عنها.', null, null];
+            return [self::unchecked($meal), null, null];
         }
         if ($criterion) {
             return [$this->nutrientName($criterion).' فيها قريب من حصتك في الوجبة، وضمن حدودك.', $this->why($sheet, $criterion, $amount, $limit, $over), $this->focus($criterion, $amount, $limit, false)];
