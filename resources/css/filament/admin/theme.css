@@ -622,12 +622,23 @@ html:has(.ns-recipe-tabs) { overflow-anchor: none; }
         & .fi-tabs-item-label { color: var(--gray-700); }
         &:hover { border-color: var(--primary-600); }
         &:focus-visible { outline: 2px solid var(--primary-600); outline-offset: 2px; }
+        /* How many there are: a number to be read, not a grey note. */
+        & > .fi-badge:not(.fi-color) {
+            min-width: 1.625rem;
+            justify-content: center;
+            background-color: var(--primary-100);
+            box-shadow: none;
+            font-size: 0.9375rem;
+            font-weight: 700;
+            color: var(--ns-pine);
+        }
     }
     & .fi-tabs-item.fi-active {
         border-color: var(--ns-pine);
         background-color: var(--ns-pine);
 
         & .fi-tabs-item-label { color: #fff; }
+        & > .fi-badge:not(.fi-color) { background-color: #fff; }
     }
     & .fi-sc-tabs-tab.fi-active { padding: 1.125rem; }
 }
@@ -719,7 +730,8 @@ html.dark {
         & .fi-tabs-item.fi-active { border-color: var(--primary-600); background-color: var(--primary-600); }
         & .fi-tabs-item.fi-active .fi-tabs-item-label { color: var(--gray-950); }
         /* The badge is see-through in the dark: on the filled one it needs its own ground. */
-        & .fi-tabs-item.fi-active .fi-badge { background-color: var(--gray-900); }
+        & .fi-tabs-item > .fi-badge:not(.fi-color) { background-color: rgb(255 255 255 / 0.12); color: #fff; }
+        & .fi-tabs-item.fi-active > .fi-badge { background-color: var(--gray-950); }
     }
     & .ns-totals__stop { color: var(--danger-400); }
 }
