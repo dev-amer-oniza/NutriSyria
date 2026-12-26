@@ -6,8 +6,9 @@
     use App\Filament\Support\NutrientColumns;
     use App\Support\Amount;
 
-    $preview = $action->getLivewire()->preview();
-    $blocker = $preview->blocker();
+    $page = $action->getLivewire();
+    $preview = $page->preview();
+    $blocker = $page->recipeBegun() ? $preview->blocker() : null;
 @endphp
 <div class="ns-totals" role="status">
     @if ($blocker)

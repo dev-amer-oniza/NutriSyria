@@ -562,7 +562,7 @@ class PreparationReviewsTest extends TestCase
         $this->actingAs($this->owner);
 
         Livewire::test(EditProduct::class, ['record' => $dish->id])
-            ->assertSee('كل 100 غ من تحضير «كريمة تمر» فيها 121 غ مغذيات. الغلط بوزن التحضير، صلّحه من «تحضيراتي»');
+            ->assertSee('كل 100 غ من تحضير «كريمة تمر» فيها 121 غ مغذيات.')->assertSee('الغلط بوزن التحضير، صلّحه من «التحضيرات»');
         Livewire::test(EditPreparation::class, ['record' => $this->cream->id])->assertSee('فما بيصير يوزن 200 غ');
     }
 

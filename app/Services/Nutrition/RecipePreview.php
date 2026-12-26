@@ -110,13 +110,13 @@ class RecipePreview
     }
 
     /**
-     * The rows typed on the page: how many there are, and those complete enough to count.
+     * The rows typed on the page: how many were begun, and those complete enough to count.
      *
      * @return array{int, list<RecipeLine>}
      */
     private static function typed(mixed $state, bool $withPreparations = true): array
     {
-        $rows = array_filter((array) $state, is_array(...));
+        $rows = array_filter((array) $state, fn ($row) => is_array($row) && ! IngredientRows::isBlank($row));
         $lines = [];
         foreach ($rows as $row) {
             if (empty($row['food_source_record_id']) || empty($row['measure_unit_id']) || (float) ($row['amount'] ?? 0) <= 0) {

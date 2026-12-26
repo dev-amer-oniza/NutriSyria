@@ -92,7 +92,7 @@ class ReviewNotesPanel extends Component implements HasActions, HasSchemas
         return Action::make('resolveNote')
             ->label('تم التعديل')
             ->icon('heroicon-o-check')
-            ->color('success')
+            ->color('primary')
             ->size('sm')
             ->visible(fn () => $this->canResolve())
             ->modalHeading('تم التعديل')

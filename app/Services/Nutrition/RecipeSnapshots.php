@@ -39,11 +39,16 @@ final class RecipeSnapshots
             ...array_map(fn (string $row) => "ingredients.{$row}", self::ROWS),
             ...array_map(fn (string $row) => "ingredients.preparation.ingredients.{$row}", self::ROWS),
         ])->get();
+        $brands = $products->pluck('brand_id', 'id');
 
         $out = [];
         foreach ($recipes as $recipe) {
             $preparations = [];
             foreach ($recipe->ingredients as $line) {
+                if ($line->preparation instanceof Preparation && (int) $line->preparation->brand_id !== (int) $brands[$recipe->product_id]) {
+                    // Another restaurant's is never read, as in the calculation (RecipeDraft::$brandId).
+                    $line->setRelation('preparation', null);
+                }
                 if ($line->preparation instanceof Preparation) {
                     $preparations[(int) $line->preparation->id] = self::made($line->preparation);
                 }

@@ -1,9 +1,8 @@
 {{--
-    The restaurant's preparations in this recipe, for whoever approves it: what is in each, and the way
-    to correct it. $preparations: RecipeSnapshots' (id => name, weight, lines); $meal: the product's id.
+    The restaurant's preparations in this recipe: what is in each, and the way to correct it.
+    $preparations: RecipeSnapshots' (id => name, weight, lines); $url: ShowsRecipe::preparationUrl.
 --}}
 @php
-    use App\Filament\Resources\PreparationReviews\PreparationReviewResource;
     use App\Services\Nutrition\RecipeDiff;
 @endphp
 <ul class="flex flex-col divide-y divide-gray-200 text-sm leading-7 dark:divide-white/10">
@@ -13,8 +12,9 @@
                 <b class="text-gray-950 dark:text-white">{{ $preparation['name'] }}</b>
                 <span class="block text-gray-600 dark:text-gray-400">{{ RecipeDiff::contents($preparation) }}</span>
             </span>
-            <x-filament::button tag="a" size="sm" color="gray" icon="heroicon-o-pencil-square"
-                :href="PreparationReviewResource::getUrl('edit', ['record' => $id, 'meal' => $meal])">افتح التحضير</x-filament::button>
+            @if ($open = $url($id))
+                <x-filament::button tag="a" size="sm" color="gray" icon="heroicon-o-pencil-square" :href="$open">افتح التحضير</x-filament::button>
+            @endif
         </li>
     @endforeach
 </ul>

@@ -2,7 +2,7 @@
     <div class="flex flex-wrap items-center justify-between gap-3">
         <p class="text-sm text-gray-500 dark:text-gray-400">
             @if ($this->notes->isEmpty())
-                لا توجد ملاحظات على هذا المنتج.
+                {{ $this->canSend() ? 'ما في ملاحظات. إذا في شي لازم يصلّحه المطعم بنفسه، ابعتله ملاحظة.' : 'ما في ملاحظات. إذا وصلتك ملاحظة، هالقسم بيفتح لحاله.' }}
             @else
                 ملاحظات المراجعة على التحليل، الأحدث أولاً.
             @endif

@@ -34,39 +34,40 @@ final class RecipeSections
 
     private const INCOMPLETE = 'ناقصة';
 
-    /** @param  \Closure  $was  the calories it was approved with, or null */
-    public static function breakdown(\Closure $was): Section
+    public static function breakdown(): Section
     {
         return Section::make('كل مكوّن شو فيه؟')
             ->description(fn (ShowsRecipe $livewire) => self::sold($livewire->preview()))
             ->components([
                 View::make('filament.recipe.breakdown')
-                    ->viewData(fn (ShowsRecipe $livewire) => ['preview' => $livewire->preview()])
-                    ->viewData(fn (View $component) => ['was' => $component->evaluate($was)]),
+                    ->viewData(fn (ShowsRecipe $livewire) => ['preview' => $livewire->preview(), 'was' => $livewire->review()?->wasKcal]),
             ])
             ->extraAttributes(['class' => 'ns-breakdown']);
     }
 
     /**
-     * @param  list<Tab>  $before  the page's own parts, first on the bar
+     * @param  list<Tab>  $before  the page's own parts, first on the bar, and open on a new dish
      */
     public static function tabs(array $before = []): Tabs
     {
         $tabs = [
             ...$before,
-            self::tab(self::ROWS, 'الوصفة', fn (ShowsRecipe $livewire) => $livewire->preview()->lacksRows()
-                ? self::INCOMPLETE : (string) count($livewire->preview()->draft->lines))
+            self::tab(self::ROWS, 'الوصفة', fn (ShowsRecipe $livewire) => match (true) {
+                ! $livewire->recipeBegun() => null,
+                $livewire->preview()->lacksRows() => self::INCOMPLETE,
+                default => (string) count($livewire->preview()->draft->lines),
+            })
                 ->schema([
                     Group::make([IngredientRows::repeater()])->relationship('recipe'),
                     Actions::make([ProductForm::newPreparation()]),
                 ]),
-            self::tab(self::COOKING, 'الطبخة', fn (ShowsRecipe $livewire) => $livewire->preview()->lacksWeight() ? self::INCOMPLETE : null)
+            self::tab(self::COOKING, 'الطبخة', fn (ShowsRecipe $livewire) => $livewire->recipeBegun() && $livewire->preview()->lacksWeight() ? self::INCOMPLETE : null)
                 ->schema([Group::make(ProductForm::cookingFields())->relationship('recipe')->columns(2)]),
             self::tab(self::PREPARATIONS, 'التحضيرات', fn (ShowsRecipe $livewire) => (string) count($livewire->preparations()))
                 ->visible(fn (ShowsRecipe $livewire) => $livewire->preparations() !== [])
                 ->schema([
                     View::make('filament.recipe.preparations')
-                        ->viewData(fn (Product $record, ShowsRecipe $livewire) => ['preparations' => $livewire->preparations(), 'meal' => $record->id]),
+                        ->viewData(fn (ShowsRecipe $livewire) => ['preparations' => $livewire->preparations(), 'url' => $livewire->preparationUrl(...)]),
                 ]),
             self::tab(self::NOTES, 'ملاحظات المراجعة', fn (ShowsRecipe $livewire) => ($open = $livewire->openNotes()) > 0 ? (string) $open : null)
                 ->visible(fn (?Product $record) => $record !== null)
@@ -75,8 +76,8 @@ final class RecipeSections
 
         return Tabs::make('أقسام الوصفة')
             ->tabs($tabs)
-            // Opened on the recipe, or on the note that waits for an answer.
-            ->activeTab(fn (ShowsRecipe $livewire, Tabs $component) => 1 + (int) array_search(
+            // Opened on the recipe, on the note that waits for an answer, or where a new dish begins.
+            ->activeTab(fn (ShowsRecipe $livewire, Tabs $component, ?Product $record) => $record === null ? 1 : 1 + (int) array_search(
                 $livewire->openNotes() > 0 ? self::NOTES : self::ROWS,
                 array_map(fn ($tab) => $tab instanceof Tab ? $tab->getId() : null, array_values($component->getChildSchema()->getComponents())), true))
             ->extraAttributes(['class' => 'ns-recipe-tabs']);
