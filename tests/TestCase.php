@@ -3,6 +3,7 @@
 namespace Tests;
 
 use App\Auth\Access;
+use App\Models\Role;
 use App\Models\User;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
@@ -28,5 +29,14 @@ abstract class TestCase extends BaseTestCase
         Filament::setCurrentPanel('admin');
 
         return $user;
+    }
+
+    /** A role made from the panel that sees every restaurant's products, and neither manages nor approves them. */
+    protected function readerOfAllProducts(): string
+    {
+        Role::firstOrCreate(['name' => 'custom-reader', 'guard_name' => 'web'], ['label' => 'قارئ المنتجات'])
+            ->givePermissionTo(Access::PRODUCTS_VIEW_ALL);
+
+        return 'custom-reader';
     }
 }

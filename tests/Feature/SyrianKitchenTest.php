@@ -5,13 +5,13 @@ namespace Tests\Feature;
 use App\Auth\Access;
 use App\Enums\ServingUnit;
 use App\Filament\Clusters\Brands\Resources\Brands\BrandResource;
-use App\Filament\Clusters\Brands\Resources\Products\Pages\ListProducts;
 use App\Filament\Clusters\Kitchen\Pages\KitchenRecipeAnalysis;
 use App\Filament\Clusters\Kitchen\Pages\KitchenSettings;
 use App\Filament\Clusters\Kitchen\Resources\Categories\KitchenCategoryResource;
 use App\Filament\Clusters\Kitchen\Resources\Categories\Pages\ManageKitchenCategories;
 use App\Filament\Clusters\Kitchen\Resources\Dishes\KitchenDishResource;
 use App\Filament\Clusters\Kitchen\Resources\Dishes\Pages\CreateKitchenDish;
+use App\Filament\Resources\RecipeReviews\Pages\ListRecipeReviews;
 use App\Models\Brand;
 use App\Models\Product;
 use App\Models\ProductCategory;
@@ -117,7 +117,7 @@ class SyrianKitchenTest extends TestCase
         $this->get(KitchenCategoryResource::getUrl())->assertForbidden();
         $this->assertFalse($nutritionist->can('view', $dish));
         $this->assertFalse($nutritionist->can('approveNutrition', $dish));
-        Livewire::test(ListProducts::class)->assertCanNotSeeTableRecords([$dish]);
+        Livewire::test(ListRecipeReviews::class)->assertCanNotSeeTableRecords([$dish]);
     }
 
     public function test_the_kitchen_is_never_listed_as_a_restaurant(): void

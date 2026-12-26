@@ -14,6 +14,7 @@ use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Pages\Dashboard;
+use Filament\Pages\Enums\SubNavigationPosition;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
@@ -115,6 +116,9 @@ class AdminPanelProvider extends PanelProvider
             ->font('IBM Plex Sans Arabic', provider: GoogleFontProvider::class)
             ->darkMode()
             ->sidebarCollapsibleOnDesktop()
+            // A section's links are tabs over the page, not a second menu beside it: the tables had
+            // the width of two menus less, and hid their last columns on a laptop (the owner's decision).
+            ->subNavigationPosition(SubNavigationPosition::Top)
             // The bell: review notes reach brand owners and nutritionists here.
             ->databaseNotifications()
             ->databaseNotificationsPolling('60s')

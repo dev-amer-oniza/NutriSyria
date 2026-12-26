@@ -696,3 +696,56 @@ html {
 .ns-brand-qr__code svg { display: block; width: 100%; height: auto; }
 .ns-brand-qr__text { margin: 0; color: var(--gray-600); }
 .ns-brand-qr__url { margin: 0; font-size: 0.8125rem; color: var(--gray-500); word-break: break-all; }
+
+/*
+ * A food's nutrients on its source record (NutrientRows): a short line for each, its name, its
+ * number and «⋯», in two columns once there is room. Read down one column, then the next.
+ */
+.ns-nutrient-rows > table {
+    display: block;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+
+    & > thead { display: none; }
+
+    & > tbody {
+        display: block;
+        column-gap: 2.5rem;
+        column-rule: 1px solid var(--gray-200);
+        border: 0;
+    }
+
+    & > tbody > tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 9rem 2rem;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.3125rem 0;
+        border: 0;
+        border-bottom: 1px solid var(--gray-200);
+        break-inside: avoid;
+
+        & > td { display: block; padding: 0; }
+        & .fi-fo-field { row-gap: 0; }
+        & .fi-input { padding-block: 0.3125rem; text-align: center; }
+        & .fi-fo-table-repeater-actions { justify-content: center; }
+    }
+}
+
+@container (width >= 44rem) {
+    .ns-nutrient-rows > table > tbody { columns: 2; }
+}
+
+html.dark .ns-nutrient-rows > table > tbody { column-rule-color: rgb(255 255 255 / 0.1); & > tr { border-color: rgb(255 255 255 / 0.1); } }
+
+/* A section's links, as tabs over its pages: where you are reads like the side menu's own item. */
+.fi-page-sub-navigation-tabs .fi-tabs-item.fi-active { background: var(--primary-50); }
+html.dark .fi-page-sub-navigation-tabs .fi-tabs-item.fi-active { background: rgb(255 255 255 / 0.08); }
+
+/* A section of one page has nowhere else to go: no lone tab over it, nor a menu of one on a phone. */
+.fi-page-sub-navigation-tabs:has(> .fi-tabs-item:only-child),
+.fi-page-sub-navigation-dropdown:has(.fi-dropdown-list > .fi-dropdown-list-item:only-child) { display: none; }
+
+/* The path over a title, readable on the sand (4.2:1 before, under the 4.5 needed). */
+html:not(.dark) .fi-breadcrumbs-item-label { color: var(--gray-600); }

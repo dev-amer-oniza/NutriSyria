@@ -16,7 +16,7 @@ class ListProducts extends ListRecords
 
     protected static string $resource = ProductResource::class;
 
-    /** A client's nutritionist approves recipes and browses no menu: their list is «اعتماد الوصفات». */
+    /** Whoever approves recipes and manages no menu has them in «اعتماد الوصفات» instead. */
     public function mount(): void
     {
         parent::mount();

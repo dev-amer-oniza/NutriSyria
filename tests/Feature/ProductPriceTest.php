@@ -128,10 +128,10 @@ class ProductPriceTest extends TestCase
         $this->assertSame(500, $theirs->fresh()->price);
     }
 
-    public function test_the_reviewer_reads_the_price_and_does_not_change_it(): void
+    public function test_whoever_only_reads_the_products_does_not_change_a_price(): void
     {
         $meal = $this->approvedMeal('كرالا', ['price' => 1250]);
-        $this->signInAs(Access::REVIEWER);
+        $this->signInAs($this->readerOfAllProducts());
 
         $list = Livewire::test(ListProducts::class)->assertSee('1,250 ل.س');
         $list->call('updateTableColumnState', 'price', (string) $meal->id, '1');

@@ -2,20 +2,14 @@
 
 namespace App\Filament\Clusters\FoodDatabase\Resources\Food\Resources\FoodSourceRecords\Schemas;
 
-use App\Enums\ConfidenceLevel;
 use App\Enums\FoodSourceStatus;
-use App\Enums\NutrientValueMethod;
-use App\Enums\ValueQualifier;
 use App\Models\FoodSourceRecord;
-use App\Models\Nutrient;
 use Closure;
 use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
-use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
@@ -89,65 +83,8 @@ class FoodSourceRecordForm
                     ]),
 
                 Section::make('القيم الغذائية')
-                    ->description('القيم لكل 100 غرام من هذا الشكل')
-                    ->components([
-                        Repeater::make('nutrientValues')
-                            ->relationship()
-                            ->hiddenLabel()
-                            ->schema([
-                                Grid::make(3)
-                                    ->components([
-                                        Select::make('nutrient_id')
-                                            ->label('المغذي')
-                                            ->relationship('nutrient', 'name_ar')
-                                            ->getOptionLabelUsing(fn ($value) => self::nutrient($value)?->name_ar)
-                                            ->arabicSearch()
-                                            ->required()
-                                            ->searchable()
-                                            ->preload()
-                                            ->live()
-                                            ->distinct()
-                                            ->disableOptionsWhenSelectedInSiblingRepeaterItems()
-                                            ->columnSpan(2),
-                                        TextInput::make('amount_per_100g')
-                                            ->label('القيمة')
-                                            ->numeric()
-                                            ->minValue(0)
-                                            ->suffix(fn (Get $get) => self::nutrient($get('nutrient_id'))?->unit)
-                                            ->columnSpan(1),
-                                    ]),
-                                Section::make('تفاصيل إضافية')
-                                    ->collapsed()
-                                    ->columns(3)
-                                    ->components([
-                                        Select::make('value_qualifier')
-                                            ->label('ملاحظة القيمة')
-                                            ->options(ValueQualifier::class)
-                                            ->placeholder('لا شيء')
-                                            ->native(false),
-                                        Select::make('method')
-                                            ->label('طريقة الحصول عليها')
-                                            ->options(NutrientValueMethod::class)
-                                            ->default(NutrientValueMethod::Imported)
-                                            ->native(false),
-                                        Select::make('confidence_level')
-                                            ->label('درجة الثقة')
-                                            ->options(ConfidenceLevel::class)
-                                            ->default(ConfidenceLevel::Reference)
-                                            ->native(false),
-                                    ]),
-                            ])
-                            ->itemLabel(fn (array $state) => self::nutrient($state['nutrient_id'] ?? null)?->name_ar)
-                            ->addActionLabel('إضافة مغذٍّ لم يكن ضمن القائمة')
-                            ->default(fn () => Nutrient::query()
-                                ->where('is_active', true)
-                                ->orderBy('display_order')
-                                ->get(['id'])
-                                ->map(fn (Nutrient $n) => ['nutrient_id' => $n->id])
-                                ->toArray())
-                            ->collapsible()
-                            ->reorderable(false),
-                    ]),
+                    ->description('لكل 100 غرام من هذا الشكل. الفاضي يعني غير معروف بهالمصدر، مو صفر.')
+                    ->components([NutrientRows::repeater()]),
 
                 Section::make('الصلاحية والملاحظات')
                     ->columns(2)
@@ -160,16 +97,5 @@ class FoodSourceRecordForm
                             ->columnSpanFull(),
                     ]),
             ]);
-    }
-
-    /** A row's nutrient, from one list read once per request: the record has a row for each of them. */
-    private static function nutrient(mixed $id): ?Nutrient
-    {
-        $memo = request()->attributes;
-        if (! $memo->has('source_record_nutrients')) {
-            $memo->set('source_record_nutrients', Nutrient::query()->get(['id', 'name_ar', 'unit'])->keyBy('id'));
-        }
-
-        return $memo->get('source_record_nutrients')->get((int) $id);
     }
 }

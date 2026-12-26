@@ -27,8 +27,8 @@ class BrandsCluster extends Cluster
     protected static ?int $navigationSort = 1;
 
     /**
-     * Not for a nutritionist who only approves a client's recipes: that is «اعتماد الوصفات»
-     * (RecipeReviewResource), and nothing else in here is theirs.
+     * Not for whoever only approves recipes, a reviewer or a client's nutritionist: that is
+     * «اعتماد الوصفات» (RecipeReviewResource), the one list of them (ProductPolicy::browsesMenus).
      */
     public static function shouldRegisterNavigation(): bool
     {

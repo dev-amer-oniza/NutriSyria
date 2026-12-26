@@ -23,10 +23,16 @@ class ProductPolicy
 
     public function viewAny(User $user): bool
     {
-        return $this->browsesMenus($user) || (! $user->isSuperAdmin() && $user->reviewedBrandIds() !== []);
+        return $this->browsesMenus($user)
+            || (! $user->isSuperAdmin() && ($user->readsAllProducts() || $user->reviewedBrandIds() !== []));
     }
 
-    /** The restaurant side as a whole, its sections and preparations included: more than approving a client's recipes. */
+    /**
+     * The restaurant side as a whole: the products' list, their sections and preparations. Not for
+     * whoever approves recipes and manages none: «اعتماد الوصفات» already lists every recipe they
+     * answer for, and a second list of the same dishes only made them choose (the owner's decision).
+     * They still open any product, and a preparation from its recipe.
+     */
     public function browsesMenus(User $user): bool
     {
         if ($user->isSuperAdmin()) {
@@ -35,7 +41,7 @@ class ProductPolicy
 
         return $user->allows(Access::BRANDS_MANAGE_ALL)
             || $user->allows(Access::BRANDS_MANAGE_OWN)
-            || $user->readsAllProducts();
+            || ($user->allows(Access::PRODUCTS_VIEW_ALL) && ! $user->allows(Access::NUTRITION_APPROVE));
     }
 
     public function view(User $user, Product $product): bool

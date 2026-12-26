@@ -4,12 +4,16 @@ namespace App\Filament\Clusters\Brands\Resources\Products\Pages;
 
 use App\Filament\Clusters\Brands\Pages\RecipeAnalysis;
 use App\Filament\Clusters\Brands\Resources\Products\ProductResource;
+use App\Filament\Resources\RecipeReviews\RecipeReviewResource;
 use App\Filament\Support\Concerns\HiddenFromAdmin;
 use App\Filament\Support\Concerns\ShowsRecipeNumbers;
 use App\Filament\Support\Contracts\ShowsRecipe;
 use App\Models\Product;
+use App\Models\User;
+use App\Policies\ProductPolicy;
 use Filament\Actions\Action;
 use Filament\Resources\Pages\ViewRecord;
+use Filament\Support\Components\Attributes\Unexposed;
 use Filament\Support\Icons\Heroicon;
 
 /**
@@ -32,6 +36,21 @@ class ViewProduct extends ViewRecord implements ShowsRecipe
         if ($url !== null && $url !== ProductResource::getUrl('view', ['record' => $this->record])) {
             $this->redirect($url);
         }
+    }
+
+    /**
+     * The products' list, or for whoever approves recipes the one list they have (a product with no
+     * recipe yet opens here, from the search).
+     *
+     * @return array{url: string, label: string}
+     */
+    #[Unexposed]
+    public function backLink(): array
+    {
+        $user = auth()->user();
+        $list = $user instanceof User && (new ProductPolicy)->browsesMenus($user) ? ProductResource::class : RecipeReviewResource::class;
+
+        return ['url' => $list::getUrl('index'), 'label' => 'رجوع إلى '.$list::getNavigationLabel()];
     }
 
     protected function getHeaderActions(): array

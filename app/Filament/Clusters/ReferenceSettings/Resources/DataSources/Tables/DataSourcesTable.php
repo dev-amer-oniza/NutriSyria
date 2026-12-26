@@ -38,7 +38,7 @@ class DataSourcesTable
                     ->label('نشط')
                     ->boolean(),
                 TextColumn::make('food_source_records_count')
-                    ->label('عدد السجلات المرتبطة')
+                    ->label('السجلات')
                     ->counts('foodSourceRecords'),
             ])
             ->defaultSort('priority')
