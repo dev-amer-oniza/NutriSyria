@@ -28,8 +28,8 @@ trait ShowsRecipeNumbers
 
     private ?RecipeReview $review = null;
 
-    /** @var array<int|string, array<string, mixed>>|null */
-    private ?array $preparations = null;
+    /** @var array<string, array<string, mixed>>|null */
+    private ?array $made = null;
 
     private ?int $openNotes = null;
 
@@ -54,20 +54,20 @@ trait ShowsRecipeNumbers
     }
 
     #[Unexposed]
-    public function preparations(): array
+    public function made(): array
     {
-        return $this->preparations ??= ($dish = $this->dish()) ? app(RecipeSnapshots::class)->one($dish)['preparations'] ?? [] : [];
+        return $this->made ??= ($dish = $this->dish()) ? RecipeSnapshots::madeIn(app(RecipeSnapshots::class)->one($dish)) : [];
     }
 
     #[Unexposed]
-    public function preparationUrl(int $id): ?string
+    public function madeUrl(string $key): ?string
     {
         return null;
     }
 
     /**
-     * What the brand's own products inside this dish's preparations hold, as said on their own
-     * pages: only told beside the dish's own answer, never put in it (the owner's decision 3a).
+     * What the brand's own products in this dish, or inside its preparations, hold, as said on their
+     * own pages: only told beside the dish's own answer, never put in it (the owner's decision 3a).
      *
      * @return array<string, array{holds: list<string>|null, left: bool}> by the product's name; null: nobody said yet. left: something of it is not chosen here
      */
@@ -99,7 +99,7 @@ trait ShowsRecipeNumbers
     #[Unexposed]
     public function renderingShowsRecipeNumbers(): void
     {
-        $this->preview = $this->review = $this->preparations = $this->openNotes = null;
+        $this->preview = $this->review = $this->made = $this->openNotes = null;
     }
 
     #[Unexposed]

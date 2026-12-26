@@ -55,19 +55,22 @@ class Product extends Model implements RefusesDeletion
         return $this->hasMany(PreparationIngredient::class);
     }
 
-    /** «كرانولا» مستعمل بتحضير: صوص الكرانولا; null when no preparation is made of it. */
-    public function usedInPreparations(): ?string
+    /** «كرانولا» مستعمل بـ: بارفيه، صوص الكرانولا (تحضير); null when nothing is made of it. */
+    public function usedIn(): ?string
     {
-        $names = Preparation::query()->whereIn('id', $this->preparationLines()->select('preparation_id'))->orderBy('name')->pluck('name');
+        $products = self::query()->whereHas('recipe.ingredients', fn ($line) => $line->where('ingredient_product_id', $this->getKey()))
+            ->orderBy('name')->pluck('name');
+        $preparations = Preparation::query()->whereIn('id', $this->preparationLines()->select('preparation_id'))
+            ->orderBy('name')->pluck('name')->map(fn (string $name) => "{$name} (تحضير)");
+        $names = [...$products, ...$preparations];
 
-        return $names->isEmpty() ? null
-            : "«{$this->name}» مستعمل ".($names->count() === 1 ? 'بتحضير: ' : 'بتحضيرات: ').ArabicCount::names($names);
+        return $names === [] ? null : "«{$this->name}» مستعمل بـ: ".ArabicCount::names($names);
     }
 
-    /** Why it cannot be deleted now: a preparation is made of it (as the owner's decision 2a). */
+    /** Why it cannot be deleted now: something else is made of it (as the owner's decision 2a). */
     public function deletionBlocker(): ?string
     {
-        return ($used = $this->usedInPreparations()) === null ? null : "{$used}. شيله من مكوّناته أول، بعدين احذفه.";
+        return ($used = $this->usedIn()) === null ? null : "{$used}. شيله من مكوّناتها أول، بعدين احذفه.";
     }
 
     /** The menu section it sits in, if any (one of its own brand's). */

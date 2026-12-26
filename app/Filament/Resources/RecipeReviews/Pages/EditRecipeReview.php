@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\RecipeReviews\Pages;
 
+use App\Data\Nutrition\Made;
 use App\Enums\NutritionApprovalStatus;
 use App\Filament\Resources\PreparationReviews\PreparationReviewResource;
 use App\Filament\Resources\RecipeReviews\RecipeReviewResource;
@@ -37,10 +38,15 @@ class EditRecipeReview extends EditRecord implements ShowsRecipe
         return RecipeReviewResource::subheading((string) $this->product()->loadMissing('brand')->brand?->name);
     }
 
+    /** A product with no foods yet is not in «اعتماد الوصفات»: there is nothing to correct. */
     #[Unexposed]
-    public function preparationUrl(int $id): string
+    public function madeUrl(string $key): ?string
     {
-        return PreparationReviewResource::getUrl('edit', ['record' => $id, 'meal' => $this->product()->getKey()]);
+        if (($product = Made::id(Made::PRODUCT, $key)) !== null) {
+            return ($this->made()[$key]['lines'] ?? []) === [] ? null : RecipeReviewResource::getUrl('edit', ['record' => $product]);
+        }
+
+        return PreparationReviewResource::getUrl('edit', ['record' => Made::id(Made::PREPARATION, $key), 'meal' => $this->product()->getKey()]);
     }
 
     /** @return array<Action> */

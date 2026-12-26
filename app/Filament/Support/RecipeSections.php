@@ -2,6 +2,7 @@
 
 namespace App\Filament\Support;
 
+use App\Data\Nutrition\Made;
 use App\Data\Nutrition\PreviewedRecipe;
 use App\Filament\Clusters\Brands\Resources\Products\Schemas\AllergenField;
 use App\Filament\Clusters\Brands\Resources\Products\Schemas\IngredientRows;
@@ -29,7 +30,7 @@ final class RecipeSections
 
     private const COOKING = 'recipe-cooking';
 
-    private const PREPARATIONS = 'recipe-preparations';
+    private const MADE = 'recipe-preparations';
 
     private const ALLERGENS = 'recipe-allergens';
 
@@ -66,11 +67,11 @@ final class RecipeSections
                 ]),
             self::tab(self::COOKING, 'الطبخة', fn (ShowsRecipe $livewire) => $livewire->recipeBegun() && $livewire->preview()->lacksWeight() ? self::INCOMPLETE : null)
                 ->schema([Group::make(ProductForm::cookingFields())->relationship('recipe')->columns(2)]),
-            self::tab(self::PREPARATIONS, 'التحضيرات', fn (ShowsRecipe $livewire) => (string) count($livewire->preparations()))
-                ->visible(fn (ShowsRecipe $livewire) => $livewire->preparations() !== [])
+            self::tab(self::MADE, fn (ShowsRecipe $livewire) => self::madeLabel($livewire->made()), fn (ShowsRecipe $livewire) => (string) count($livewire->made()))
+                ->visible(fn (ShowsRecipe $livewire) => $livewire->made() !== [])
                 ->schema([
-                    View::make('filament.recipe.preparations')
-                        ->viewData(fn (ShowsRecipe $livewire) => ['preparations' => $livewire->preparations(), 'url' => $livewire->preparationUrl(...)]),
+                    View::make('filament.recipe.made')
+                        ->viewData(fn (ShowsRecipe $livewire) => ['made' => $livewire->made(), 'url' => $livewire->madeUrl(...)]),
                 ]),
             self::tab(self::ALLERGENS, 'مسبّبات الحساسية', fn (ShowsRecipe $livewire) => $livewire->recipeBegun() && $livewire->preview()->lacksAllergens ? self::INCOMPLETE : null)
                 ->schema([
@@ -98,15 +99,34 @@ final class RecipeSections
         return match (true) {
             $preview->lacksRows() => self::ROWS,
             $preview->lacksWeight() => self::COOKING,
-            $preview->wrongPreparation !== null => self::PREPARATIONS,
+            $preview->wrongMade !== null => self::MADE,
             $preview->impossible !== null => self::COOKING,
             $preview->lacksAllergens => self::ALLERGENS,
             default => null,
         };
     }
 
-    /** @param  \Closure  $badge  how many there are, or that something is missing */
-    private static function tab(string $id, string $label, \Closure $badge): Tab
+    /**
+     * What the tab of the restaurant's own is called, after what is in it.
+     *
+     * @param  array<string, mixed>  $made  ShowsRecipe::made
+     */
+    public static function madeLabel(array $made): string
+    {
+        $products = count(array_filter(array_keys($made), fn (string $key) => Made::id(Made::PRODUCT, $key) !== null));
+
+        return match ($products) {
+            0 => 'التحضيرات',
+            count($made) => 'منتجات جوّاه',
+            default => 'تحضيرات ومنتجات',
+        };
+    }
+
+    /**
+     * @param  string|\Closure(ShowsRecipe): string  $label
+     * @param  \Closure  $badge  how many there are, or that something is missing
+     */
+    private static function tab(string $id, string|\Closure $label, \Closure $badge): Tab
     {
         return Tab::make($label)->id($id)->badge($badge)
             ->badgeColor(fn (?string $badge) => match (true) {

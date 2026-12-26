@@ -79,10 +79,10 @@ class ProductForm
                 ->arabicSearch(fn ($query) => BrandScope::brands($query, readOnly: true))
                 ->rules(fn (?Product $record) => [
                     ...(($ids = BrandScope::brandIds(auth()->user())) === null ? [] : [Rule::in($ids)]),
-                    // Its preparations stay with their brand, and hold only what is of it.
+                    // What is made of it stays with its brand, and holds only what is of that brand.
                     function (string $attribute, mixed $value, \Closure $fail) use ($record): void {
-                        if ($record !== null && (int) $value !== (int) $record->brand_id && $used = $record->usedInPreparations()) {
-                            $fail("{$used}. شيله من مكوّناته أول، بعدين انقله.");
+                        if ($record !== null && (int) $value !== (int) $record->brand_id && $used = $record->usedIn()) {
+                            $fail("{$used}. شيله من مكوّناتها أول، بعدين انقله.");
                         }
                     },
                 ])
@@ -159,6 +159,7 @@ class ProductForm
             'status' => $review?->status,
             'missing' => $review?->status->needsReview() ? $review->missing : [],
             'preview' => $page->preview(),
+            'madeTab' => RecipeSections::madeLabel($page->made()),
             'nutritionist' => $nutritionist ? BrandNutritionist::nameOf($nutritionist) : null,
             'place' => $brand instanceof Brand && $brand->kind === BrandKind::Brand ? 'براندك' : 'مطعمك',
             'approver' => $dish !== null && (auth()->user()?->can('approveNutrition', $dish) ?? false),
@@ -181,7 +182,7 @@ class ProductForm
                 Section::make('٢. شو فيه؟')
                     ->description('كل مكوّن بكميته متل ما بتطبخه. الوزن بيطلع لحاله.')
                     ->headerActions([self::newPreparation()])
-                    ->components([IngredientRows::repeater()]),
+                    ->components([IngredientRows::repeater(own: false)]),
                 Section::make('٣. الطبخة')
                     ->columns(2)
                     ->components(self::cookingFields()),

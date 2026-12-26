@@ -252,7 +252,7 @@ class ProductPageTest extends TestCase
         $this->line($product->recipe, ['preparation_id' => $theirs->id, 'amount' => 20]);
 
         $page = Livewire::test(EditProduct::class, ['record' => $product->id])->assertDontSee('خلطة سرية');
-        $this->assertSame([], array_keys($page->instance()->preparations()));
+        $this->assertSame([], array_keys($page->instance()->made()));
     }
 
     /** Whoever sees every product without changing any reads the same page, and changes nothing on it. */

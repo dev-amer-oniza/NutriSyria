@@ -2,6 +2,7 @@
 
 namespace App\Filament\Clusters\Brands\Resources\Products\Pages;
 
+use App\Data\Nutrition\Made;
 use App\Filament\Clusters\Brands\Resources\Preparations\PreparationResource;
 use App\Filament\Clusters\Brands\Resources\Products\ProductResource;
 use App\Filament\Support\Concerns\HiddenFromAdmin;
@@ -37,11 +38,13 @@ class EditProduct extends EditRecord implements ShowsRecipe
         return implode(' · ', array_filter([$dish->category()->value('name'), $price])) ?: null;
     }
 
-    /** Back to this dish from it. */
+    /** A preparation leads back to this dish. */
     #[Unexposed]
-    public function preparationUrl(int $id): ?string
+    public function madeUrl(string $key): string
     {
-        return PreparationResource::getUrl('edit', ['record' => $id, 'return' => ProductResource::getUrl('edit', ['record' => $this->product()])]);
+        return ($product = Made::id(Made::PRODUCT, $key)) !== null
+            ? ProductResource::getUrl('edit', ['record' => $product])
+            : PreparationResource::getUrl('edit', ['record' => Made::id(Made::PREPARATION, $key), 'return' => ProductResource::getUrl('edit', ['record' => $this->product()])]);
     }
 
     protected function getHeaderActions(): array

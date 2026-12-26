@@ -5,7 +5,7 @@ namespace App\Data\Nutrition;
 /**
  * One line of a recipe, as the analysis needs it: which approved record, how much of it, when.
  * Or something the brand makes itself (recordId 0), weighed in grams, which the analysis opens into
- * its own foods: one of its preparations, or inside a preparation one of its products.
+ * its own foods: one of its preparations, or one of its products.
  */
 final readonly class RecipeLine
 {

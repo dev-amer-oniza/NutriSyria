@@ -19,7 +19,8 @@ final class RecipeReviewForm
             ->columns(1)
             ->components([
                 View::make('filament.resources.recipe-reviews.status')
-                    ->viewData(fn (EditRecipeReview $livewire) => ['review' => $livewire->review(), 'preview' => $livewire->preview()]),
+                    ->viewData(fn (EditRecipeReview $livewire) => ['review' => $livewire->review(), 'preview' => $livewire->preview(),
+                        'madeTab' => RecipeSections::madeLabel($livewire->made())]),
                 RecipeSections::breakdown(),
                 RecipeSections::tabs(),
             ]);

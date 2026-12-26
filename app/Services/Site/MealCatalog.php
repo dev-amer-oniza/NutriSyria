@@ -168,6 +168,7 @@ class MealCatalog
                 'brand:id,name,slug,kind,is_platform',
                 'recipeIngredients.ingredientRecord.food:id,name_ar',
                 'recipeIngredients.preparation:id,name',
+                'recipeIngredients.ingredientProduct:id,name',
             ])
             ->get()
             // "Changed after approval" values no longer describe the recipe: keep them off the site.
@@ -177,7 +178,7 @@ class MealCatalog
 
     /**
      * The products one of whose foods stands in for a food we lack, in the recipe itself or inside
-     * a preparation, however deep (MadeGraph).
+     * what else it is made of, however deep (MadeGraph).
      *
      * @return array<int, true> by product id
      */
@@ -207,13 +208,13 @@ class MealCatalog
         $verification = $this->verification($values, $estimated);
         $serving = $this->servingGrams($product);
         $factor = ($serving ?? 100) / 100;
-        // The site names a preparation itself ("كريمة تمر"), not its foods (the owner's decision 1a).
+        // The site names what the restaurant made itself ("كريمة تمر"), not its foods (the owner's decision 1a).
         $names = [];
         foreach ($product->recipeIngredients as $line) {
             if (! $line instanceof ProductRecipeIngredient) {
                 continue;
             }
-            $names[] = $line->preparation !== null ? $line->preparation->name : $line->ingredientRecord?->food?->name_ar;
+            $names[] = $line->preparation->name ?? $line->ingredientProduct->name ?? $line->ingredientRecord?->food?->name_ar;
         }
         $names = array_values(array_unique(array_filter($names)));
 

@@ -188,13 +188,14 @@ final class RecipeReviewsTable
         return count(self::brands()) > 1 ? $product->brand?->name : null;
     }
 
-    /** By the meal, or anything in it: a food, or a preparation by its name. */
+    /** By the meal, or anything in it: a food, or a preparation or another product by its name. */
     private static function search(Builder $query, string $search): Builder
     {
         return $query->where(fn (Builder $q) => ArabicSearch::constrain($q, ['products.name'], $search)
             ->orWhereHas('recipeIngredients', fn (Builder $line) => $line->where(fn (Builder $line) => $line
                 ->whereHas('ingredientRecord.food', fn (Builder $food) => ArabicSearch::constrain($food, ['name_ar'], $search))
-                ->orWhereHas('preparation', fn (Builder $prep) => ArabicSearch::constrain($prep, ['name'], $search)))));
+                ->orWhereHas('preparation', fn (Builder $prep) => ArabicSearch::constrain($prep, ['name'], $search))
+                ->orWhereHas('ingredientProduct', fn (Builder $product) => ArabicSearch::constrain($product, ['name'], $search)))));
     }
 
     /**

@@ -9,6 +9,7 @@ use App\Filament\Clusters\Brands\Resources\Categories\ProductCategoryResource;
 use App\Models\FoodSourceRecord;
 use App\Models\MeasureUnit;
 use App\Models\Preparation;
+use App\Models\PreparationIngredient;
 use App\Models\Product;
 use App\Services\Import\ArabicNormalizer;
 use App\Services\Nutrition\GramsConversion;
@@ -44,7 +45,14 @@ class IngredientRows
     /** The four values a record needs to be usable on its own (the owner's decision 2a). */
     private const CORE = ['energy_kcal' => 'السعرات', 'protein_g' => 'البروتين', 'fat_g' => 'الدهون', 'carbohydrate_g' => 'الكربوهيدرات'];
 
-    public static function repeater(): Repeater
+    /** Where a row of a product's recipe keeps what the brand made itself, by its kind. */
+    private const PRODUCT_COLUMNS = [Made::PREPARATION => 'preparation_id', Made::PRODUCT => 'ingredient_product_id'];
+
+    /** And a row of a preparation. */
+    private const PREPARATION_COLUMNS = [Made::PRODUCT => 'product_id'];
+
+    /** @param  bool  $own  what the restaurant makes itself is offered beside the foods; a kitchen dish has none */
+    public static function repeater(bool $own = true): Repeater
     {
         return Repeater::make('ingredients')
             ->hiddenLabel()
@@ -53,16 +61,13 @@ class IngredientRows
             // One line per ingredient, like a shopping list: easy to scan, no card per row.
             ->table([...self::columns(food: 34, amount: 11, unit: 16, size: 17, weight: 12),
                 TableColumn::make('على الوجه')->width('10%')->verticalAlignment('ns-cell-top')])
-            ->schema(self::fields(Made::PREPARATION))
+            ->schema(self::fields($own))
             // A new dish opens on its first row. A row left completely empty is not saved, so a
             // dish can be kept before its recipe is written; a started row asks for the rest.
             ->defaultItems(1)
-            ->mutateRelationshipDataBeforeCreateUsing(fn (array $data): ?array => self::isBlank($data) ? null : self::toColumns($data))
-            ->mutateRelationshipDataBeforeSaveUsing(fn (array $data): array => self::toColumns($data))
-            // A preparation line shows in the same field as a food: "p12" (كريمة تمر · تحضيري).
-            ->mutateRelationshipDataBeforeFillUsing(fn (array $data): array => $data['preparation_id'] ?? null
-                ? [...$data, 'food_source_record_id' => Made::key(Made::PREPARATION, (int) $data['preparation_id'])]
-                : $data)
+            ->mutateRelationshipDataBeforeCreateUsing(fn (array $data): ?array => self::isBlank($data) ? null : self::toColumns($data, self::PRODUCT_COLUMNS))
+            ->mutateRelationshipDataBeforeSaveUsing(fn (array $data): array => self::toColumns($data, self::PRODUCT_COLUMNS))
+            ->mutateRelationshipDataBeforeFillUsing(fn (array $data): array => self::toField($data, self::PRODUCT_COLUMNS))
             ->addActionLabel('أضف مكوّناً')
             // Narrow screens (a phone): a compact two-column card per row (theme.css).
             ->extraAttributes(['class' => 'ns-recipe-rows'])
@@ -71,8 +76,8 @@ class IngredientRows
     }
 
     /**
-     * What a preparation is made of (تحضيراتي): the same rows, without "على الوجه", with the brand's
-     * own products in the place of its preparations (the owner's request).
+     * What a preparation is made of (تحضيراتي): the same rows, without "على الوجه", and of foods
+     * only (the owner's request). One of the brand's products saved in it before stays, and counts.
      */
     public static function preparationRepeater(): Repeater
     {
@@ -81,14 +86,12 @@ class IngredientRows
             ->relationship('ingredients')
             ->orderColumn('sort_order')
             ->table(self::columns(food: 40, amount: 14, unit: 18, size: 16, weight: 12))
-            ->schema(array_slice(self::fields(Made::PRODUCT), 0, 5))
+            ->schema(array_slice(self::fields(own: false), 0, 5))
             ->defaultItems(1)
             ->minItems(1)
-            ->mutateRelationshipDataBeforeCreateUsing(fn (array $data): ?array => self::isBlank($data) ? null : self::toPreparationColumns($data))
-            ->mutateRelationshipDataBeforeSaveUsing(fn (array $data): array => self::toPreparationColumns($data))
-            ->mutateRelationshipDataBeforeFillUsing(fn (array $data): array => $data['product_id'] ?? null
-                ? [...$data, 'food_source_record_id' => Made::key(Made::PRODUCT, (int) $data['product_id'])]
-                : $data)
+            ->mutateRelationshipDataBeforeCreateUsing(fn (array $data): ?array => self::isBlank($data) ? null : self::toColumns($data, self::PREPARATION_COLUMNS))
+            ->mutateRelationshipDataBeforeSaveUsing(fn (array $data): array => self::toColumns($data, self::PREPARATION_COLUMNS))
+            ->mutateRelationshipDataBeforeFillUsing(fn (array $data): array => self::toField($data, self::PREPARATION_COLUMNS))
             ->addActionLabel('أضف مكوّناً')
             ->extraAttributes(['class' => 'ns-recipe-rows'])
             ->reorderable()
@@ -115,26 +118,42 @@ class IngredientRows
         ];
     }
 
-    /** @param  array<string, mixed>  $data  the row as typed → the columns it is saved in */
-    private static function toColumns(array $data): array
+    /**
+     * The row as typed → the columns it is saved in.
+     *
+     * @param  array<string, mixed>  $data
+     * @param  array<string, string>  $columns
+     * @return array<string, mixed>
+     */
+    private static function toColumns(array $data, array $columns): array
     {
-        return self::columnsOf($data, 'preparation_id', Made::id(Made::PREPARATION, $data['food_source_record_id'] ?? null));
-    }
+        $value = $data['food_source_record_id'] ?? null;
+        $made = self::isMade($value);
 
-    /** @param  array<string, mixed>  $data */
-    private static function toPreparationColumns(array $data): array
-    {
-        return self::columnsOf($data, 'product_id', Made::id(Made::PRODUCT, $data['food_source_record_id'] ?? null));
-    }
-
-    /** @param  array<string, mixed>  $data */
-    private static function columnsOf(array $data, string $column, ?int $made): array
-    {
         return [...$data,
-            $column => $made,
-            'food_source_record_id' => $made ? null : $data['food_source_record_id'],
+            ...array_combine($columns, array_map(fn (string $kind) => Made::id($kind, $value), array_keys($columns))),
+            'food_source_record_id' => $made ? null : $value,
             'food_portion_id' => $made ? null : ($data['food_portion_id'] ?? null),
         ];
+    }
+
+    /**
+     * And back: what the brand made shows in the same field as a food, by its key: "p12" (كريمة تمر
+     * · تحضيري), "m7" (كرانولا · منتجي).
+     *
+     * @param  array<string, mixed>  $data
+     * @param  array<string, string>  $columns
+     * @return array<string, mixed>
+     */
+    private static function toField(array $data, array $columns): array
+    {
+        foreach ($columns as $kind => $column) {
+            if ($data[$column] ?? null) {
+                $data['food_source_record_id'] = Made::key($kind, (int) $data[$column]);
+            }
+        }
+
+        return $data;
     }
 
     /** Something the brand made itself is on the row, of either kind: weighed in grams, with no sizes. */
@@ -144,25 +163,24 @@ class IngredientRows
     }
 
     /**
-     * @param  string  $own  what of the brand's own may be picked beside the foods: its preparations
-     *                       in a recipe (Made::PREPARATION), its products in a preparation (Made::PRODUCT)
+     * @param  bool  $own  what the brand makes itself may be picked beside the foods
      * @return list<Component|Field>
      */
-    private static function fields(string $own): array
+    private static function fields(bool $own): array
     {
         return [
             Select::make('food_source_record_id')
                 ->label('المكوّن')
-                ->placeholder($own === Made::PRODUCT ? 'اكتب اسمه: تمر، حليب، أو منتج عندك…' : 'اكتب اسمه: عدس، بصل، زيت زيتون…')
+                ->placeholder('اكتب اسمه: عدس، بصل، زيت زيتون…')
                 // Approved records only: pending or rejected data never reaches a recipe. What the
-                // brand made itself first (كريمة تمر · تحضيري).
+                // brand made itself first (كريمة تمر · تحضيري، كرانولا · منتجي).
                 // The same list for every row: built once per request, not once per row.
-                ->options(fn ($livewire) => array_map(e(...), self::ownOptions($livewire, $own))
+                ->options(fn ($livewire) => ($own ? array_map(e(...), self::ownOptions($livewire)) : [])
                     + self::memo('ingredient_options', fn () => self::options(withNotes: true)))
-                ->getSearchResultsUsing(fn (string $search, $livewire) => array_map(e(...), self::ownOptions($livewire, $own, $search))
+                ->getSearchResultsUsing(fn (string $search, $livewire) => ($own ? array_map(e(...), self::ownOptions($livewire, $search)) : [])
                     + self::options($search, withNotes: true))
                 ->getOptionLabelUsing(fn ($value, $livewire) => self::isMade($value)
-                    ? (($name = self::ownOptions($livewire, $own)[$value] ?? self::ownLabel((string) $value)) === null ? null : e($name))
+                    ? (($name = ($own ? self::ownOptions($livewire) : self::savedIn($livewire))[$value] ?? self::ownLabel((string) $value)) === null ? null : e($name))
                     : (self::memo('ingredient_options', fn () => self::options(withNotes: true))[(int) $value]
                     ?? self::memo("ingredient_label.{$value}", function () use ($value) {
                         $r = FoodSourceRecord::with(['food', 'foodForm', 'dataSource'])->find($value);
@@ -181,7 +199,7 @@ class IngredientRows
                 // A searchable select accepts any id the browser sends: check it on the server.
                 ->rules(fn ($livewire) => [function (string $attribute, mixed $value, \Closure $fail) use ($livewire, $own): void {
                     $ok = self::isMade($value)
-                        ? array_key_exists((string) $value, self::ownOptions($livewire, $own))
+                        ? array_key_exists((string) $value, $own ? self::ownOptions($livewire) : self::savedIn($livewire))
                         : FoodSourceRecord::query()->whereKey((int) $value)->where('status', FoodSourceStatus::Active)->exists();
                     if (! $ok) {
                         $fail('اختار مكوّناً من القائمة.');
@@ -255,16 +273,15 @@ class IngredientRows
     }
 
     /**
-     * What the brand made itself, by key: its preparations ("كريمة تمر · تحضيري" by "p12") for the
-     * product being written, or its products ("كرانولا · منتجي" by "m7") for the preparation being
-     * written. Of that one brand, and only for those who may write with them: its own people, and
-     * whoever approves its recipes («كريمة تمر (تحضير خاص)»). One that is itself made with what is
-     * being written is not there: it would be inside itself.
+     * What the brand made itself, by key, for the product being written: its preparations ("كريمة
+     * تمر · تحضيري" by "p12"), then its other products ("كرانولا · منتجي" by "m7"). Of that one
+     * brand, and only for those who may write with them: its own people, and whoever approves its
+     * recipes («كريمة تمر (تحضير خاص)»). One that is itself made with what is being written is not
+     * there: it would be inside itself.
      *
-     * @param  string  $own  Made::PREPARATION or Made::PRODUCT
      * @return array<string, string>
      */
-    public static function ownOptions(mixed $livewire, string $own, ?string $search = null): array
+    public static function ownOptions(mixed $livewire, ?string $search = null): array
     {
         $user = auth()->user();
         $brandId = self::typedBrand($livewire);
@@ -272,23 +289,38 @@ class IngredientRows
             return [];
         }
 
-        $all = self::memo("ingredient_own.{$own}.{$brandId}", function () use ($user, $brandId, $own, $livewire) {
+        $all = self::memo("ingredient_own.{$brandId}", function () use ($user, $brandId, $livewire) {
             $owns = self::ownsPreparationsOf($brandId);
             $approves = ! $user->isSuperAdmin() && ($user->allows(Access::NUTRITION_APPROVE) || $user->reviewsBrand($brandId));
             if (! $owns && ! $approves) {
                 return [];
             }
             $written = self::recordOf($livewire);
-            $graph = app(MadeGraph::class);
-            [$query, $within, $suffix] = $own === Made::PREPARATION
-                ? [Preparation::query(), $written instanceof Product ? $graph->uses([], [(int) $written->id])['preparations'] : [], $owns ? ' · تحضيري' : ' (تحضير خاص)']
-                : [Product::query(), $written instanceof Preparation ? $graph->uses([(int) $written->id])['products'] : [], $owns ? ' · منتجي' : ' (منتج)'];
+            $within = $written instanceof Product ? app(MadeGraph::class)->uses([], [(int) $written->id]) : ['preparations' => [], 'products' => []];
+            $named = fn (Builder $query, array $except, string $kind, string $suffix): array => $query->where('brand_id', $brandId)->whereKeyNot($except)
+                ->orderBy('name')->pluck('name', 'id')->mapWithKeys(fn (string $name, int $id) => [Made::key($kind, $id) => $name.$suffix])->all();
 
-            return $query->where('brand_id', $brandId)->whereKeyNot($within)->orderBy('name')->pluck('name', 'id')
-                ->mapWithKeys(fn (string $name, int $id) => [Made::key($own, $id) => $name.$suffix])->all();
+            return $named(Preparation::query(), $within['preparations'], Made::PREPARATION, $owns ? ' · تحضيري' : ' (تحضير خاص)')
+                + $named(Product::query(), [...$within['products'], ...($written instanceof Product ? [(int) $written->id] : [])], Made::PRODUCT, $owns ? ' · منتجي' : ' (منتج)');
         });
 
         return blank($search) ? $all : array_filter($all, fn (string $label) => str_contains(ArabicNormalizer::normalize($label), ArabicNormalizer::normalize($search)));
+    }
+
+    /**
+     * The brand's products saved in the preparation being written, from when they were offered
+     * there: it can still be saved with them, and no other is accepted.
+     *
+     * @return array<string, string> by key
+     */
+    private static function savedIn(mixed $livewire): array
+    {
+        $written = self::recordOf($livewire);
+
+        return ! $written instanceof Preparation ? [] : self::memo("ingredient_saved.{$written->id}", fn () => Product::query()
+            ->where('brand_id', $written->brand_id)
+            ->whereIn('id', PreparationIngredient::query()->where('preparation_id', $written->id)->whereNotNull('product_id')->select('product_id'))
+            ->pluck('name', 'id')->mapWithKeys(fn (string $name, int $id) => [Made::key(Made::PRODUCT, $id) => "{$name} (منتج)"])->all());
     }
 
     /**

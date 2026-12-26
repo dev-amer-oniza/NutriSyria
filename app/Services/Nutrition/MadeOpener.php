@@ -61,12 +61,12 @@ final class MadeOpener
     }
 
     /**
-     * These grams of it, food by food. A product inside a preparation keeps its foods together
-     * (inside), so the preparation is read as it was written. weighs is each food's share of the
-     * grams used: cooked down (or with water added) it weighs what the recipe says it uses, not its
-     * raw foods.
+     * These grams of it, food by food. What the brand made that is itself in it keeps its foods
+     * together (inside), so it is read as it was written. weighs is each food's share of the grams
+     * used: cooked down (or with water added) it weighs what the recipe says it uses, not its raw
+     * foods.
      *
-     * @return list<array{record: int, grams: float, weighs: float, inside: array{row: int, id: int, name: string, grams: float}|null}>
+     * @return list<array{record: int, grams: float, weighs: float, inside: array{row: int, key: string, name: string, grams: float}|null}>
      */
     public function open(Made $made, float $grams): array
     {
@@ -79,13 +79,12 @@ final class MadeOpener
         $out = [];
         foreach ($batch['rows'] as $i => $row) {
             $raw = array_sum($row['foods']);
-            $product = Made::id(Made::PRODUCT, $row['key']);
             foreach ($row['foods'] as $record => $food) {
                 $out[] = [
                     'record' => $record,
                     'grams' => $food * $scale,
                     'weighs' => $raw > 0 ? $row['went'] * $food / $raw * $share : 0.0,
-                    'inside' => $product === null ? null : ['row' => $i, 'id' => $product, 'name' => $row['name'], 'grams' => $row['went'] * $scale],
+                    'inside' => $row['key'] === null ? null : ['row' => $i, 'key' => $row['key'], 'name' => $row['name'], 'grams' => $row['went'] * $scale],
                 ];
             }
         }
@@ -145,7 +144,7 @@ final class MadeOpener
             return $this->batches[$made->key];
         }
         if (isset($this->opening[$made->key])) {
-            return self::blocked("«{$made->name}» صار جوّا حاله. شيله من التحضير، أو شيل التحضير من وصفته.");
+            return self::blocked("«{$made->name}» صار جوّا حاله. شيله من مكوّنات الشي اللي هو مصنوع منه.");
         }
 
         $this->opening[$made->key] = true;

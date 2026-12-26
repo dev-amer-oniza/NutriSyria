@@ -1,6 +1,7 @@
 {{--
     Where the recipe stands, in one line for whoever approves it, and what their edit will do.
-    $review: App\Data\Nutrition\RecipeReview of the saved recipe; $preview: PreviewedRecipe, as typed now.
+    $review: App\Data\Nutrition\RecipeReview of the saved recipe; $preview: PreviewedRecipe, as typed now;
+    $madeTab: what the tab with the restaurant's own in it is called (RecipeSections::madeLabel).
 --}}
 @php
     use App\Enums\NutritionApprovalStatus as S;
@@ -14,7 +15,7 @@
         $review->status === S::ChangesRequested => ['gray', 'عند المطعم للتعديل.', 'عليها ملاحظة مفتوحة. بيوصلك إشعار لما يعدّلها، أو سكّرها من «ملاحظات المراجعة» واعتمدها إنت.'],
         $blocker !== null => ['danger', $blocker.'.', match (true) {
             $preview->missing !== [] || $preview->lacksAllergens => 'ما بتنعتمد قبل ما ينحل هالشي: عدّلها هون، أو ابعت ملاحظة للمطعم.',
-            $preview->wrongPreparation !== null => 'الغلط بوزن التحضير، مو بهالوجبة: افتحه من «التحضيرات».',
+            $preview->wrongMade !== null => 'الغلط بوزن '.($preview->wrongMade['product'] ? 'المنتج اللي جوّاها' : 'التحضير')."، مو بهالوجبة: افتحه من «{$madeTab}».",
             default => 'ما بتنعتمد هيك: راجع الوزن والعدد بـ«الطبخة».',
         }],
         $review->status === S::Changed => ['warning', $review->changes === [] ? 'تغيّرت بعد الاعتماد.' : 'تغيّرت بعد الاعتماد: '.RecipeDiff::text($review->changes, 8).'.', 'مو ظاهرة بالموقع لحد ما تعتمدها.'],

@@ -3,8 +3,9 @@
 namespace App\Data\Nutrition;
 
 /**
- * Something a brand makes and then uses as an ingredient: a preparation (كريمة تمر) in its products,
- * or one of its products (كرانولا بالجوز) in its preparations. Its recipe, as the analysis opens it.
+ * Something a brand makes and then uses as an ingredient of a product: a preparation (كريمة تمر) or
+ * another of its products (كرانولا بالجوز), which a preparation may hold too. Its recipe, as the
+ * analysis opens it.
  */
 final readonly class Made
 {

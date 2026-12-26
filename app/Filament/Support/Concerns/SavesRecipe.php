@@ -27,7 +27,7 @@ use Livewire\Attributes\On;
  *    save is refused with the reason (the owner's rule); a waiting one can be approved with the
  *    same press («احفظ واعتمد», decision 5a);
  *  - by anyone else (its restaurant), a changed recipe goes back for approval as always, and when
- *    the product is in a preparation, so do the meals with it: their names come first
+ *    the product is in others, or in a preparation, so do the meals with it: their names come first
  *    (AsksBeforeLeavingMenu);
  *  - a recipe someone else changed while the page was open is never written over.
  */
@@ -44,7 +44,7 @@ trait SavesRecipe
 
     private bool $wasApproved = false;
 
-    /** @var Collection<int, Product>|null the meals with a preparation this one is in, before this save */
+    /** @var Collection<int, Product>|null the meals this one is in, before this save */
     private ?Collection $mealsWith = null;
 
     /** People saw it on the site before this save. */
@@ -113,8 +113,8 @@ trait SavesRecipe
     }
 
     /**
-     * The page itself says a changed dish waits for approval again; the meals it reaches through a
-     * preparation are not in sight, so they are asked about, with it.
+     * The page itself says a changed dish waits for approval again; the meals made with it are not
+     * in sight, so they are asked about, with it.
      *
      * @param  Collection<int, Product>  $with
      */
@@ -127,8 +127,8 @@ trait SavesRecipe
         }
         $itself = $this->wasOnMenu && $this->recipeStatus() !== NutritionApprovalStatus::Approved ? [(string) $this->product()->name] : [];
 
-        // What changed, and why it reaches a meal that is not on this page: «كرانولا» مستعمل بتحضير: صوص.
-        $why = array_filter([RecipeDiff::text(RecipeDiff::between($this->recipeBefore, $this->recipeNow())), $this->product()->usedInPreparations()]);
+        // What changed, and why it reaches a meal that is not on this page: «كرانولا» مستعمل بـ: بارفيه.
+        $why = array_filter([RecipeDiff::text(RecipeDiff::between($this->recipeBefore, $this->recipeNow())), $this->product()->usedIn()]);
 
         $this->askFirst(implode('. ', $why), [...$itself, ...$names]);
     }
@@ -156,7 +156,7 @@ trait SavesRecipe
         }
 
         $with = PreparationReviews::approved($this->mealsWith ?? new Collection)->count();
-        $also = $with > 0 ? ArabicCount::meals($with).' فيها تحضير منها، وهي معتمدة بأرقامها الجديدة.' : null;
+        $also = $with > 0 ? ArabicCount::meals($with).' فيها هالمنتج، وهي معتمدة بأرقامها الجديدة.' : null;
 
         return match (true) {
             $this->notApproved !== null => Notification::make()->title('انحفظت، بس ما اعتُمدت')->body($this->notApproved)->warning()->persistent(),
