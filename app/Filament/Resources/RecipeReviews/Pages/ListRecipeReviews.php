@@ -15,6 +15,7 @@ use App\Services\Nutrition\PreparationReviews;
 use App\Services\Nutrition\RecipeDiff;
 use App\Services\Nutrition\RecipeReviews;
 use App\Support\ArabicCount;
+use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Support\Components\Attributes\Unexposed;
@@ -67,7 +68,7 @@ class ListRecipeReviews extends ListRecords
         $user = auth()->user();
         $waiting = $user instanceof User ? app(RecipeReviews::class)->waitingFor($user) : 0;
 
-        return RecipeReviewResource::subheading('القيم لحجم البيع: الكيس، الصحن، القطعة. '
+        return RecipeReviewResource::subheading('أرقام كل وجبة لحجم البيع: الكيس، الصحن، القطعة. '
             .($waiting > 0 ? "بانتظارك\u{A0}{$waiting}." : 'ما في شي ينتظرك هلّق.'));
     }
 
@@ -147,8 +148,9 @@ class ListRecipeReviews extends ListRecords
     }
 
     /**
-     * What was drawn is what may be approved from here on. Not when «التفاصيل» alone was drawn: the
-     * table behind it still shows the numbers it had.
+     * What was drawn is what may be approved from here on, and only where it could be: a grey
+     * «اعتمد» never approves, even if what stopped it was settled meanwhile. Not when a window
+     * alone was drawn: the table behind it still shows the numbers it had.
      */
     #[Unexposed]
     public function rendered(View $view): void
@@ -156,7 +158,23 @@ class ListRecipeReviews extends ListRecords
         if ($view->name() !== $this->getView()) {
             return;
         }
-        $this->seen = array_map(fn (RecipeReview $review) => $review->version, $this->reviews ?? []);
+        $this->seen = array_map(fn (RecipeReview $review) => $review->version,
+            array_filter($this->reviews ?? [], fn (RecipeReview $review) => $review->approvable()));
+    }
+
+    /** «اعتمد» on a row: approves it, or says what stops it (the owner's decision 1a). */
+    #[Unexposed]
+    public function approveRow(Product $product): void
+    {
+        $refusal = $this->reviewOf($product)->refusal();
+        if ($refusal === null) {
+            $this->approve([$product]);
+
+            return;
+        }
+        Notification::make()->warning()->title("«{$product->name}» ما بتنعتمد هلّق")->body($refusal)
+            ->actions([Action::make('recipe')->label('الوصفة')->button()->url(RecipeReviewResource::getUrl('edit', ['record' => $product]))])
+            ->send();
     }
 
     /**

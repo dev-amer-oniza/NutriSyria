@@ -14,6 +14,14 @@ final class SourceNote
     /** Longer than any USDA description; a note typed by hand may run on. */
     private const MAX = 220;
 
+    /** "USDA Foundation Foods" → "Foundation": the source's name fits one line on a phone. */
+    public static function source(string $name): string
+    {
+        $short = trim((string) preg_replace('/^USDA\s+|\s+Foods$/u', '', $name));
+
+        return $short !== '' ? $short : $name;
+    }
+
     /** @return list<string> its parts, one per line: «مقاربة: …», then the source's own words */
     public static function parts(?string $notes): array
     {

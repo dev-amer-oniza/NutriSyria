@@ -6,8 +6,8 @@
 @php
     $kcal = $preview['whole']['energy_kcal'];
     $macros = ['protein_g' => 'بروتين', 'carbohydrate_g' => 'كربوهيدرات', 'fat_g' => 'دهون'];
-    $number = fn (?float $amount, int $decimals = 1): string => $amount !== null ? number_format($amount, $decimals) : '—';
-    $hundred = [$number($preview['per100g']['energy_kcal'], 0).' سعرة'];
+    $number = \App\Support\Amount::value(...);
+    $hundred = [$number($preview['per100g']['energy_kcal']).' سعرة'];
     foreach ($macros as $code => $label) {
         $hundred[] = $label.' '.$number($preview['per100g'][$code]).' غ';
     }
@@ -16,9 +16,9 @@
 <div class="flex flex-col gap-3">
     <div class="flex items-end justify-between gap-4">
         <div>
-            <div class="text-sm text-gray-500 dark:text-gray-400">الكمية كلها{{ $preview['grams'] ? ' ('.\App\Support\Amount::short($preview['grams'], 1).' غ)' : '' }}</div>
+            <div class="text-sm text-gray-500 dark:text-gray-400">الكمية كلها{{ $preview['grams'] ? ' ('.\App\Support\Amount::short($preview['grams']).' غ)' : '' }}</div>
             <div class="text-3xl font-bold tabular-nums text-gray-950 dark:text-white">
-                {{ $number($kcal, 0) }} <span class="text-base font-medium text-gray-500">سعرة</span>
+                {{ $number($kcal) }} <span class="text-base font-medium text-gray-500">سعرة</span>
             </div>
         </div>
         <span class="rounded-full bg-gray-100 px-2.5 py-1 text-xs text-gray-600 dark:bg-white/5 dark:text-gray-300">تقريبي</span>

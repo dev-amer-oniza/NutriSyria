@@ -71,7 +71,7 @@ class ProductForm
                     ->icon('heroicon-o-calculator')
                     ->components([
                         View::make('filament.clusters.brands.components.recipe-preview')
-                            ->viewData(fn (Get $get, $record) => ['preview' => app(RecipePreview::class)->of($get('recipe')), 'approved' => self::statusOf($record) === NutritionApprovalStatus::Approved]),
+                            ->viewData(fn (Get $get, $record, $livewire) => ['preview' => app(RecipePreview::class)->of($get('recipe'), IngredientRows::preparationBrand($livewire)), 'approved' => self::statusOf($record) === NutritionApprovalStatus::Approved]),
                     ]),
                 self::officialAnalysis(),
             ]);
@@ -186,56 +186,71 @@ class ProductForm
             Group::make([
                 Section::make('٢. شو فيه؟')
                     ->description('كل مكوّن بكميته متل ما بتطبخه. الوزن بيطلع لحاله.')
-                    // A preparation the dish needs (كريمة تمر) is made once on its own page and
-                    // then picked here like a food ("· تحضيري"). Restaurants and brands only.
-                    ->headerActions([
-                        Action::make('newPreparation')
-                            ->label('تحضير جديد')
-                            ->icon(Heroicon::OutlinedPlus)
-                            ->link()
-                            // Same tab, with the way back to this product (the owner's request);
-                            // unsaved changes here are guarded by the panel's leave-page alert.
-                            ->url(fn ($livewire) => PreparationResource::getUrl('create', ['return' => ($product = $livewire->getRecord()) instanceof Product
-                                ? ProductResource::getUrl('edit', ['record' => $product]) : ProductResource::getUrl('create')]))
-                            ->visible(fn () => (bool) auth()->user()?->can('create', Preparation::class)),
-                    ])
+                    ->headerActions([self::newPreparation()])
                     ->components([IngredientRows::repeater()]),
                 Section::make('٣. الطبخة')
                     ->columns(2)
-                    ->components([
-                        // What one serving is (the owner's decision 6a): the site then says "نص
-                        // الصحن" or "قطعتين" instead of "نص الحصة".
-                        ToggleButtons::make('serving_unit')
-                            ->label('شو بتبيع؟')
-                            ->options(ServingUnit::options())
-                            ->default(ServingUnit::Plate->value)
-                            ->inline()
-                            ->live()
-                            ->required()
-                            ->in(array_keys(ServingUnit::options()))
-                            ->helperText('القطعة بتنعدّ (كوكيز، بار)، والباقي بينقسم (نص الصحن).')
-                            ->columnSpanFull(),
-                        TextInput::make('servings')
-                            ->label(fn (Get $get) => 'كم '.self::unitOf($get('serving_unit'))->getLabel().' بتطلع الطبخة؟')
-                            ->numeric()
-                            ->inputMode('decimal')
-                            ->step('any')
-                            ->default(1)
-                            ->minValue(0.5)
-                            ->maxValue(9999)
-                            ->live(onBlur: true)
-                            ->required()
-                            ->helperText(fn (Get $get) => self::servingHint($get('servings'), $get('weight_after_cooking_g'), self::unitOf($get('serving_unit')))),
-                        TextInput::make('weight_after_cooking_g')
-                            ->label('كم بتوزن الطبخة كلها بعد الطبخ؟')
-                            ->numeric()
-                            ->inputMode('decimal')
-                            ->minValue(0)
-                            ->suffix('غرام')
-                            ->live(onBlur: true)
-                            ->helperText('زِن القدر فاضي وبعدين مليان، والفرق هو وزن الطبخة.'),
-                    ]),
+                    ->components(self::cookingFields()),
             ])->relationship('recipe'),
+        ];
+    }
+
+    /**
+     * A preparation the dish needs (كريمة تمر) is made once on its own page and then picked in the
+     * recipe like a food ("· تحضيري"). Restaurants and brands only.
+     */
+    public static function newPreparation(): Action
+    {
+        return Action::make('newPreparation')
+            ->label('تحضير جديد')
+            ->icon(Heroicon::OutlinedPlus)
+            ->link()
+            // Same tab, with the way back to this product (the owner's request);
+            // unsaved changes here are guarded by the panel's leave-page alert.
+            ->url(fn ($livewire) => PreparationResource::getUrl('create', ['return' => ($product = $livewire->getRecord()) instanceof Product
+                ? ProductResource::getUrl('edit', ['record' => $product]) : ProductResource::getUrl('create')]))
+            ->visible(fn () => (bool) auth()->user()?->can('create', Preparation::class));
+    }
+
+    /**
+     * What is sold, how many the dish makes, and what it all weighs.
+     *
+     * @return list<Field>
+     */
+    public static function cookingFields(): array
+    {
+        return [
+            // What one serving is (the owner's decision 6a): the site then says "نص
+            // الصحن" or "قطعتين" instead of "نص الحصة".
+            ToggleButtons::make('serving_unit')
+                ->label('شو بتبيع؟')
+                ->options(ServingUnit::options())
+                ->default(ServingUnit::Plate->value)
+                ->inline()
+                ->live()
+                ->required()
+                ->in(array_keys(ServingUnit::options()))
+                ->helperText('القطعة بتنعدّ (كوكيز، بار)، والباقي بينقسم (نص الصحن).')
+                ->columnSpanFull(),
+            TextInput::make('servings')
+                ->label(fn (Get $get) => 'كم '.self::unitOf($get('serving_unit'))->getLabel().' بتطلع الطبخة؟')
+                ->numeric()
+                ->inputMode('decimal')
+                ->step('any')
+                ->default(1)
+                ->minValue(0.5)
+                ->maxValue(9999)
+                ->live(onBlur: true)
+                ->required()
+                ->helperText(fn (Get $get) => self::servingHint($get('servings'), $get('weight_after_cooking_g'), self::unitOf($get('serving_unit')))),
+            TextInput::make('weight_after_cooking_g')
+                ->label('كم بتوزن الطبخة كلها بعد الطبخ؟')
+                ->numeric()
+                ->inputMode('decimal')
+                ->minValue(0)
+                ->suffix('غرام')
+                ->live(onBlur: true)
+                ->helperText('زِن القدر فاضي وبعدين مليان، والفرق هو وزن الطبخة.'),
         ];
     }
 

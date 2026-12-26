@@ -4,24 +4,24 @@
     sends it nowhere). Not official: the nutritionist approves.
 --}}
 @php
-    $kcal = $preview['perServing']['energy_kcal'];
+    $kcal = $preview->amount('energy_kcal');
     $macros = ['protein_g' => 'بروتين', 'carbohydrate_g' => 'كربوهيدرات', 'fat_g' => 'دهون'];
     $todo = array_values(array_filter([
-        $preview['complete'] === 0 ? 'أضف المكوّنات بكمياتها' : null,
-        $preview['complete'] > 0 && $preview['complete'] < $preview['rows'] ? 'كمّل الأسطر الناقصة' : null,
-        $preview['unconverted'] !== [] ? 'كمّل سطر: '.implode('، ', $preview['unconverted']).' (اختار الحجم، أو اكتبه بالغرام)' : null,
-        ! $preview['hasWeight'] ? 'اكتب وزن الطبخة بعد الطبخ' : null,
+        $preview->draft->lines === [] ? 'أضف المكوّنات بكمياتها' : null,
+        $preview->draft->lines !== [] && $preview->unfinished > 0 ? 'كمّل الأسطر الناقصة' : null,
+        ($preview->result?->unconvertedIngredients ?? []) !== [] ? 'كمّل سطر: '.implode('، ', array_column($preview->result->unconvertedIngredients, 'label')).' (اختار الحجم، أو اكتبه بالغرام)' : null,
+        $preview->lacksWeight() ? 'اكتب وزن الطبخة بعد الطبخ' : null,
         // Heavier inside than the dish itself: a weight or a count typed wrong (RecipeAnalysisResult).
-        $preview['impossible'] ? $preview['impossible'].($preview['preparation'] ? '. الغلط بوزن التحضير، صلّحه من «تحضيراتي»' : '. راجع وزن الطبخة أو العدد') : null,
+        $preview->impossible ? $preview->impossible.($preview->wrongPreparation ? '. الغلط بوزن التحضير، صلّحه من «تحضيراتي»' : '. راجع وزن الطبخة أو العدد') : null,
     ]));
 @endphp
 
 <div class="flex flex-col gap-4">
     <div class="flex items-end justify-between gap-4">
         <div>
-            <div class="text-sm text-gray-500 dark:text-gray-400">{{ $preview['grams'] !== null ? 'وزن '.$preview['unit']->definite().' '.\App\Support\Amount::short($preview['grams'], 0).' غ' : $preview['unit']->one() }}</div>
+            <div class="text-sm text-gray-500 dark:text-gray-400">{{ $preview->grams() !== null ? 'وزن '.$preview->unit->definite().' '.\App\Support\Amount::short($preview->grams()).' غ' : $preview->unit->one() }}</div>
             <div class="text-3xl font-bold tabular-nums text-gray-950 dark:text-white">
-                {{ $kcal !== null ? number_format($kcal) : '—' }} <span class="text-base font-medium text-gray-500">سعرة</span>
+                {{ \App\Support\Amount::value($kcal) }} <span class="text-base font-medium text-gray-500">سعرة</span>
             </div>
         </div>
         <span class="rounded-full bg-gray-100 px-2.5 py-1 text-xs text-gray-600 dark:bg-white/5 dark:text-gray-300">{{ $approved ? 'تقريبي' : 'تقريبي، قبل الاعتماد' }}</span>
@@ -32,7 +32,7 @@
             <div class="rounded-lg bg-gray-50 p-2 text-center dark:bg-white/5">
                 <dt class="text-xs text-gray-500 dark:text-gray-400">{{ $label }}</dt>
                 <dd class="font-bold tabular-nums text-gray-950 dark:text-white">
-                    {{ $preview['perServing'][$code] !== null ? number_format($preview['perServing'][$code], 1) : '—' }} <span class="text-xs font-normal">غ</span>
+                    {{ \App\Support\Amount::value($preview->amount($code)) }} <span class="text-xs font-normal">غ</span>
                 </dd>
             </div>
         @endforeach

@@ -88,7 +88,11 @@ class Product extends Model
         );
     }
 
-    /** The nutritionist's notes on this product's analysis, newest first. */
+    /**
+     * The nutritionist's notes on this product's analysis, newest first.
+     *
+     * @return HasMany<ProductReviewNote, $this>
+     */
     public function reviewNotes(): HasMany
     {
         return $this->hasMany(ProductReviewNote::class)->latest();

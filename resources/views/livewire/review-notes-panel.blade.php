@@ -22,7 +22,7 @@
             <header class="flex flex-wrap items-center justify-between gap-2 text-sm">
                 <span class="font-semibold text-gray-950 dark:text-white">
                     {{ $note->author?->name ?? 'مستخدم محذوف' }}
-                    <span class="font-normal text-gray-500 dark:text-gray-400" dir="ltr">{{ $note->created_at->format('Y-m-d H:i') }}</span>
+                    <span class="font-normal text-gray-600 dark:text-gray-400" dir="ltr">{{ $note->created_at->format('Y-m-d H:i') }}</span>
                 </span>
                 @if ($note->isOpen())
                     <x-filament::badge color="danger" icon="heroicon-o-chat-bubble-left-ellipsis">مطلوب تعديل</x-filament::badge>

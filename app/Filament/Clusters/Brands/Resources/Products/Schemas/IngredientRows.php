@@ -11,6 +11,7 @@ use App\Models\Product;
 use App\Services\Import\ArabicNormalizer;
 use App\Services\Nutrition\GramsConversion;
 use App\Services\Nutrition\GramsConverter;
+use App\Services\Nutrition\RecipeDiff;
 use App\Support\ArabicSearch;
 use App\Support\SourceNote;
 use Filament\Forms\Components\Field;
@@ -245,17 +246,13 @@ class IngredientRows
     public static function preparationOptions(mixed $livewire, ?string $search = null): array
     {
         $user = auth()->user();
-        $product = method_exists($livewire, 'getRecord') && $livewire->getRecord() instanceof Product ? $livewire->getRecord() : null;
-        // One who only approves the recipe has no brand to pick: it is the product's, whatever the
-        // browser sends.
-        $brandId = (int) ($product !== null && ! $user?->can('update', $product) ? $product->brand_id
-            : (data_get($livewire, 'data.brand_id') ?: $product?->brand_id));
+        $brandId = self::typedBrand($livewire);
         if (! $user || ! $brandId) {
             return [];
         }
 
         $all = self::memo("ingredient_preparations.{$brandId}", function () use ($user, $brandId) {
-            $owns = $user->can('create', Preparation::class) && ($user->allows(Access::BRANDS_MANAGE_ALL) || $user->managesBrand($brandId));
+            $owns = self::ownsPreparationsOf($brandId);
             $approves = ! $user->isSuperAdmin() && ($user->allows(Access::NUTRITION_APPROVE) || $user->reviewsBrand($brandId));
             if (! $owns && ! $approves) {
                 return [];
@@ -266,6 +263,41 @@ class IngredientRows
         });
 
         return blank($search) ? $all : array_filter($all, fn (string $label) => str_contains(ArabicNormalizer::normalize($label), ArabicNormalizer::normalize($search)));
+    }
+
+    /**
+     * Whose preparations the live numbers of this page may open (RecipeDraft::$brandId): the
+     * product's own brand, or the one picked on the page when the person writes for it. The picked
+     * one comes from the browser, so it counts only after that check.
+     */
+    public static function preparationBrand(mixed $livewire): ?int
+    {
+        $brandId = self::typedBrand($livewire);
+
+        return $brandId && ($brandId === self::productOf($livewire)?->brand_id || self::ownsPreparationsOf($brandId)) ? $brandId : null;
+    }
+
+    /** The brand picked on the page. One who only approves the recipe has none to pick: it is the product's. */
+    private static function typedBrand(mixed $livewire): int
+    {
+        $product = self::productOf($livewire);
+
+        return (int) ($product !== null && ! auth()->user()?->can('update', $product) ? $product->brand_id
+            : (data_get($livewire, 'data.brand_id') ?: $product?->brand_id));
+    }
+
+    private static function productOf(mixed $livewire): ?Product
+    {
+        $record = method_exists($livewire, 'getRecord') ? $livewire->getRecord() : null;
+
+        return $record instanceof Product ? $record : null;
+    }
+
+    private static function ownsPreparationsOf(int $brandId): bool
+    {
+        $user = auth()->user();
+
+        return $user !== null && $user->can('create', Preparation::class) && ($user->allows(Access::BRANDS_MANAGE_ALL) || $user->managesBrand($brandId));
     }
 
     /**
@@ -315,7 +347,7 @@ class IngredientRows
         }
 
         if ($conversion->ok()) {
-            return '= '.number_format((float) $conversion->grams, $conversion->grams < 10 ? 1 : 0).' غ';
+            return '= '.RecipeDiff::number((float) $conversion->grams).' غ';
         }
 
         // One short line the owner can act on; the full reason is the tooltip.
@@ -456,19 +488,11 @@ class IngredientRows
     {
         $label = $r->foodForm ? "{$r->food?->name_ar} — {$r->foodForm->name_ar}" : (string) $r->food?->name_ar;
         if ($withSource) {
-            $label .= ' ('.self::shortSource((string) $r->dataSource?->name).')';
+            $label .= ' ('.SourceNote::source((string) $r->dataSource?->name).')';
         }
         $missing = self::missingCore($r);
 
         return $missing ? $label.' · ناقص: '.implode('، ', $missing) : $label;
-    }
-
-    /** "USDA Foundation Foods" → "Foundation": the label fits one line on a phone. */
-    private static function shortSource(string $name): string
-    {
-        $short = trim((string) preg_replace('/^USDA\s+|\s+Foods$/u', '', $name));
-
-        return $short !== '' ? $short : $name;
     }
 
     /**

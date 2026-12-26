@@ -152,7 +152,7 @@ class RoleDashboardsTest extends TestCase
         // The product's page leads to its recipe, which is what they read and approve.
         $recipe = RecipeReviewResource::getUrl('edit', ['record' => $product]);
         $this->get(ProductResource::getUrl('view', ['record' => $product]))->assertRedirect($recipe);
-        $this->get($recipe)->assertOk()->assertSee('الاسم والصورة والسعر بيعدّلهن صاحب المطعم');
+        $this->get($recipe)->assertOk()->assertSee('كل مكوّن شو فيه؟');
         $this->get(ProductResource::getUrl('edit', ['record' => $product]))->assertForbidden();
         Livewire::test(ProductsWorkStats::class)->assertSee('بانتظار مراجعتك')->assertSee('سجلات أغذية تنتظر المراجعة');
 

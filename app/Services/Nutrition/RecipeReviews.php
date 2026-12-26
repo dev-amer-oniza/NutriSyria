@@ -64,7 +64,6 @@ final class RecipeReviews
                 status: $status,
                 unit: $unit,
                 grams: $result?->hasWeightAfterCooking() ? $result->weightAfterCookingG / $result->servings : null,
-                weights: self::weights($result),
                 values: $values,
                 partial: $partial,
                 missing: $missing,
@@ -220,51 +219,5 @@ final class RecipeReviews
         return FoodNutrientValue::query()->whereIn('product_id', $products->modelKeys())
             ->whereHas('nutrient', fn (Builder $nutrient) => $nutrient->where('code', 'energy_kcal'))
             ->pluck('amount_per_100g', 'product_id')->map(fn ($kcal) => (float) $kcal)->all();
-    }
-
-    /**
-     * What one meal is made of, for «التفاصيل»: every row as its restaurant wrote it, with its
-     * grams where it wrote another unit, and what each preparation in it is made of.
-     *
-     * @return array{weight: ?float, servings: float, lines: list<array{food: string, form: ?string, amount: string, grams: ?float, after: bool, contents: ?string}>}
-     */
-    public function contents(Product $product, RecipeReview $review): array
-    {
-        $recipe = $this->snapshots->one($product);
-        $lines = $recipe['lines'] ?? [];
-        // Raw and boiled lentils are weighed together, under one name: neither has that weight.
-        $times = array_count_values(array_map(self::weighedAs(...), $lines));
-
-        return [
-            'weight' => $recipe['weight'] ?? null,
-            'servings' => $recipe['servings'] ?? 1.0,
-            'lines' => array_map(fn (array $line) => [
-                'food' => $line['food'],
-                // "تين مجفف" says it already.
-                'form' => str_contains($line['food'], (string) $line['form']) ? null : $line['form'],
-                'amount' => RecipeDiff::amount($line),
-                'grams' => $line['unit'] !== 'غ' && $times[self::weighedAs($line)] === 1 ? $review->weights[self::weighedAs($line)] ?? null : null,
-                'after' => $line['after'],
-                'contents' => str_starts_with($line['key'], 'p') && isset($recipe['preparations'][(int) substr($line['key'], 1)])
-                    ? RecipeDiff::contents($recipe['preparations'][(int) substr($line['key'], 1)]) : null,
-            ], $lines),
-        ];
-    }
-
-    /** @return array<string, float> */
-    private static function weights(?RecipeAnalysisResult $result): array
-    {
-        $weights = [];
-        foreach ($result->lineGrams ?? [] as $line) {
-            $weights[self::weighedAs(['food' => $line['label'], 'after' => $line['after']])] = $line['amount'];
-        }
-
-        return $weights;
-    }
-
-    /** @param  array{food: string, after: bool, ...}  $line */
-    private static function weighedAs(array $line): string
-    {
-        return $line['food'].($line['after'] ? '|after' : '');
     }
 }

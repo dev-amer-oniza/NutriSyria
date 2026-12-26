@@ -66,7 +66,7 @@ class ReviewNotesPanel extends Component implements HasActions, HasSchemas
         return Action::make('sendNote')
             ->label('إرسال ملاحظة لصاحب البراند')
             ->icon('heroicon-o-chat-bubble-left-ellipsis')
-            ->color('warning')
+            ->color('gray')
             ->visible(fn () => $this->canSend())
             ->modalHeading('ملاحظة لصاحب البراند')
             ->modalDescription('تصله كإشعار، ويبقى المنتج "مطلوب تعديل" حتى يعدّله، ولا يُعتمد قبل ذلك.')

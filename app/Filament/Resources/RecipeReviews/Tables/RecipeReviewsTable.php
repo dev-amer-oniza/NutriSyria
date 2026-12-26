@@ -6,20 +6,20 @@ use App\Auth\Access;
 use App\Enums\NutritionApprovalStatus;
 use App\Filament\Resources\RecipeReviews\Pages\ListRecipeReviews;
 use App\Filament\Resources\RecipeReviews\RecipeReviewResource;
+use App\Filament\Support\NutrientColumns;
 use App\Models\Brand;
 use App\Models\Nutrient;
 use App\Models\Preparation;
 use App\Models\Product;
 use App\Models\User;
 use App\Services\Brands\BrandNutritionist;
-use App\Services\Nutrition\RecipeDiff;
-use App\Services\Nutrition\RecipeReviews;
+use App\Support\Amount;
 use App\Support\ArabicSearch;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
 use Filament\Support\Enums\Alignment;
 use Filament\Support\Enums\FontWeight;
-use Filament\Support\Enums\Width;
+use Filament\Support\Enums\IconPosition;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\ColumnGroup;
 use Filament\Tables\Columns\TextColumn;
@@ -33,20 +33,11 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * The owner's table (decisions 11a 12a): one row a meal with the numbers of what is sold (كيس
- * 100 غ), «اعتمد» and «التفاصيل» at its end, and the whole recipe behind it. No filter to begin with: what waits
- * comes first. On a phone each row is a card (theme.css, .ns-reviews).
+ * 100 غ), «اعتمد» and «الوصفة» at its end. No filter to begin with: what waits comes first. On a
+ * phone each row is a card (theme.css, .ns-reviews).
  */
 final class RecipeReviewsTable
 {
-    /** Always there; the units under the names, as short as they are said. */
-    private const MACROS = ['energy_kcal' => ['سعرات', 'سعرة'], 'protein_g' => ['بروتين', 'غ'], 'carbohydrate_g' => ['كارب', 'غ'], 'fat_g' => ['دهون', 'غ']];
-
-    /** Shown unless hidden from «الأعمدة»; every other nutrient is there to be added. */
-    private const DETAILS = ['fiber_g' => ['ألياف', 'غ'], 'fat_sat_g' => ['مشبعة', 'غ'], 'sugars_g' => ['سكريات', 'غ'],
-        'sodium_mg' => ['صوديوم', 'ملغ'], 'iron_mg' => ['حديد', 'ملغ'], 'calcium_mg' => ['كالسيوم', 'ملغ']];
-
-    private const UNITS = ['g' => 'غ', 'mg' => 'ملغ', 'ug' => 'مكغ', 'kJ' => 'كيلوجول', 'kcal' => 'سعرة'];
-
     public static function configure(Table $table): Table
     {
         return $table
@@ -63,9 +54,9 @@ final class RecipeReviewsTable
                     ->view('filament.resources.recipe-reviews.meal')
                     ->viewData(fn (Product $record, ListRecipeReviews $livewire) => ['review' => $livewire->reviewOf($record), 'client' => self::clientOf($record)])
                     ->searchable(query: self::search(...)),
-                ColumnGroup::make('المغذيات الكبرى', self::columns(self::MACROS))->alignment(Alignment::Center),
+                ColumnGroup::make('المغذيات الكبرى', self::columns(NutrientColumns::MACROS))->alignment(Alignment::Center),
                 ColumnGroup::make('المغذيات الصغرى والتفاصيل', [
-                    ...self::columns(self::DETAILS, toggleable: true),
+                    ...self::columns(NutrientColumns::DETAILS, toggleable: true),
                     ...self::columns(self::others(), toggleable: true, hidden: true),
                 ])->alignment(Alignment::Center),
             ])
@@ -94,36 +85,31 @@ final class RecipeReviewsTable
             ->filtersFormColumns(['default' => 2])
             ->deferFilters(false)
             ->columnManagerTriggerAction(fn (Action $action) => $action->button()->label('الأعمدة'))
+            // The same two on every row, whatever its state (the owner's design): what cannot be
+            // approved keeps its «اعتمد», grey, and says why when it is pressed.
             ->recordActions([
-                self::action('approve', 'اعتمد', fn (Product $record, ListRecipeReviews $livewire) => $livewire->reviewOf($record)->approvable())
+                Action::make('approve')
+                    ->label('اعتمد')
                     ->button()
-                    ->action(fn (Product $record, ListRecipeReviews $livewire) => $livewire->approve([$record])),
-                self::link('open', 'افتح الوصفة', fn (Product $record, ListRecipeReviews $livewire) => $livewire->reviewOf($record)->status->needsReview()
-                    && ! $livewire->reviewOf($record)->approvable())
-                    ->button()->outlined()->color('warning'),
-                self::link('approved', 'معتمدة', fn (Product $record, ListRecipeReviews $livewire) => $livewire->reviewOf($record)->status === NutritionApprovalStatus::Approved)
-                    ->badge()->color('success')->icon(Heroicon::OutlinedCheckCircle),
-                self::link('withRestaurant', 'عند المطعم', fn (Product $record, ListRecipeReviews $livewire) => $livewire->reviewOf($record)->status === NutritionApprovalStatus::ChangesRequested)
-                    ->badge()->color('gray'),
-                // What is in it, without leaving the table: the row itself keeps to the numbers.
-                Action::make('details')
-                    ->label('التفاصيل')
-                    ->button()->color('gray')
-                    ->modalHeading(fn (Product $record) => $record->name)
-                    ->modalDescription(fn (Product $record, ListRecipeReviews $livewire) => implode(' · ', array_filter([$livewire->reviewOf($record)->size(), self::clientOf($record)])))
-                    ->modalContent(fn (Product $record, ListRecipeReviews $livewire) => view('filament.resources.recipe-reviews.details', [
-                        'review' => $livewire->reviewOf($record),
-                        'recipe' => app(RecipeReviews::class)->contents($record, $livewire->reviewOf($record)),
-                    ]))
-                    ->modalWidth(Width::Large)
-                    // A long recipe opens at its top, its two buttons in reach.
-                    ->stickyModalHeader()->stickyModalFooter()
-                    ->modalSubmitAction(false)
-                    ->modalCancelActionLabel('إغلاق')
-                    ->extraModalFooterActions(fn (Product $record) => [
-                        Action::make('fullRecipe')->label('افتح الوصفة')->color('primary')
-                            ->url(RecipeReviewResource::getUrl('edit', ['record' => $record])),
-                    ]),
+                    ->color(fn (Product $record, ListRecipeReviews $livewire) => $livewire->reviewOf($record)->approvable() ? 'primary' : 'gray')
+                    ->extraAttributes(fn (Product $record, ListRecipeReviews $livewire) => ['class' => $livewire->reviewOf($record)->approvable() ? '' : 'ns-reviews-off'])
+                    ->visible(fn (Product $record, ListRecipeReviews $livewire) => $livewire->reviewOf($record)->status !== NutritionApprovalStatus::Approved)
+                    ->action(fn (Product $record, ListRecipeReviews $livewire) => $livewire->approveRow($record)),
+                Action::make('approved')
+                    ->label('معتمدة')
+                    ->button()
+                    ->color('success')
+                    ->icon(Heroicon::OutlinedCheck)
+                    ->iconPosition(IconPosition::After)
+                    ->disabled()
+                    ->extraAttributes(['class' => 'ns-reviews-approved'])
+                    ->visible(fn (Product $record, ListRecipeReviews $livewire) => $livewire->reviewOf($record)->status === NutritionApprovalStatus::Approved),
+                Action::make('recipe')
+                    ->label('الوصفة')
+                    ->button()
+                    ->outlined()
+                    ->color('gray')
+                    ->url(fn (Product $record) => RecipeReviewResource::getUrl('edit', ['record' => $record])),
             ])
             ->toolbarActions([
                 BulkAction::make('approveSelected')
@@ -147,7 +133,7 @@ final class RecipeReviewsTable
     }
 
     /**
-     * @param  array<string, array{string, string}>  $nutrients  code => [name, unit]
+     * @param  array<string, array{0: string, 1: string, 2?: string}>  $nutrients  code => [name, unit]
      * @return list<TextColumn>
      */
     private static function columns(array $nutrients, bool $toggleable = false, bool $hidden = false): array
@@ -156,7 +142,7 @@ final class RecipeReviewsTable
         foreach ($nutrients as $code => [$name, $unit]) {
             $columns[] = TextColumn::make("nutrient_{$code}")
                 ->label($name)
-                ->state(fn (Product $record, ListRecipeReviews $livewire) => self::value($code, $livewire->reviewOf($record)->values[$code] ?? null, isset($livewire->reviewOf($record)->partial[$code])))
+                ->state(fn (Product $record, ListRecipeReviews $livewire) => Amount::value($livewire->reviewOf($record)->values[$code] ?? null, isset($livewire->reviewOf($record)->partial[$code])))
                 // On a card, where there is no heading over it.
                 ->extraCellAttributes(['data-label' => "{$name} ({$unit})", 'class' => 'ns-reviews-value '.($code === 'energy_kcal' ? 'ns-reviews-kcal' : '')])
                 ->extraAttributes(['dir' => 'ltr'])
@@ -165,7 +151,7 @@ final class RecipeReviewsTable
                     ? null : 'على الأقل: قيمة '.implode('، ', $foods).' مو معروفة بمصدرنا')
                 ->description(fn (Product $record, ListRecipeReviews $livewire) => $code === 'energy_kcal'
                     && $livewire->reviewOf($record)->status === NutritionApprovalStatus::Changed && ($was = $livewire->reviewOf($record)->wasKcal) !== null
-                        ? 'كانت '.number_format($was) : null)
+                        ? 'كانت '.Amount::value($was) : null)
                 ->weight($code === 'energy_kcal' ? FontWeight::Bold : null)
                 ->alignment(Alignment::Center)
                 ->toggleable($toggleable, isToggledHiddenByDefault: $hidden);
@@ -174,38 +160,12 @@ final class RecipeReviewsTable
         return $columns;
     }
 
-    /** "343", "8.8", "61+" when a food's amount of it is not known, "—" when nothing is. */
-    private static function value(string $code, ?float $amount, bool $partial): string
-    {
-        if ($amount === null) {
-            return '—';
-        }
-        $text = match (true) {
-            str_starts_with($code, 'energy_') => number_format($amount),
-            str_ends_with($code, '_g') => number_format($amount, 1),
-            // Salts and vitamins run from thousands to hundredths.
-            default => RecipeDiff::number(round($amount, $amount >= 10 ? 0 : ($amount >= 1 ? 1 : 2))),
-        };
-
-        return $text.($partial ? '+' : '');
-    }
-
     /** @return array<string, array{string, string}> the nutrients not named above, in the platform's order */
     private static function others(): array
     {
-        return Nutrient::query()->where('is_active', true)->whereNotIn('code', [...array_keys(self::MACROS), ...array_keys(self::DETAILS)])
+        return Nutrient::query()->where('is_active', true)->whereNotIn('code', array_keys(NutrientColumns::ALL))
             ->orderBy('display_order')->get(['code', 'name_ar', 'unit'])
-            ->mapWithKeys(fn (Nutrient $n) => [$n->code => [(string) $n->name_ar, self::UNITS[$n->unit] ?? (string) $n->unit]])->all();
-    }
-
-    private static function action(string $name, string $label, \Closure $visible): Action
-    {
-        return Action::make($name)->label($label)->visible($visible);
-    }
-
-    private static function link(string $name, string $label, \Closure $visible): Action
-    {
-        return self::action($name, $label, $visible)->url(fn (Product $record) => RecipeReviewResource::getUrl('edit', ['record' => $record]));
+            ->mapWithKeys(fn (Nutrient $n) => [$n->code => [(string) $n->name_ar, NutrientColumns::unit((string) $n->unit)]])->all();
     }
 
     /** @return array<int, string> the clients with a recipe in this person's table */

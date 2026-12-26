@@ -4,34 +4,29 @@ namespace App\Filament\Resources\RecipeReviews\Pages;
 
 use App\Data\Nutrition\RecipeReview;
 use App\Enums\NutritionApprovalStatus;
-use App\Filament\Clusters\Brands\Pages\RecipeAnalysis;
 use App\Filament\Resources\RecipeReviews\RecipeReviewResource;
 use App\Filament\Support\Concerns\HiddenFromAdmin;
 use App\Filament\Support\Concerns\SavesRecipe;
-use App\Services\Nutrition\RecipePreview;
+use App\Filament\Support\Concerns\ShowsRecipeNumbers;
+use App\Filament\Support\Contracts\ShowsRecipe;
 use App\Services\Nutrition\RecipeReviews;
-use App\Services\Nutrition\RecipeSnapshots;
 use Filament\Actions\Action;
 use Filament\Resources\Pages\EditRecord;
 use Filament\Support\Components\Attributes\Unexposed;
-use Filament\Support\Icons\Heroicon;
 use Illuminate\Contracts\Support\Htmlable;
 
 /** One recipe as whoever approves it reads it, and edits it when they see fit (the owner's decision 6a). */
-class EditRecipeReview extends EditRecord
+class EditRecipeReview extends EditRecord implements ShowsRecipe
 {
     use HiddenFromAdmin;
-    use SavesRecipe;
+    use SavesRecipe {
+        getFormActions as recipeActions;
+    }
+    use ShowsRecipeNumbers;
 
     protected static string $resource = RecipeReviewResource::class;
 
     private ?RecipeReview $review = null;
-
-    /** @var array<string, mixed>|null */
-    private ?array $preview = null;
-
-    /** @var array<int|string, array<string, mixed>>|null */
-    private ?array $preparations = null;
 
     /** The saved recipe: where it stands, and what it was approved with. Once per drawing of the page. */
     #[Unexposed]
@@ -40,32 +35,10 @@ class EditRecipeReview extends EditRecord
         return $this->review ??= app(RecipeReviews::class)->one($this->product());
     }
 
-    /**
-     * What is typed now, saved or not (RecipePreview::of).
-     *
-     * @return array<string, mixed>
-     */
-    #[Unexposed]
-    public function preview(): array
-    {
-        return $this->preview ??= app(RecipePreview::class)->of($this->data['recipe'] ?? null);
-    }
-
-    /**
-     * The restaurant's preparations in the saved recipe, with what is in each.
-     *
-     * @return array<int|string, array<string, mixed>> by id
-     */
-    #[Unexposed]
-    public function preparations(): array
-    {
-        return $this->preparations ??= app(RecipeSnapshots::class)->one($this->product())['preparations'] ?? [];
-    }
-
     #[Unexposed]
     public function rendering(): void
     {
-        $this->review = $this->preview = $this->preparations = null;
+        $this->review = null;
     }
 
     #[Unexposed]
@@ -87,23 +60,10 @@ class EditRecipeReview extends EditRecord
         return RecipeReviewResource::subheading((string) $this->product()->loadMissing('brand')->brand?->name);
     }
 
-    /** Every save button in reach, however long the recipe. */
-    #[Unexposed]
-    public function areFormActionsSticky(): bool
+    /** @return array<Action> */
+    protected function getFormActions(): array
     {
-        return true;
-    }
-
-    protected function getHeaderActions(): array
-    {
-        return [
-            // Where each number comes from, food by food.
-            Action::make('analyzeRecipe')
-                ->label('من وين الأرقام؟')
-                ->icon(Heroicon::OutlinedCalculator)
-                ->color('gray')
-                ->url(fn () => RecipeAnalysis::getUrl().'?product='.$this->product()->id),
-        ];
+        return [...$this->recipeActions(), $this->totals()];
     }
 
     /** The form holds the recipe alone: nothing of the product itself is sent to the browser. */

@@ -33,6 +33,8 @@ final readonly class RecipeAnalysisResult
         public array $lineGrams = [],
         /** @var list<string> the labels that are the brand's own preparations */
         public array $preparations = [],
+        /** @var list<array<string, mixed>> the lines all of this was added up from, as RecipeCalculator took them (RecipeBreakdown) */
+        public array $ingredients = [],
     ) {}
 
     /** Grams added after cooking (garnish, oil on top): weighed as they are, never cooked. */
@@ -171,7 +173,11 @@ final readonly class RecipeAnalysisResult
         return $out;
     }
 
-    /** @return array<int, array{nutrient: array, amount: ?float, missing_from: string[]}> */
+    /**
+     * Six decimals, as the values are stored: enough that whoever shows them rounds only once.
+     *
+     * @return array<int, array{nutrient: array, amount: ?float, missing_from: string[]}>
+     */
     private function scale(?float $factor): array
     {
         if ($factor === null) {
@@ -184,7 +190,7 @@ final readonly class RecipeAnalysisResult
         return array_map(
             fn (array $row) => [
                 ...$row,
-                'amount' => $row['amount'] !== null ? round($row['amount'] * $factor, 4) : null,
+                'amount' => $row['amount'] !== null ? round($row['amount'] * $factor, 6) : null,
             ],
             $this->totals,
         );

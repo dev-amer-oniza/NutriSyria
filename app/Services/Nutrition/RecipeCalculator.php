@@ -18,10 +18,17 @@ final class RecipeCalculator
      *     problem?: ?string,
      *     is_added_after_cooking: bool,
      *     nutrients: array<int, array{amount: float, unit: string, origin?: array{type: string, source?: string}}>,
+     *     row?: int,
+     *     preparation?: bool,
+     *     food?: string,
+     *     form?: ?string,
+     *     source?: ?string,
      * }>  $ingredients  one entry per recipe line, nutrients keyed by nutrient_id,
      *     amount is the source's amount_per_100g (not yet scaled by grams). grams is null when
      *     the line could not be converted to grams; problem says why. weighs is what the line
-     *     adds to the pan when that is not its grams: a preparation cooked down before it is used
+     *     adds to the pan when that is not its grams: a preparation cooked down before it is used.
+     *     The rest is not calculated with, only told again by RecipeBreakdown: the recipe's row the
+     *     line belongs to (a preparation has one a food), and which food, form and source it is
      * @param  list<array{id: int, code: string, name_ar: string, unit: string, is_core: bool, display_order: int}>  $nutrientDefs
      *                                                                                                                              every nutrient to report on, even ones no ingredient has a value for
      */
@@ -128,6 +135,7 @@ final class RecipeCalculator
             unconvertedIngredients: $unconverted,
             lineGrams: array_values($lineGrams),
             preparations: array_values($preparations),
+            ingredients: $ingredients,
         );
     }
 }

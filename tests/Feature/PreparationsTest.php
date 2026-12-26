@@ -3,12 +3,15 @@
 namespace Tests\Feature;
 
 use App\Auth\Access;
+use App\Data\Nutrition\RecipeDraft;
+use App\Data\Nutrition\RecipeLine;
 use App\Enums\NutritionApprovalStatus;
 use App\Filament\Clusters\Brands\Pages\RecipeAnalysis;
 use App\Filament\Clusters\Brands\Resources\Preparations\Pages\CreatePreparation;
 use App\Filament\Clusters\Brands\Resources\Preparations\Pages\EditPreparation;
 use App\Filament\Clusters\Brands\Resources\Preparations\Pages\ListPreparations;
 use App\Filament\Clusters\Brands\Resources\Preparations\PreparationResource;
+use App\Filament\Clusters\Brands\Resources\Products\Pages\CreateProduct;
 use App\Filament\Clusters\Brands\Resources\Products\Pages\EditProduct;
 use App\Filament\Clusters\Brands\Resources\Products\ProductResource;
 use App\Filament\Resources\RecipeReviews\RecipeReviewResource;
@@ -148,7 +151,9 @@ class PreparationsTest extends TestCase
         $sauce = $preview->per100g(['ingredients' => $rows]);
         $this->assertEqualsWithDelta(7.036, $sauce['whole']['fat_g'], 0.0001);
         $this->assertEqualsWithDelta(65.18, $sauce['whole']['energy_kcal'], 0.0001);
-        $this->assertSame($preview->of(['servings' => 1, 'ingredients' => $rows])['perServing'], $sauce['whole']);
+        foreach ($sauce['whole'] as $code => $amount) {
+            $this->assertSame($preview->of(['servings' => 1, 'ingredients' => $rows], $this->brand->id)->amount($code), $amount);
+        }
         // Per 100 g it is the same sauce, 100 ÷ 22 times over.
         $this->assertEqualsWithDelta(7.036 * 100 / 22, $sauce['per100g']['fat_g'], 0.0001);
 
@@ -160,8 +165,8 @@ class PreparationsTest extends TestCase
         $this->signInAs(Access::BRAND_OWNER)->brands()->attach($this->brand->id);
         $page = Livewire::test(CreatePreparation::class)->fillForm(['name' => 'صوص', 'ingredients' => $rows])->html();
         $text = (string) preg_replace('/\s+/u', ' ', strip_tags($page));
-        $this->assertStringContainsString('الكمية كلها (22 غ) 65 سعرة تقريبي بروتين 0.1 غ كربوهيدرات 1.0 غ دهون 7.0 غ '
-            .'لكل 100 غ منه: 296 سعرة · بروتين 0.2 غ · كربوهيدرات 4.7 غ · دهون 32.0 غ', $text);
+        $this->assertStringContainsString('الكمية كلها (22 غ) 65.18 سعرة تقريبي بروتين 0.05 غ كربوهيدرات 1.04 غ دهون 7.04 غ '
+            .'لكل 100 غ منه: 296.27 سعرة · بروتين 0.24 غ · كربوهيدرات 4.70 غ · دهون 31.98 غ', $text);
     }
 
     public function test_the_owner_writes_a_preparation_and_picks_it_in_a_product(): void
@@ -230,6 +235,37 @@ class PreparationsTest extends TestCase
             ->call('save')
             ->assertHasErrors();
         $this->assertSame(0, ProductRecipeIngredient::query()->whereNotNull('preparation_id')->count());
+    }
+
+    /** The numbers beside the rows are worked out from what the browser sent, before any save. */
+    public function test_another_brands_preparation_tells_nothing_before_the_save_either(): void
+    {
+        $this->signInAs(Access::BRAND_OWNER)->brands()->attach($this->brand->id);
+        $other = Brand::create(['name' => 'غيرنا']);
+        [$mine, $theirs] = [$this->cream(), $this->cream(brand: $other)];
+        $product = $this->product([[$this->lentils, 100]]);
+        $row = fn (Preparation $prep) => ['row' => ['food_source_record_id' => 'p'.$prep->id, 'amount' => 200, 'measure_unit_id' => $this->grams->id]];
+
+        // 200 g of the cream (300 g dates in 400 g): 420 kcal, 2 × 112.5 g of carbohydrate.
+        foreach ([[EditProduct::class, ['record' => $product->getRouteKey()]], [CreateProduct::class, []]] as [$page, $params]) {
+            Livewire::test($page, $params)
+                ->set('data.brand_id', $this->brand->id)
+                ->set('data.recipe.ingredients', $row($mine))->assertSee('420')->assertSee('112.5')
+                ->set('data.recipe.ingredients', $row($theirs))->assertDontSee('420')->assertDontSee('112.5')
+                // Nor by picking their brand on the page.
+                ->set('data.brand_id', $other->id)->assertDontSee('420')->assertDontSee('112.5')->assertDontSee('كريمة تمر');
+        }
+    }
+
+    public function test_only_the_recipes_own_brand_opens_a_preparation(): void
+    {
+        $service = app(RecipeAnalysisService::class);
+        $line = new RecipeLine(recordId: 0, unitId: $this->grams->id, amount: 200, preparationId: $this->cream()->id);
+        $kcal = fn (?int $brandId) => collect($service->analyzeDraft(new RecipeDraft([$line], brandId: $brandId))->totals)->firstWhere('nutrient.code', 'energy_kcal')['amount'];
+
+        $this->assertEqualsWithDelta(420, $kcal($this->brand->id), 0.001);
+        $this->assertNull($kcal(Brand::create(['name' => 'غيرنا'])->id));
+        $this->assertNull($kcal(null));
     }
 
     public function test_a_preparation_in_use_is_not_deleted(): void
