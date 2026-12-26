@@ -3,7 +3,7 @@
     request): الوصفة ← عند اللي بيعتمدها ← ظاهر بالموقع, and one line saying what it means now. From
     ProductForm::stepsOf: $status (App\Enums\NutritionApprovalStatus, null on a new product), $missing
     (what the saved recipe still lacks: it goes to nobody before that), $preview (PreviewedRecipe, as
-    typed now), $nutritionist (the client's own, by name, or null for the reviewers), $place (مطعمك /
+    typed now), $madeTab (what the tab with the restaurant's own in it is called), $nutritionist (the client's own, by name, or null for the reviewers), $place (مطعمك /
     براندك), $approver (the reader approves it: told what to do instead), $hidden (Product::hiddenBy:
     approved, but switched off, so not on the site), $signed (who approved it and when).
 --}}
@@ -31,8 +31,8 @@
     $goesTo = $nutritionist ? "لأخصائي {$place}" : 'لمراجع الوصفات';
     // What it means for the reader right now, and what happens next (the owner's request: say it plainly).
     [$tone, $title, $text] = match (true) {
-        $preview->impossible !== null => ['danger', $preview->impossible.'.', 'ما بتنعتمد هيك: '.($preview->wrongPreparation !== null
-            ? 'الغلط بوزن التحضير، صلّحه من «التحضيرات».' : 'راجع الوزن والعدد بـ«الطبخة».')],
+        $preview->impossible !== null => ['danger', $preview->impossible.'.', 'ما بتنعتمد هيك: '.($preview->wrongMade !== null
+            ? 'الغلط بوزن '.($preview->wrongMade['product'] ? 'المنتج اللي جوّاه' : 'التحضير')."، صلّحه من «{$madeTab}»." : 'راجع الوزن والعدد بـ«الطبخة».')],
         $incomplete => ['danger', 'الوصفة لسا ناقصة: '.implode('، ', $missing).'.', match (true) {
             $approver => 'بيوصل إشعار لما يكمّلها صاحب المطعم.',
             $status === S::Changed => 'الطبق مو ظاهر بالموقع لحد ما تكمّلها وتنعتمد.',

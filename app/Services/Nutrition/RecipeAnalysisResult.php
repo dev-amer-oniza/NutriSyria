@@ -121,7 +121,7 @@ final readonly class RecipeAnalysisResult
         return $macros > $grams * 1.01;
     }
 
-    /** The same of a preparation in it, or of a product inside one, by its name; null when they can all be true. */
+    /** The same of what the brand made that is in it, however deep, by its name; null when they can all be true. */
     public function impossibleMade(): ?string
     {
         return $this->impossibleMade === null ? null

@@ -64,6 +64,26 @@ class ProductRecipe extends Model
         return $this->hasMany(ProductRecipeIngredient::class)->orderBy('sort_order');
     }
 
+    /**
+     * The new name of something the brand makes, in what the recipes holding it kept at their
+     * approval ("من أين الدهون؟" names it): the numbers and the approval stay as they are.
+     *
+     * @param  'preparation_id'|'ingredient_product_id'  $column  what names it on a line
+     */
+    public static function renameIngredient(string $column, int $id, string $from, string $to): void
+    {
+        $recipes = static::query()->whereNotNull('contributions')
+            ->whereHas('ingredients', fn ($line) => $line->where($column, $id))->get();
+        foreach ($recipes as $recipe) {
+            $recipe->contributions = array_map(fn (array $lines) => array_map(
+                fn (array $line) => $line['label'] === $from ? [...$line, 'label' => $to] : $line,
+                $lines,
+            ), $recipe->contributions ?? []);
+            $recipe->timestamps = false;
+            $recipe->saveQuietly();
+        }
+    }
+
     /** Who saved the current official nutrition values (set by RecipeAnalysisService::approve). */
     public function nutritionApprovedBy(): BelongsTo
     {

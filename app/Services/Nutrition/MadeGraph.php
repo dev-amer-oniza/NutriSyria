@@ -11,9 +11,9 @@ use App\Models\ProductRecipe;
 use App\Models\ProductRecipeIngredient;
 
 /**
- * What a brand makes out of what it makes: a product uses its preparations, and a preparation may
- * be made of its products. Read level by level, so the number of queries follows how deep it goes
- * (one level for nearly every recipe), never how many recipes there are.
+ * What a brand makes out of what it makes: a product uses its preparations and its other products,
+ * and a preparation may be made of its products. Read level by level, so the number of queries
+ * follows how deep it goes (one level for nearly every recipe), never how many recipes there are.
  */
 final class MadeGraph
 {
@@ -55,8 +55,8 @@ final class MadeGraph
         $seen = ['preparations' => [], 'products' => []];
         [$preparations, $products] = [$preparationIds, $productIds];
         while ($preparations !== [] || $products !== []) {
-            $meals = $preparations === [] ? [] : ProductRecipe::query()
-                ->whereIn('id', ProductRecipeIngredient::query()->whereIn('preparation_id', $preparations)->select('product_recipe_id'))
+            $meals = ProductRecipe::query()
+                ->whereIn('id', ProductRecipeIngredient::query()->madeWith($preparations, $products)->select('product_recipe_id'))
                 ->pluck('product_id')->map(fn ($id) => (int) $id)->all();
             $with = $products === [] ? [] : PreparationIngredient::query()->whereIn('product_id', $products)
                 ->distinct()->pluck('preparation_id')->map(fn ($id) => (int) $id)->all();
@@ -117,7 +117,7 @@ final class MadeGraph
             portionId: $of('food_portion_id'),
             addedAfterCooking: $row instanceof ProductRecipeIngredient && $row->is_added_after_cooking,
             preparationId: $row instanceof ProductRecipeIngredient ? $of('preparation_id') : null,
-            productId: $row instanceof PreparationIngredient ? $of('product_id') : null,
+            productId: $of($row instanceof ProductRecipeIngredient ? 'ingredient_product_id' : 'product_id'),
         );
     }
 

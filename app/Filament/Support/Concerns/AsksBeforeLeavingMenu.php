@@ -10,9 +10,9 @@ use Filament\Support\Exceptions\Halt;
 
 /**
  * An edit page whose save can take meals off the menu: a restaurant's preparation, or a product
- * that is in one. Their names come first, and the save waits for a yes (the owner's decision 10a).
- * The save itself is tried and undone to know them, so what is asked about is exactly what would
- * happen.
+ * that others are made of. Their names come first, and the save waits for a yes (the owner's
+ * decision 10a). The save itself is tried and undone to know them, so what is asked about is
+ * exactly what would happen.
  */
 trait AsksBeforeLeavingMenu
 {

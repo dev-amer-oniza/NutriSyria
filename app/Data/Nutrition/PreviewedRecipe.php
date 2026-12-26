@@ -21,8 +21,12 @@ final readonly class PreviewedRecipe
     /** Heavier inside than it weighs: a weight or an amount typed wrong. */
     public ?string $impossible;
 
-    /** The preparation (or the product inside one) to correct, when that mistake is its own and not this meal's. */
-    public ?string $wrongPreparation;
+    /**
+     * What the brand made that is to be corrected, when that mistake is its own and not this meal's.
+     *
+     * @var array{name: string, product: bool, per100g: float}|null
+     */
+    public ?array $wrongMade;
 
     /**
      * @param  int  $unfinished  rows begun and not completed yet
@@ -44,7 +48,7 @@ final readonly class PreviewedRecipe
         $this->breakdown = $result ? RecipeBreakdown::of($result) : null;
         $this->missing = [...($unfinished > 0 && $draft->lines !== [] ? ['سطر ما اكتمل'] : []), ...RecipeAnalysisService::missingFrom($result)];
         $this->impossible = $result?->impossible($unit);
-        $this->wrongPreparation = $result->impossibleMade['name'] ?? null;
+        $this->wrongMade = $result?->impossibleMade;
     }
 
     public function amount(string $code): ?float
@@ -76,7 +80,7 @@ final readonly class PreviewedRecipe
     }
 
     /**
-     * What is in the dish, by name, a preparation with its own foods: "صوص (طحينة، ليمون)".
+     * What is in the dish, by name, what the brand made with its own foods: "صوص (طحينة، ليمون)".
      *
      * @return list<string>
      */
@@ -86,14 +90,16 @@ final readonly class PreviewedRecipe
     }
 
     /**
-     * The brand's own products inside its preparations, which said themselves what they hold.
+     * The brand's own products in it, or inside its preparations: each said itself what it holds.
      *
      * @return list<int> their ids
      */
     public function productsInside(): array
     {
-        return array_values(array_unique(array_filter(array_map(
-            fn (array $line) => $line['inside']['id'] ?? null, $this->result->ingredients ?? []))));
+        return array_values(array_unique(array_filter([
+            ...array_map(fn (RecipeLine $line) => $line->productId, $this->draft->lines),
+            ...array_map(fn (array $line) => Made::id(Made::PRODUCT, $line['inside']['key'] ?? null), $this->result->ingredients ?? []),
+        ])));
     }
 
     /**

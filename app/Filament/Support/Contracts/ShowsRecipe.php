@@ -17,13 +17,13 @@ interface ShowsRecipe
     /** The recipe as it is saved: where it stands, and what it was approved with. Null on a new dish. */
     public function review(): ?RecipeReview;
 
-    /** @return array<int|string, array<string, mixed>> the restaurant's preparations in the saved recipe, by id */
-    public function preparations(): array;
+    /** @return array<string, array<string, mixed>> what the restaurant made itself in the saved recipe, its preparations then its products, by key (App\Data\Nutrition\Made) */
+    public function made(): array;
 
-    /** Where this reader corrects a preparation, or null when it is not theirs to. */
-    public function preparationUrl(int $id): ?string;
+    /** Where this reader corrects one of those, or null when it is not theirs to. */
+    public function madeUrl(string $key): ?string;
 
-    /** @return array<string, array{holds: list<string>|null, left: bool}> what the brand's own products inside the dish are said to hold, by name */
+    /** @return array<string, array{holds: list<string>|null, left: bool}> what the brand's own products in the dish are said to hold, by name */
     public function allergensInside(): array;
 
     public function openNotes(): int;

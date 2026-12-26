@@ -61,7 +61,7 @@ class AppServiceProvider extends ServiceProvider
         });
         ProductRecipeIngredient::saved(function (ProductRecipeIngredient $line): void {
             app(RecipeChanges::class)->add($line->product_recipe_id);
-            if ($line->wasRecentlyCreated || $line->wasChanged(['food_source_record_id', 'preparation_id', 'measure_unit_id', 'food_portion_id', 'amount'])) {
+            if ($line->wasRecentlyCreated || $line->wasChanged(['food_source_record_id', 'preparation_id', 'ingredient_product_id', 'measure_unit_id', 'food_portion_id', 'amount'])) {
                 self::touchMealsMadeWith($line->product_recipe_id);
             }
         });
@@ -105,7 +105,12 @@ class AppServiceProvider extends ServiceProvider
         });
         Preparation::updated(function (Preparation $prep): void {
             if ($prep->wasChanged('name')) {
-                $prep->renameInContributions((string) $prep->getOriginal('name'));
+                ProductRecipe::renameIngredient('preparation_id', (int) $prep->id, (string) $prep->getOriginal('name'), (string) $prep->name);
+            }
+        });
+        Product::updated(function (Product $product): void {
+            if ($product->wasChanged('name')) {
+                ProductRecipe::renameIngredient('ingredient_product_id', (int) $product->id, (string) $product->getOriginal('name'), (string) $product->name);
             }
         });
     }
@@ -114,31 +119,34 @@ class AppServiceProvider extends ServiceProvider
     {
         if ($preparationId) {
             app(RecipeChanges::class)->addPreparation($preparationId);
-            self::touchLines([$preparationId]);
+            self::touchLines([$preparationId], []);
         }
     }
 
-    /** A product's recipe changed: so did every meal with a preparation made of it (the owner's rule, as for the preparation itself). */
+    /** A product's recipe changed: so did every meal made with it (the owner's rule, as for a preparation). */
     private static function touchMealsMadeWith(int $recipeId): void
     {
-        $preparations = PreparationIngredient::query()
-            ->whereIn('product_id', ProductRecipe::query()->whereKey($recipeId)->select('product_id'))
-            ->distinct()->pluck('preparation_id')->map(fn ($id) => (int) $id)->all();
-        if ($preparations !== []) {
-            self::touchLines($preparations);
+        if ($product = ProductRecipe::query()->whereKey($recipeId)->value('product_id')) {
+            self::touchLines([], [(int) $product]);
         }
     }
 
     /**
-     * The recipe lines that use these preparations, and those that use one made of a meal that does:
-     * all in one go, so touching a line leads to no other.
+     * The recipe lines that hold any of these, and those that hold something made with them: all in
+     * one go, so touching a line leads to no other.
      *
      * @param  list<int>  $preparationIds
+     * @param  list<int>  $productIds
      */
-    private static function touchLines(array $preparationIds): void
+    private static function touchLines(array $preparationIds, array $productIds): void
     {
-        $all = [...$preparationIds, ...app(MadeGraph::class)->uses($preparationIds)['preparations']];
-        ProductRecipeIngredient::query()->whereIn('preparation_id', $all)->get()->each->touch();
+        $made = app(MadeGraph::class)->uses($preparationIds, $productIds);
+        if ($made['products'] === []) {
+            return;
+        }
+        ProductRecipeIngredient::query()
+            ->madeWith([...$preparationIds, ...$made['preparations']], [...$productIds, ...$made['products']])
+            ->get()->each->touch();
     }
 
     private function watchPublicCatalog(): void

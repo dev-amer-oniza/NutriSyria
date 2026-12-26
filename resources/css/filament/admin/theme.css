@@ -609,9 +609,37 @@ html:has(.ns-recipe-tabs) { overflow-anchor: none; }
 .ns-recipe-tabs {
     background-color: var(--ns-sand-raised);
 
-    & > .fi-tabs { padding-block: 0; gap: 0; }
-    & .fi-tabs-item { min-height: 3.25rem; border-radius: 0; font-weight: 600; background: none; box-shadow: none; border-bottom: 3px solid transparent; }
-    & .fi-tabs-item.fi-active { border-bottom-color: var(--ns-terracotta); background: none; }
+    /* Each part a button of its own, all of them in sight (a second line on a phone), and the open one filled. */
+    & > .fi-tabs { flex-wrap: wrap; gap: 0.5rem; padding: 0.75rem; }
+    & .fi-tabs-item {
+        min-height: 2.75rem;
+        padding: 0.375rem 1rem;
+        border: 1px solid var(--gray-300);
+        border-radius: 0.75rem;
+        background-color: #fff;
+        font-weight: 600;
+
+        & .fi-tabs-item-label { color: var(--gray-700); }
+        &:hover { border-color: var(--primary-600); }
+        &:focus-visible { outline: 2px solid var(--primary-600); outline-offset: 2px; }
+        /* How many there are: a number to be read, not a grey note. */
+        & > .fi-badge:not(.fi-color) {
+            min-width: 1.625rem;
+            justify-content: center;
+            background-color: var(--primary-100);
+            box-shadow: none;
+            font-size: 0.9375rem;
+            font-weight: 700;
+            color: var(--ns-pine);
+        }
+    }
+    & .fi-tabs-item.fi-active {
+        border-color: var(--ns-pine);
+        background-color: var(--ns-pine);
+
+        & .fi-tabs-item-label { color: #fff; }
+        & > .fi-badge:not(.fi-color) { background-color: #fff; }
+    }
     & .fi-sc-tabs-tab.fi-active { padding: 1.125rem; }
 }
 
@@ -660,9 +688,11 @@ html.dark .ns-allergens .fi-fo-checkbox-list-option {
     .ns-totals__values b { font-size: 0.9375rem; }
 
     .ns-recipe-tabs {
-        & .fi-tabs-item { flex: 1 0 auto; gap: 0.25rem; padding-inline: 0.4375rem; }
-        /* All of them on the bar: how many there are is said inside. */
-        & .fi-tabs-item > .fi-badge:not(.fi-color) { display: none; }
+        /* Three on a line, sharing its width; a long name takes two lines of its own. */
+        & .fi-tabs-item { flex: 1 0 28%; column-gap: 0.375rem; padding: 0.25rem 0.5rem; line-height: 1.35; white-space: normal; }
+        /* «ناقصة» is read whole: the name beside it is what gives way. */
+        & .fi-tabs-item > .fi-badge { flex: none; white-space: nowrap; }
+        & .fi-tabs-item > .fi-badge .fi-badge-label { overflow: visible; }
         & .fi-sc-tabs-tab.fi-active { padding: 0.875rem; }
     }
 }
@@ -691,7 +721,18 @@ html.dark {
     & .ns-breakdown__swipe,
     & .ns-breakdown__rest,
     & .ns-breakdown__rest > dl > div { border-color: rgb(255 255 255 / 0.1); }
-    & .ns-recipe-tabs { background-color: var(--gray-900); }
+    & .ns-recipe-tabs {
+        background-color: var(--gray-900);
+
+        & .fi-tabs-item { border-color: var(--gray-700); background-color: rgb(255 255 255 / 0.04); }
+        & .fi-tabs-item .fi-tabs-item-label { color: var(--gray-200); }
+        & .fi-tabs-item:hover { border-color: var(--primary-400); }
+        & .fi-tabs-item.fi-active { border-color: var(--primary-600); background-color: var(--primary-600); }
+        & .fi-tabs-item.fi-active .fi-tabs-item-label { color: var(--gray-950); }
+        /* The badge is see-through in the dark: on the filled one it needs its own ground. */
+        & .fi-tabs-item > .fi-badge:not(.fi-color) { background-color: rgb(255 255 255 / 0.12); color: #fff; }
+        & .fi-tabs-item.fi-active > .fi-badge { background-color: var(--gray-950); }
+    }
     & .ns-totals__stop { color: var(--danger-400); }
 }
 

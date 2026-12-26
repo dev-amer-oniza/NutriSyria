@@ -52,24 +52,6 @@ class Preparation extends Model implements RefusesDeletion
     }
 
     /**
-     * Its new name in what its products kept at their approval ("من أين الدهون؟" names it): the
-     * numbers and the approval stay as they are.
-     */
-    public function renameInContributions(string $from): void
-    {
-        $recipes = ProductRecipe::query()->whereNotNull('contributions')
-            ->whereHas('ingredients', fn ($q) => $q->where('preparation_id', $this->getKey()))->get();
-        foreach ($recipes as $recipe) {
-            $recipe->contributions = array_map(fn (array $lines) => array_map(
-                fn (array $line) => $line['label'] === $from ? [...$line, 'label' => $this->name] : $line,
-                $lines,
-            ), $recipe->contributions ?? []);
-            $recipe->timestamps = false;
-            $recipe->saveQuietly();
-        }
-    }
-
-    /**
      * Why it cannot be deleted now (the owner's decision 2a), or null.
      */
     public function deletionBlocker(): ?string

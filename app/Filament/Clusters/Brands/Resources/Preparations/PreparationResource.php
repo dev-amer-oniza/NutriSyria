@@ -113,7 +113,6 @@ class PreparationResource extends Resource
                         ->columnSpanFull(),
                 ]),
             Section::make('٢. شو فيه؟')
-                ->description('من الأغذية، أو من منتجاتك اللي كتبت وصفتها (بالغرام).')
                 ->components([IngredientRows::preparationRepeater()]),
             Section::make('٣. بعد التحضير')
                 ->components([self::weightField()]),

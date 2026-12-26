@@ -144,8 +144,8 @@ final class RecipeReviews
      * After whoever approves saved a recipe they edited (the owner's rule): approved before, it is
      * worked out again and approved in their name in the same save, so call this inside the save's
      * transaction. Waiting, it goes on waiting unless they asked to approve it too. Its restaurant
-     * hears what changed either way. The approved meals with a preparation this product is in are
-     * worked out again with it, as when that preparation itself is corrected.
+     * hears what changed either way. The approved meals this product is in are worked
+     * out again with it, as when that preparation itself is corrected.
      *
      * @param  array<string, mixed>|null  $before  the recipe before this save (RecipeSnapshots)
      * @param  list<int>  $approvedWith  those meals (PreparationReviews::mealsWith), the ones approved before it

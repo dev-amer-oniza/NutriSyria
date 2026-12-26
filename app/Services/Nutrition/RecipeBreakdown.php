@@ -3,6 +3,7 @@
 namespace App\Services\Nutrition;
 
 use App\Data\Nutrition\IngredientShare;
+use App\Data\Nutrition\Made;
 
 /**
  * «كل مكوّن شو فيه؟»: what each row of a recipe gives to one unit sold. Pure, and worked out from
@@ -26,7 +27,7 @@ final readonly class RecipeBreakdown
             $grouped[$line['row'] ?? $i][] = $line;
         }
         $rows = array_map(fn (array $lines) => ($lines[0]['preparation'] ?? false)
-            ? self::preparation($lines, $codes, $result->servings)
+            ? self::ownRow($lines, $codes, $result->servings)
             : self::food($lines[0], $codes, $result->servings), array_values($grouped));
 
         return new self($rows, self::top($rows, $codes));
@@ -82,7 +83,7 @@ final readonly class RecipeBreakdown
 
     /**
      * @param  list<IngredientShare>|null  $rows
-     * @return list<IngredientShare> every food, those inside a preparation in its place, and those of a product inside it
+     * @return list<IngredientShare> every food, those of what the brand made in its place, however deep
      */
     private function foods(?array $rows = null): array
     {
@@ -123,14 +124,15 @@ final readonly class RecipeBreakdown
      * @param  non-empty-list<array<string, mixed>>  $lines  its foods, or the one line that says why it cannot be weighed
      * @param  array<int, string>  $codes
      */
-    private static function preparation(array $lines, array $codes, float $servings): IngredientShare
+    private static function ownRow(array $lines, array $codes, float $servings): IngredientShare
     {
         $first = $lines[0];
+        $product = $first['product'] ?? false;
         if ($first['grams'] === null) {
-            return self::made($first['label'], [], null, null, $codes, $first['problem'] ?? '', (bool) $first['is_added_after_cooking']);
+            return self::made($first['label'], [], null, null, $codes, $first['problem'] ?? '', (bool) $first['is_added_after_cooking'], $product);
         }
 
-        // As it was written: a product inside it is one row, whatever that is made of.
+        // As it was written: what else the brand made inside it is one row, whatever that is made of.
         $written = [];
         foreach ($lines as $i => $line) {
             $written[isset($line['inside']) ? "made{$line['inside']['row']}" : $i][] = $line;
@@ -138,12 +140,12 @@ final readonly class RecipeBreakdown
         // Put on top together: its own row says so, once.
         $food = fn (array $line): IngredientShare => self::food(['is_added_after_cooking' => false] + $line, $codes, $servings);
         $foods = array_map(fn (array $some) => isset($some[0]['inside'])
-            ? self::made($some[0]['inside']['name'], array_map($food, $some), $some[0]['inside']['grams'] / $servings, array_sum(array_column($some, 'grams')) / $servings, $codes, product: true)
+            ? self::made($some[0]['inside']['name'], array_map($food, $some), $some[0]['inside']['grams'] / $servings, array_sum(array_column($some, 'grams')) / $servings, $codes, product: Made::id(Made::PRODUCT, $some[0]['inside']['key']) !== null)
             : $food($some[0]), array_values($written));
         $weighs = array_sum(array_map(fn (array $line) => (float) ($line['weighs'] ?? $line['grams']), $lines));
         $went = array_sum(array_map(fn (IngredientShare $row) => (float) $row->grams, $foods));
 
-        return self::made($first['label'], $foods, $weighs / $servings, $went, $codes, after: (bool) $first['is_added_after_cooking']);
+        return self::made($first['label'], $foods, $weighs / $servings, $went, $codes, after: (bool) $first['is_added_after_cooking'], product: $product);
     }
 
     /**

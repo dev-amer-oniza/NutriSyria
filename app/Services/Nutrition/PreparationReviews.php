@@ -20,8 +20,8 @@ use Illuminate\Database\Eloquent\Collection;
  *    them together (9a);
  *  - changed by whoever approves the recipes, every approved meal using it is worked out again and
  *    stays approved in the same save, or nothing is saved (the owner's rule, as RecipeReviews).
- * It reaches a meal through another preparation too: one made of a product that uses it
- * (MadeGraph). And so does a product that is itself in a preparation (mealsWith).
+ * It reaches a meal through a product that uses it too (MadeGraph). And so does a product that
+ * others are made of (mealsWith).
  *
  * @phpstan-import-type Prep from RecipeSnapshots
  */
@@ -50,8 +50,8 @@ final class PreparationReviews
     }
 
     /**
-     * The meals with a preparation this product is in (صوص الكرانولا has the granola): a change to
-     * its recipe moves them as it moves the product.
+     * The meals made with this product, itself (بارفيه has the granola) or through a preparation or
+     * another product: a change to its recipe moves them as it moves the product.
      *
      * @return Collection<int, Product>
      */

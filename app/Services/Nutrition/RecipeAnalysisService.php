@@ -186,7 +186,7 @@ final class RecipeAnalysisService
         }
         $allLines = array_merge(...array_map(fn (RecipeDraft $draft) => $draft->lines, array_values($drafts)));
 
-        // What the brand made itself (كريمة تمر, and its products inside it) is opened into its own
+        // What the brand made itself (كريمة تمر, or another of its products) is opened into its own
         // foods: they are weighed, gap-filled and counted like any line, scaled to the grams used.
         $brands = array_values(array_unique(array_filter(array_map(fn (RecipeDraft $draft) => $draft->brandId, $drafts))));
         $made = $this->graph->inside($allLines, $brands, $typed);
@@ -257,7 +257,7 @@ final class RecipeAnalysisService
                         $made[$one->key] = $one;
                     }
                     foreach (self::opened($opener, $one, $line, $nutrientsOf, $about) as $part) {
-                        $lines[] = [...$part, 'row' => $row, 'preparation' => true];
+                        $lines[] = [...$part, 'row' => $row, 'preparation' => true, 'product' => $line->productId !== null];
                     }
 
                     continue;
@@ -290,7 +290,7 @@ final class RecipeAnalysisService
     }
 
     /**
-     * Why these products cannot be weighed inside a preparation yet («وصفة «كرانولا» ناقصة: …»): the
+     * Why these products cannot be weighed inside another recipe yet («وصفة «كرانولا» ناقصة: …»): the
      * ones with a complete recipe are left out. A fixed number of queries.
      *
      * @param  list<int>  $productIds

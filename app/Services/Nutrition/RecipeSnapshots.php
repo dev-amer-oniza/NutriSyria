@@ -15,8 +15,8 @@ use Illuminate\Database\Eloquent\Collection;
 
 /**
  * A recipe as it is written now, in plain values and in the owner's words: its rows, how many it
- * makes and weighs, what its preparations are made of, and what the restaurant's own products inside
- * those are (inside, by Made's keys, however deep). One is kept with every approval
+ * makes and weighs, what its preparations are made of, and what the restaurant's own products in it
+ * or in those are (inside, by Made's keys, however deep). One is kept with every approval
  * (product_recipes.approved_recipe), so whoever approves sees what changed since (RecipeDiff); and
  * its version tells whether a page still shows the recipe it was opened on. The dish's allergens are
  * part of it: whoever approves signs them too, and neither page writes over the other's answer.
@@ -33,6 +33,9 @@ final class RecipeSnapshots
     /** And of a preparation, which may hold one of the restaurant's own products instead of a food. */
     private const PREPARATION_ROWS = [...self::ROWS, 'product:id,brand_id,name'];
 
+    /** A product's recipe may hold another product, or a preparation. */
+    private const PRODUCT_ROWS = [...self::ROWS, 'ingredientProduct:id,brand_id,name'];
+
     /**
      * Read from the database, whatever is loaded on the products: a fixed number of queries.
      *
@@ -41,40 +44,30 @@ final class RecipeSnapshots
      */
     public function of(Collection $products): array
     {
-        $recipes = ProductRecipe::query()->whereIn('product_id', $products->modelKeys())->with([
-            'product:id,brand_id,allergens',
-            ...array_map(fn (string $row) => "ingredients.{$row}", self::ROWS),
-            ...array_map(fn (string $row) => "ingredients.preparation.ingredients.{$row}", self::PREPARATION_ROWS),
-        ])->get();
+        $recipes = ProductRecipe::query()->whereIn('product_id', $products->modelKeys())
+            ->with(['product:id,brand_id,allergens', ...self::recipeRows()])->get();
 
-        $used = [];
+        $made = [[], []];
         foreach ($recipes as $recipe) {
-            foreach ($recipe->ingredients as $line) {
-                if ($line->preparation instanceof Preparation && (int) $line->preparation->brand_id !== (int) $recipe->product->brand_id) {
-                    // Another restaurant's is never read, as in the calculation (RecipeDraft::$brandId).
-                    $line->setRelation('preparation', null);
-                }
-                if ($line->preparation instanceof Preparation) {
-                    $used[] = $line->preparation;
-                }
-            }
+            $made = self::add($made, self::own($recipe->ingredients, (int) $recipe->product->brand_id));
         }
-        $inside = $this->inside($used);
+        $inside = $this->inside(...$made);
 
         $out = [];
         foreach ($recipes as $recipe) {
+            $lines = array_values($recipe->ingredients->map(self::line(...))->all());
             $preparations = [];
             foreach ($recipe->ingredients as $line) {
                 if ($line->preparation instanceof Preparation) {
                     $preparations[(int) $line->preparation->id] = self::made($line->preparation);
                 }
             }
-            $within = self::within($preparations, $inside);
+            $within = self::within($lines, $preparations, $inside);
             $out[(int) $recipe->product_id] = [
                 'sold' => $recipe->serving_unit->value,
                 'servings' => (float) $recipe->servings,
                 'weight' => self::number($recipe->weight_after_cooking_g),
-                'lines' => $recipe->ingredients->map(self::line(...))->values()->all(),
+                'lines' => $lines,
                 'allergens' => $recipe->product->allergens,
                 'preparations' => $preparations,
                 ...($within === [] ? [] : ['inside' => $within]),
@@ -82,6 +75,26 @@ final class RecipeSnapshots
         }
 
         return $out;
+    }
+
+    /**
+     * What the restaurant made itself on the rows of this recipe: its preparations, then its products.
+     *
+     * @param  Snapshot|null  $snapshot
+     * @return array<string, Prep> by key
+     */
+    public static function madeIn(?array $snapshot): array
+    {
+        $preparations = $products = [];
+        foreach ($snapshot['lines'] ?? [] as $line) {
+            if (($id = Made::id(Made::PREPARATION, $line['ref'])) !== null) {
+                $preparations[$line['ref']] = $snapshot['preparations'][$id];
+            } elseif (isset($snapshot['inside'][$line['ref']])) {
+                $products[$line['ref']] = $snapshot['inside'][$line['ref']];
+            }
+        }
+
+        return $preparations + $products;
     }
 
     /** @return Snapshot|null */
@@ -117,70 +130,116 @@ final class RecipeSnapshots
         return $snapshot === null ? '' : substr(hash('sha256', (string) json_encode($snapshot)), 0, 16);
     }
 
+    /** @return list<string> the relations a product's recipe is read with */
+    private static function recipeRows(string $recipe = ''): array
+    {
+        return [
+            ...array_map(fn (string $row) => "{$recipe}ingredients.{$row}", self::PRODUCT_ROWS),
+            ...array_map(fn (string $row) => "{$recipe}ingredients.preparation.ingredients.{$row}", self::PREPARATION_ROWS),
+        ];
+    }
+
     /**
-     * The restaurant's own products inside these preparations, and what is inside those, level by
-     * level: only of the preparation's own brand, as in the calculation. No query where there is none.
+     * What the restaurant made itself on these rows of its product's recipe. Another restaurant's is
+     * taken off the row and never read, as in the calculation (RecipeDraft::$brandId).
+     *
+     * @param  Collection<int, ProductRecipeIngredient>  $lines
+     * @return array{list<Preparation>, array<int, int>} its preparations, and its brand by the id of each product
+     */
+    private static function own(Collection $lines, int $brandId): array
+    {
+        $preparations = $products = [];
+        foreach ($lines as $line) {
+            foreach (['preparation', 'ingredientProduct'] as $relation) {
+                $one = $line->getRelation($relation);
+                if ($one !== null && (int) $one->getAttribute('brand_id') !== $brandId) {
+                    $line->setRelation($relation, null);
+                }
+            }
+            if ($line->preparation instanceof Preparation) {
+                $preparations[] = $line->preparation;
+            }
+            if ($line->ingredientProduct instanceof Product) {
+                $products[(int) $line->ingredientProduct->id] = $brandId;
+            }
+        }
+
+        return [$preparations, $products];
+    }
+
+    /**
+     * @param  array{list<Preparation>, array<int, int>}  $made
+     * @param  array{list<Preparation>, array<int, int>}  $more
+     * @return array{list<Preparation>, array<int, int>}
+     */
+    private static function add(array $made, array $more): array
+    {
+        return [[...$made[0], ...$more[0]], $made[1] + $more[1]];
+    }
+
+    /**
+     * These products, those inside these preparations, and what is inside each of them, level by
+     * level: only of the brand of what holds them, as in the calculation. No query where there is none.
      *
      * @param  list<Preparation>  $preparations
+     * @param  array<int, int>  $products  brand id by product id
      * @return array<string, Prep> by key
      */
-    private function inside(array $preparations): array
+    private function inside(array $preparations, array $products): array
     {
         $out = [];
-        while ($preparations !== []) {
-            $wanted = [];
+        while (true) {
             foreach ($preparations as $preparation) {
                 foreach ($preparation->ingredients as $line) {
-                    if ($line->product_id && ! isset($out[Made::key(Made::PRODUCT, (int) $line->product_id)])) {
-                        $wanted[(int) $line->product_id] = (int) $preparation->brand_id;
+                    if ($line->product_id) {
+                        $products[(int) $line->product_id] ??= (int) $preparation->brand_id;
                     }
                 }
             }
-            $preparations = [];
-            foreach ($wanted === [] ? [] : Product::query()->whereKey(array_keys($wanted))->with([
-                ...array_map(fn (string $row) => "recipe.ingredients.{$row}", self::ROWS),
-                ...array_map(fn (string $row) => "recipe.ingredients.preparation.ingredients.{$row}", self::PREPARATION_ROWS),
-            ])->get(['id', 'brand_id', 'name']) as $product) {
+            $wanted = array_filter($products, fn (int $id) => ! isset($out[Made::key(Made::PRODUCT, $id)]), ARRAY_FILTER_USE_KEY);
+            if ($wanted === []) {
+                return $out;
+            }
+
+            $next = [[], []];
+            foreach (Product::query()->whereKey(array_keys($wanted))->with(self::recipeRows('recipe.'))->get(['id', 'brand_id', 'name']) as $product) {
                 if ((int) $product->brand_id !== $wanted[(int) $product->id]) {
                     continue;
                 }
                 $lines = $product->recipe->ingredients ?? new Collection;
-                foreach ($lines as $line) {
-                    if ($line->preparation instanceof Preparation && (int) $line->preparation->brand_id !== (int) $product->brand_id) {
-                        $line->setRelation('preparation', null);
-                    }
-                    if ($line->preparation instanceof Preparation) {
-                        $out[Made::key(Made::PREPARATION, (int) $line->preparation->id)] = self::made($line->preparation);
-                        $preparations[] = $line->preparation;
-                    }
+                $own = self::own($lines, (int) $product->brand_id);
+                foreach ($own[0] as $preparation) {
+                    $out[Made::key(Made::PREPARATION, (int) $preparation->id)] = self::made($preparation);
                 }
                 $out[Made::key(Made::PRODUCT, (int) $product->id)] = [
                     'name' => (string) $product->name,
                     'weight' => self::number($product->recipe?->weight_after_cooking_g),
-                    // On top or cooked in, all of it is in the grams a preparation takes.
+                    // On top or cooked in, all of it is in the grams another recipe takes.
                     'lines' => array_values($lines->map(fn (ProductRecipeIngredient $line) => ['after' => false] + self::line($line))->all()),
                 ];
+                $next = self::add($next, $own);
             }
+            [$preparations, $products] = $next;
         }
-
-        return $out;
     }
 
     /**
-     * Of those, the ones these preparations lead to.
+     * Of those, the ones a recipe leads to: from its own rows, and from its preparations.
      *
+     * @param  list<Line>  $lines
      * @param  array<int, Prep>  $preparations
      * @param  array<string, Prep>  $inside
      * @return array<string, Prep>
      */
-    private static function within(array $preparations, array $inside): array
+    private static function within(array $lines, array $preparations, array $inside): array
     {
         $out = [];
-        $next = $inside === [] ? [] : array_values($preparations);
-        while ($made = array_pop($next)) {
-            foreach ($made['lines'] as $line) {
+        $next = $inside === [] ? [] : [$lines, ...array_column($preparations, 'lines')];
+        while (($some = array_pop($next)) !== null) {
+            foreach ($some as $line) {
                 if (isset($inside[$line['ref']]) && ! isset($out[$line['ref']])) {
-                    $next[] = $out[$line['ref']] = $inside[$line['ref']];
+                    $out[$line['ref']] = $inside[$line['ref']];
+                    $next[] = $inside[$line['ref']]['lines'];
                 }
             }
         }
@@ -209,8 +268,8 @@ final class RecipeSnapshots
     /** @return Line */
     private static function line(ProductRecipeIngredient|PreparationIngredient $line): array
     {
-        // A preparation in a recipe, or one of the restaurant's own products in a preparation.
-        $made = $line instanceof ProductRecipeIngredient ? $line->preparation : $line->product;
+        // Something the restaurant made itself: a preparation, or one of its products.
+        $made = $line instanceof ProductRecipeIngredient ? $line->preparation ?? $line->ingredientProduct : $line->product;
         $key = match (true) {
             $made instanceof Preparation => Made::key(Made::PREPARATION, (int) $made->id),
             $made instanceof Product => Made::key(Made::PRODUCT, (int) $made->id),

@@ -27,8 +27,8 @@ final class RecipeDiff
         }
 
         $changes = self::lines($was['lines'], $now['lines']);
-        // A preparation used before and after, or a product inside one, itself changed: named by the
-        // food inside it.
+        // What the restaurant made that is in it before and after, itself changed: named by the food
+        // inside it.
         $made = fn (array $recipe): array => $recipe['preparations'] + ($recipe['inside'] ?? []);
         foreach (array_intersect_key($made($now), $before = $made($was)) as $id => $one) {
             array_push($changes, ...self::lines($before[$id]['lines'], $one['lines'], " بـ«{$one['name']}»"));
@@ -61,16 +61,16 @@ final class RecipeDiff
     }
 
     /**
-     * What a preparation is made of, as written: «تمر 400 غ، حليب 200 غ. بعد التحضير 500 غ».
+     * What a preparation, or a product, is made of, as written: «تمر 400 غ، حليب 200 غ. بعد التحضير 500 غ».
      *
-     * @param  Prep  $preparation
+     * @param  Prep  $made
      */
-    public static function contents(array $preparation): string
+    public static function contents(array $made, bool $product = false): string
     {
-        $foods = array_map(fn (array $line) => $line['food'].($line['form'] ? " ({$line['form']})" : '').' '.self::amount($line), $preparation['lines']);
+        $foods = array_map(fn (array $line) => $line['food'].($line['form'] ? " ({$line['form']})" : '').' '.self::amount($line), $made['lines']);
 
         return ($foods === [] ? 'بلا مكوّنات بعد' : implode('، ', $foods))
-            .($preparation['weight'] !== null ? '. بعد التحضير '.self::number($preparation['weight']).' غ' : '');
+            .($made['weight'] !== null ? '. بعد '.($product ? 'الطبخ ' : 'التحضير ').self::number($made['weight']).' غ' : '');
     }
 
     /**

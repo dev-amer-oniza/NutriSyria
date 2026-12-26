@@ -23,14 +23,16 @@ final class RecipeCalculator
      *     food?: string,
      *     form?: ?string,
      *     source?: ?string,
-     *     inside?: array{row: int, id: int, name: string, grams: float}|null,
+     *     product?: bool,
+     *     inside?: array{row: int, key: string, name: string, grams: float}|null,
      * }>  $ingredients  one entry per recipe line, nutrients keyed by nutrient_id,
      *     amount is the source's amount_per_100g (not yet scaled by grams). grams is null when
      *     the line could not be converted to grams; problem says why. weighs is what the line
      *     adds to the pan when that is not its grams: a preparation cooked down before it is used.
      *     The rest is not calculated with, only told again by RecipeBreakdown: the recipe's row the
-     *     line belongs to (a preparation has one a food), which food, form and source it is, and the
-     *     product inside the preparation it came with (MadeOpener::open)
+     *     line belongs to (what the brand made has one a food: preparation, and product when it is
+     *     one of its products), which food, form and source it is, and what else the brand made that
+     *     it came inside (MadeOpener::open)
      * @param  list<array{id: int, code: string, name_ar: string, unit: string, is_core: bool, display_order: int}>  $nutrientDefs
      *                                                                                                                              every nutrient to report on, even ones no ingredient has a value for
      * @param  array{name: string, product: bool, per100g: float}|null  $impossibleMade  kept with the result (MadeOpener::impossible)
