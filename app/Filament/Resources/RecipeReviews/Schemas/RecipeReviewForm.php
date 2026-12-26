@@ -20,7 +20,7 @@ final class RecipeReviewForm
             ->components([
                 View::make('filament.resources.recipe-reviews.status')
                     ->viewData(fn (EditRecipeReview $livewire) => ['review' => $livewire->review(), 'preview' => $livewire->preview()]),
-                RecipeSections::breakdown(fn (EditRecipeReview $livewire) => $livewire->review()->wasKcal),
+                RecipeSections::breakdown(),
                 RecipeSections::tabs(),
             ]);
     }

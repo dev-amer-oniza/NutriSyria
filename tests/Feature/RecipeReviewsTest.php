@@ -842,7 +842,7 @@ class RecipeReviewsTest extends TestCase
         Livewire::test(EditProduct::class, ['record' => $hidden->id])
             ->assertSee('معتمد، بس مخفي عن الموقع')->assertDontSee('معتمد وظاهر للناس');
         Livewire::test(EditProduct::class, ['record' => $shown->id])->assertSee('معتمد وظاهر للناس')
-            ->assertSee('الوصفة كاملة.')->assertDontSee('وبتروح للاعتماد');
+            ->assertSee('اعتمدها رند بتاريخ')->assertDontSee('بتروح للاعتماد');
 
         // The whole restaurant is switched off: its owner has no switch for that.
         $this->brand->update(['is_active' => false]);

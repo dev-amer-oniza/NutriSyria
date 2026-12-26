@@ -118,7 +118,7 @@ trait SavesRecipe
     protected function getFormActions(): array
     {
         if (! $this->mayApprove()) {
-            return parent::getFormActions();
+            return [$this->getSaveFormAction()->label('احفظ')];
         }
         if (! $this->recipeStatus()->needsReview()) {
             return [$this->getSaveFormAction()->label('احفظ'), $this->getCancelFormAction()];

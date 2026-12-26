@@ -2,14 +2,13 @@
 
 namespace App\Filament\Resources\RecipeReviews\Pages;
 
-use App\Data\Nutrition\RecipeReview;
 use App\Enums\NutritionApprovalStatus;
+use App\Filament\Resources\PreparationReviews\PreparationReviewResource;
 use App\Filament\Resources\RecipeReviews\RecipeReviewResource;
 use App\Filament\Support\Concerns\HiddenFromAdmin;
 use App\Filament\Support\Concerns\SavesRecipe;
 use App\Filament\Support\Concerns\ShowsRecipeNumbers;
 use App\Filament\Support\Contracts\ShowsRecipe;
-use App\Services\Nutrition\RecipeReviews;
 use Filament\Actions\Action;
 use Filament\Resources\Pages\EditRecord;
 use Filament\Support\Components\Attributes\Unexposed;
@@ -26,38 +25,22 @@ class EditRecipeReview extends EditRecord implements ShowsRecipe
 
     protected static string $resource = RecipeReviewResource::class;
 
-    private ?RecipeReview $review = null;
-
-    /** The saved recipe: where it stands, and what it was approved with. Once per drawing of the page. */
-    #[Unexposed]
-    public function review(): RecipeReview
-    {
-        return $this->review ??= app(RecipeReviews::class)->one($this->product());
-    }
-
-    #[Unexposed]
-    public function rendering(): void
-    {
-        $this->review = null;
-    }
-
     #[Unexposed]
     public function getTitle(): string
     {
         return (string) $this->product()->name;
     }
 
-    /** «رجوع إلى اعتماد الوصفات» is the way back (App\Filament\Support\BackLink). */
-    #[Unexposed]
-    public function getBreadcrumbs(): array
-    {
-        return [];
-    }
-
     #[Unexposed]
     public function getSubheading(): string|Htmlable
     {
         return RecipeReviewResource::subheading((string) $this->product()->loadMissing('brand')->brand?->name);
+    }
+
+    #[Unexposed]
+    public function preparationUrl(int $id): string
+    {
+        return PreparationReviewResource::getUrl('edit', ['record' => $id, 'meal' => $this->product()->getKey()]);
     }
 
     /** @return array<Action> */

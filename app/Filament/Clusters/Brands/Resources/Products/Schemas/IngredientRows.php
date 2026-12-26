@@ -332,8 +332,12 @@ class IngredientRows
         ]);
     }
 
-    /** @param  array<string, mixed>  $row */
-    private static function isBlank(array $row): bool
+    /**
+     * Nothing written in it yet: it is not saved, and nothing is missing from it.
+     *
+     * @param  array<string, mixed>  $row
+     */
+    public static function isBlank(array $row): bool
     {
         return blank($row['food_source_record_id'] ?? null) && blank($row['amount'] ?? null) && blank($row['measure_unit_id'] ?? null);
     }

@@ -2,32 +2,54 @@
 
 namespace App\Filament\Clusters\Brands\Resources\Products\Pages;
 
-use App\Filament\Clusters\Brands\Pages\RecipeAnalysis;
+use App\Filament\Clusters\Brands\Resources\Preparations\PreparationResource;
 use App\Filament\Clusters\Brands\Resources\Products\ProductResource;
 use App\Filament\Support\Concerns\HiddenFromAdmin;
 use App\Filament\Support\Concerns\SavesRecipe;
+use App\Filament\Support\Concerns\ShowsRecipeNumbers;
+use App\Filament\Support\Contracts\ShowsRecipe;
+use App\Support\SyrianPounds;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
+use Filament\Support\Components\Attributes\Unexposed;
 
-class EditProduct extends EditRecord
+/** A dish as its restaurant writes it, in the design of whoever approves it (RecipeSections). */
+class EditProduct extends EditRecord implements ShowsRecipe
 {
     use HiddenFromAdmin;
-    use SavesRecipe;
+    use SavesRecipe {
+        getFormActions as recipeActions;
+    }
+    use ShowsRecipeNumbers;
 
     protected static string $resource = ProductResource::class;
 
+    /** "السلطات · 350 ل.س للعلبة" */
+    #[Unexposed]
+    public function getSubheading(): ?string
+    {
+        $dish = $this->product();
+        $price = $dish->price ? SyrianPounds::text($dish->price).' لل'.$this->review()?->unit->getLabel() : null;
+
+        return implode(' · ', array_filter([$dish->category()->value('name'), $price])) ?: null;
+    }
+
+    /** Back to this dish from it. */
+    #[Unexposed]
+    public function preparationUrl(int $id): ?string
+    {
+        return PreparationResource::getUrl('edit', ['record' => $id, 'return' => ProductResource::getUrl('edit', ['record' => $this->product()])]);
+    }
+
     protected function getHeaderActions(): array
     {
-        return [
-            Action::make('analyzeRecipe')
-                ->label('تحليل الوصفة')
-                ->icon('heroicon-o-calculator')
-                ->color('gray')
-                ->url(fn () => RecipeAnalysis::getUrl().'?product='.$this->record->id)
-                ->visible(fn () => auth()->user()?->can('view', $this->record) ?? false),
+        return [DeleteAction::make()->link()];
+    }
 
-            DeleteAction::make(),
-        ];
+    /** @return array<Action> */
+    protected function getFormActions(): array
+    {
+        return [...$this->recipeActions(), $this->totals()];
     }
 }

@@ -3,10 +3,12 @@
 namespace App\Filament\Support\Concerns;
 
 use App\Data\Nutrition\PreviewedRecipe;
+use App\Data\Nutrition\RecipeReview;
 use App\Filament\Clusters\Brands\Resources\Products\Schemas\IngredientRows;
 use App\Filament\Support\RecipeSections;
 use App\Models\Product;
 use App\Services\Nutrition\RecipePreview;
+use App\Services\Nutrition\RecipeReviews;
 use App\Services\Nutrition\RecipeSnapshots;
 use Filament\Actions\Action;
 use Filament\Support\Components\Attributes\Unexposed;
@@ -22,6 +24,8 @@ trait ShowsRecipeNumbers
     // Worked out once for each drawing of the page, however many of its parts ask.
     private ?PreviewedRecipe $preview = null;
 
+    private ?RecipeReview $review = null;
+
     /** @var array<int|string, array<string, mixed>>|null */
     private ?array $preparations = null;
 
@@ -34,9 +38,27 @@ trait ShowsRecipeNumbers
     }
 
     #[Unexposed]
+    public function recipeBegun(): bool
+    {
+        return $this->dish() !== null || $this->preview()->draft->lines !== [] || $this->preview()->unfinished > 0;
+    }
+
+    #[Unexposed]
+    public function review(): ?RecipeReview
+    {
+        return $this->review ??= ($dish = $this->dish()) ? app(RecipeReviews::class)->one($dish) : null;
+    }
+
+    #[Unexposed]
     public function preparations(): array
     {
         return $this->preparations ??= ($dish = $this->dish()) ? app(RecipeSnapshots::class)->one($dish)['preparations'] ?? [] : [];
+    }
+
+    #[Unexposed]
+    public function preparationUrl(int $id): ?string
+    {
+        return null;
     }
 
     #[Unexposed]
@@ -48,7 +70,7 @@ trait ShowsRecipeNumbers
     #[Unexposed]
     public function renderingShowsRecipeNumbers(): void
     {
-        $this->preview = $this->preparations = $this->openNotes = null;
+        $this->preview = $this->review = $this->preparations = $this->openNotes = null;
     }
 
     #[Unexposed]
@@ -56,7 +78,14 @@ trait ShowsRecipeNumbers
     {
         $dish = $this->dish();
 
-        return $dish?->img ? view('filament.recipe.heading', ['dish' => $dish]) : $this->getTitle();
+        return $dish?->img ? view('filament.recipe.heading', ['dish' => $dish]) : ($dish->name ?? $this->getTitle());
+    }
+
+    /** The button above the name is the way back (App\Filament\Support\BackLink). */
+    #[Unexposed]
+    public function getBreadcrumbs(): array
+    {
+        return [];
     }
 
     /** Every save button in reach, however long the recipe. */

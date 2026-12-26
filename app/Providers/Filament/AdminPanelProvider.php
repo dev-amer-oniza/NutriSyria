@@ -134,9 +134,6 @@ class AdminPanelProvider extends PanelProvider
                         if (! document.hidden) window.Livewire?.dispatch('databaseNotificationsSent')
                     })
 
-                    // On a phone, an ingredient list opened in the recipe rows moves to the top of
-                    // the screen once, so its options sit between the field and the keyboard
-                    // instead of the page jumping around them (the owner's report).
                     // Pictures leave the browser as WebP (transparency kept), shrunk with the
                     // 1600 px resize: a 2–3 MB PNG logo arrives as a few hundred KB, under any
                     // server's upload limit (the owner's report). Import files are left alone.
@@ -150,6 +147,22 @@ class AdminPanelProvider extends PanelProvider
                         pond.setOptions({ imageTransformOutputMimeType: 'image/webp', imageTransformOutputQuality: 82, imageTransformOutputStripImageHead: true })
                     })
 
+                    // The table of what each ingredient gives grows above the row being typed: the
+                    // recipe's tabs stay where they are on the screen. Safari does not do it by
+                    // itself, so the theme switches the browser's own way off (overflow-anchor).
+                    document.addEventListener('livewire:init', () => {
+                        const top = () => document.querySelector('.ns-recipe-tabs')?.getBoundingClientRect().top
+                        let before
+                        Livewire.hook('morph', () => { before = top() })
+                        Livewire.hook('morphed', () => {
+                            const moved = top() - before
+                            if (moved && before < innerHeight) scrollBy({ top: moved, behavior: 'instant' })
+                        })
+                    })
+
+                    // On a phone, an ingredient list opened in the recipe rows moves to the top of
+                    // the screen once, so its options sit between the field and the keyboard
+                    // instead of the page jumping around them (the owner's report).
                     document.addEventListener('click', (event) => {
                         const button = event.target.closest?.('.ns-recipe-rows .fi-select-input-btn')
                         if (! button || ! matchMedia('(max-width: 640px)').matches) return

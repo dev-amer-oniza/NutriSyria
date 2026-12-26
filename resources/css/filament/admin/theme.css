@@ -489,6 +489,30 @@ html.dark .fi-btn.ns-reviews-approved { background: rgb(74 222 128 / 0.12); colo
     & ~ .fi-header-subheading { padding-inline-start: 5.375rem; }
 }
 
+/* A quiet «حذف» beside a page's name: a shade darker than Filament's, to be read on the sand. */
+html:not(.dark) .fi-header .fi-link.fi-color-danger { color: var(--danger-700); }
+
+/* A dish's path to the site on its restaurant's page: three steps, and what the present one means. */
+.ns-steps {
+    display: grid;
+    gap: 0.625rem;
+
+    & > ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+    & li { padding: 0.5625rem 0.875rem; border: 1px solid var(--gray-300); border-radius: 0.75rem; background: var(--ns-sand-raised); font-size: 0.90625rem; font-weight: 600; line-height: 1.5; color: var(--gray-600); }
+    & li.is-done { border-color: transparent; background: #e6efea; color: var(--ns-pine); }
+    & li.is-now { border-color: var(--warning-400); background: var(--warning-50); color: var(--warning-800); }
+    & li.is-yours { border-color: var(--danger-400); background: var(--danger-50); color: var(--danger-800); }
+}
+@media (max-width: 39.99rem) {
+    .ns-steps > ol { grid-template-columns: minmax(0, 1fr); gap: 0.375rem; }
+}
+html.dark .ns-steps {
+    & li { border-color: rgb(255 255 255 / 0.12); background: rgb(255 255 255 / 0.04); color: var(--gray-400); }
+    & li.is-done { border-color: transparent; background: rgb(169 205 185 / 0.14); color: var(--primary-300); }
+    & li.is-now { border-color: rgb(251 191 36 / 0.4); background: rgb(251 191 36 / 0.1); color: var(--warning-300); }
+    & li.is-yours { border-color: rgb(248 113 113 / 0.45); background: rgb(248 113 113 / 0.1); color: var(--danger-300); }
+}
+
 .ns-breakdown {
     & .fi-section-content { padding: 0; container-type: inline-size; }
 
@@ -577,6 +601,8 @@ html.dark .fi-btn.ns-reviews-approved { background: rgb(74 222 128 / 0.12); colo
     }
 }
 
+/* The panel's script keeps the tabs in place instead (AdminPanelProvider): the two together would correct twice. */
+html:has(.ns-recipe-tabs) { overflow-anchor: none; }
 .ns-recipe-tabs {
     background-color: var(--ns-sand-raised);
 

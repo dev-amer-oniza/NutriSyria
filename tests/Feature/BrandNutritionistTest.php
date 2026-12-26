@@ -191,7 +191,7 @@ class BrandNutritionistTest extends TestCase
             ->fillForm(['recipe.weight_after_cooking_g' => 500])
             ->call('save')
             ->assertHasNoFormErrors()
-            ->assertSee('الوصفة عند مراجع الوصفات هلق');
+            ->assertSee('الوصفة عند مراجع الوصفات هلّق.');
         $this->assertSame(['«مجدرة» من بيت المجدرة ينتظر اعتمادك'], $this->bell($this->reviewer));
 
         // Taken out again, then written again: it is announced again.

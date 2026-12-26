@@ -10,17 +10,17 @@ use App\Filament\Clusters\Brands\Resources\Brands\BrandResource;
 use App\Filament\Clusters\Brands\Resources\Categories\ProductCategoryResource;
 use App\Filament\Clusters\Brands\Resources\Preparations\PreparationResource;
 use App\Filament\Clusters\Brands\Resources\Products\ProductResource;
+use App\Filament\Support\Contracts\ShowsRecipe;
 use App\Filament\Support\ImageUpload;
-use App\Livewire\ReviewNotesPanel;
+use App\Filament\Support\RecipeSections;
 use App\Models\Brand;
 use App\Models\Preparation;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Rules\SyrianPrice;
 use App\Services\Brands\BrandNutritionist;
-use App\Services\Nutrition\RecipeAnalysisService;
-use App\Services\Nutrition\RecipePreview;
 use App\Support\Amount;
+use App\Support\Site\SyrianDate;
 use App\Support\SyrianPounds;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Field;
@@ -32,8 +32,8 @@ use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\ToggleButtons;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Group;
-use Filament\Schemas\Components\Livewire;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Components\View;
@@ -44,40 +44,30 @@ use Illuminate\Validation\Rule;
 
 class ProductForm
 {
+    /**
+     * A dish as its restaurant writes it, in the owner's order: where it stands, what each
+     * ingredient gives, then its parts one at a time (RecipeSections, shared with whoever approves
+     * it). A new dish has nothing to read yet: its fields come first.
+     */
     public static function configure(Schema $schema): Schema
     {
+        $dish = Tab::make('الطبق والسعر')->id('recipe-dish')->columns(2)->schema(self::dishFields());
+        $parts = [RecipeSections::breakdown(), RecipeSections::tabs([$dish])];
+
         return $schema
             ->columns(1)
             ->components([
-                // Where the dish stands: a path to read, not a status to pick (the owner's request).
                 View::make('filament.clusters.brands.components.product-steps')
-                    ->viewData(fn ($record, Get $get) => self::stepsOf($record, $get('brand_id'))),
-                // First on the page, so a brand owner opening it from a notification sees it at once.
-                Section::make('ملاحظات المراجعة')
-                    ->icon('heroicon-o-chat-bubble-left-right')
-                    ->visible(fn ($record) => $record
-                        && ($record->reviewNotes()->exists() || auth()->user()?->can('sendReviewNote', $record)))
-                    ->components([
-                        Livewire::make(ReviewNotesPanel::class, fn ($record) => ['productId' => $record->id]),
-                    ]),
-                Section::make('١. الطبق')
-                    ->description('اسمه وصورته متل ما بيشوفهن الزبون.')
-                    ->columns(2)
-                    ->components(self::dishFields()),
-                ...self::recipeSteps(),
-                self::priceStep(),
-                // The result, filling in while the owner types: what one plate holds, and what is missing.
-                Section::make(fn (Get $get) => 'شو في ب'.self::unitOf($get('recipe.serving_unit'))->one().'؟')
-                    ->icon('heroicon-o-calculator')
-                    ->components([
-                        View::make('filament.clusters.brands.components.recipe-preview')
-                            ->viewData(fn (Get $get, $record, $livewire) => ['preview' => app(RecipePreview::class)->of($get('recipe'), IngredientRows::preparationBrand($livewire)), 'approved' => self::statusOf($record) === NutritionApprovalStatus::Approved]),
-                    ]),
-                self::officialAnalysis(),
+                    ->viewData(fn (ShowsRecipe $livewire, ?Product $record, Get $get) => self::stepsOf($livewire, $record, $get('brand_id'))),
+                ...($schema->getOperation() === 'create' ? array_reverse($parts) : $parts),
             ]);
     }
 
-    /** @return list<Component|Field> */
+    /**
+     * What the customer sees of it: none of this sends an approved dish back.
+     *
+     * @return list<Component|Field>
+     */
     private static function dishFields(): array
     {
         return [
@@ -126,10 +116,13 @@ class ProductForm
                     return $category->getKey();
                 }),
             self::imageField(),
-            Textarea::make('description')
-                ->label('وصف قصير')
-                ->placeholder('شو بيميّزه؟ سطر أو سطرين للزبون.')
-                ->rows(3),
+            Group::make([
+                self::priceField(),
+                Textarea::make('description')
+                    ->label('وصف قصير')
+                    ->placeholder('شو بيميّزه؟ سطر أو سطرين للزبون.')
+                    ->rows(3),
+            ]),
             Toggle::make('eaten_with_bread')
                 ->label('بيتاكل مع خبز')
                 ->default(false),
@@ -139,48 +132,41 @@ class ProductForm
         ];
     }
 
-    /** The status strip's input: the product read with its approval data (null while creating). */
-    private static function statusOf(mixed $record): ?NutritionApprovalStatus
-    {
-        if (! $record instanceof Product) {
-            return null;
-        }
-        $product = NutritionApprovalStatus::withApprovalData(Product::query())->find($record->getKey());
-
-        return $product instanceof Product ? NutritionApprovalStatus::of($product) : null;
-    }
-
     /**
      * Where the dish stands and who has it: the client's own nutritionist by name, or the
      * reviewers. A recipe still missing something was sent to nobody yet, so it says what is left.
      *
      * @param  mixed  $brandId  the restaurant picked on a new product: it already knows who will approve it
-     * @return array{status: ?NutritionApprovalStatus, missing: list<string>, nutritionist: ?string, place: string, approver: bool, hidden: ?string}
+     * @return array<string, mixed> the parameters of components/product-steps
      */
-    private static function stepsOf(mixed $record, mixed $brandId = null): array
+    private static function stepsOf(ShowsRecipe $page, ?Product $dish, mixed $brandId): array
     {
-        $status = self::statusOf($record);
-        $brand = $record instanceof Product ? $record->loadMissing('brand')->brand
+        $review = $page->review();
+        $brand = $dish ? $dish->loadMissing('brand')->brand
             : ($brandId ? BrandScope::brands(Brand::query(), readOnly: true)->find((int) $brandId) : null);
         $nutritionist = $brand instanceof Brand ? app(BrandNutritionist::class)->of($brand) : null;
+        $recipe = $review?->status === NutritionApprovalStatus::Approved ? $dish?->recipe()->with('nutritionApprovedBy')->first() : null;
 
         return [
-            'status' => $status,
-            'missing' => $status?->needsReview() ? app(RecipeAnalysisService::class)->missing(Product::query()->findOrFail($record->getKey())) : [],
+            'status' => $review?->status,
+            'missing' => $review?->status->needsReview() ? $review->missing : [],
+            'preview' => $page->preview(),
             'nutritionist' => $nutritionist ? BrandNutritionist::nameOf($nutritionist) : null,
             'place' => $brand instanceof Brand && $brand->kind === BrandKind::Brand ? 'براندك' : 'مطعمك',
-            'approver' => $record instanceof Product && (auth()->user()?->can('approveNutrition', $record) ?? false),
-            'hidden' => $record instanceof Product ? $record->hiddenBy() : null,
+            'approver' => $dish !== null && (auth()->user()?->can('approveNutrition', $dish) ?? false),
+            'hidden' => $dish?->hiddenBy(),
+            'signed' => $recipe?->nutrition_approved_at
+                ? 'اعتمدها '.($recipe->nutritionApprovedBy->name ?? 'مستخدم محذوف').' بتاريخ '.SyrianDate::date($recipe->nutrition_approved_at).'.' : null,
         ];
     }
 
     /**
-     * "٢. شو فيه؟" and "٣. الطبخة": the recipe on the product page itself (the owner's request),
-     * saved with the product. Shared with the platform kitchen's dishes (KitchenDishResource).
+     * "٢. شو فيه؟" and "٣. الطبخة": the recipe on a platform kitchen dish's own page, saved with it
+     * (KitchenDishResource).
      *
      * @return list<Group>
      */
-    public static function recipeSteps(): array
+    private static function recipeSteps(): array
     {
         return [
             Group::make([
@@ -226,6 +212,7 @@ class ProductForm
                 ->label('شو بتبيع؟')
                 ->options(ServingUnit::options())
                 ->default(ServingUnit::Plate->value)
+                ->afterStateHydrated(self::orDefault(...))
                 ->inline()
                 ->live()
                 ->required()
@@ -238,6 +225,7 @@ class ProductForm
                 ->inputMode('decimal')
                 ->step('any')
                 ->default(1)
+                ->afterStateHydrated(self::orDefault(...))
                 ->minValue(0.5)
                 ->maxValue(9999)
                 ->live(onBlur: true)
@@ -254,38 +242,42 @@ class ProductForm
         ];
     }
 
-    /**
-     * "٤. السعر": what the unit picked in "شو بتبيع؟" is sold for. Kept on the product, not on
-     * its recipe, so a new price never sends an approved meal back (the owner's rule).
-     */
-    private static function priceStep(): Section
+    /** Filament gives a dish without a recipe the defaults of its first group of recipe fields only: the rows. */
+    private static function orDefault(Field $component, mixed $state): void
     {
-        return Section::make('٤. السعر')
-            ->columns(2)
-            ->components([
-                TextInput::make('price')
-                    ->label(fn (Get $get) => 'سعر '.self::unitOf($get('recipe.serving_unit'))->definite())
-                    ->placeholder('مثلاً: 350')
-                    // Text, not a number box: Arabic digits are accepted, and a scroll over it changes nothing.
-                    ->inputMode('numeric')
-                    ->autocomplete(false)
-                    ->suffix(SyrianPounds::UNIT)
-                    // Filament checks a text field with "string", and a saved price comes back as a number.
-                    ->formatStateUsing(fn (?int $state) => $state === null ? null : (string) $state)
-                    ->rules([new SyrianPrice])
-                    ->dehydrateStateUsing(fn (mixed $state) => SyrianPounds::read($state) ?: null)
-                    // As it is typed, in the browser alone: an old price typed by habit is seen at once.
-                    ->helperText(JsContent::make(<<<'JS'
-                        ((typed) => {
-                            const digits = String(typed ?? '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[,٬،\s]/g, '')
-                            const price = /^\d{1,9}$/.test(digits) ? Number(digits) : 0
+        if (blank($state)) {
+            $component->state($component->getDefaultState());
+        }
+    }
 
-                            return price > 0
-                                ? `${price.toLocaleString('en')} ليرة جديدة = ${(price * 100).toLocaleString('en')} قديمة`
-                                : 'بالليرة السورية الجديدة. إذا تركته فاضي، ما بيطلع سعر بالموقع.'
-                        })($state)
-                        JS)),
-            ]);
+    /**
+     * What the unit picked in "شو بتبيع؟" is sold for. Kept on the product, not on its recipe, so
+     * a new price never sends an approved meal back (the owner's rule).
+     */
+    private static function priceField(): TextInput
+    {
+        return TextInput::make('price')
+            ->label(fn (Get $get) => 'سعر '.self::unitOf($get('recipe.serving_unit'))->definite())
+            ->placeholder('مثلاً: 350')
+            // Text, not a number box: Arabic digits are accepted, and a scroll over it changes nothing.
+            ->inputMode('numeric')
+            ->autocomplete(false)
+            ->suffix(SyrianPounds::UNIT)
+            // Filament checks a text field with "string", and a saved price comes back as a number.
+            ->formatStateUsing(fn (?int $state) => $state === null ? null : (string) $state)
+            ->rules([new SyrianPrice])
+            ->dehydrateStateUsing(fn (mixed $state) => SyrianPounds::read($state) ?: null)
+            // As it is typed, in the browser alone: an old price typed by habit is seen at once.
+            ->helperText(JsContent::make(<<<'JS'
+                ((typed) => {
+                    const digits = String(typed ?? '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[,٬،\s]/g, '')
+                    const price = /^\d{1,9}$/.test(digits) ? Number(digits) : 0
+
+                    return price > 0
+                        ? `${price.toLocaleString('en')} ليرة جديدة = ${(price * 100).toLocaleString('en')} قديمة`
+                        : 'بالليرة السورية الجديدة. إذا تركته فاضي، ما بيطلع سعر بالموقع.'
+                })($state)
+                JS));
     }
 
     /**
