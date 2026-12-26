@@ -247,13 +247,14 @@ class PreparationsTest extends TestCase
         $row = fn (Preparation $prep) => ['row' => ['food_source_record_id' => 'p'.$prep->id, 'amount' => 200, 'measure_unit_id' => $this->grams->id]];
 
         // 200 g of the cream (300 g dates in 400 g): 420 kcal, 2 × 112.5 g of carbohydrate.
+        // Looked for as the page writes them: a bare 420 turned up inside a tab's random id.
         foreach ([[EditProduct::class, ['record' => $product->getRouteKey()]], [CreateProduct::class, []]] as [$page, $params]) {
             Livewire::test($page, $params)
                 ->set('data.brand_id', $this->brand->id)
-                ->set('data.recipe.ingredients', $row($mine))->assertSee('420')->assertSee('112.5')
-                ->set('data.recipe.ingredients', $row($theirs))->assertDontSee('420')->assertDontSee('112.5')
+                ->set('data.recipe.ingredients', $row($mine))->assertSee('420.00')->assertSee('112.50')
+                ->set('data.recipe.ingredients', $row($theirs))->assertDontSee('420.00')->assertDontSee('112.50')
                 // Nor by picking their brand on the page.
-                ->set('data.brand_id', $other->id)->assertDontSee('420')->assertDontSee('112.5')->assertDontSee('كريمة تمر');
+                ->set('data.brand_id', $other->id)->assertDontSee('420.00')->assertDontSee('112.50')->assertDontSee('كريمة تمر');
         }
     }
 
