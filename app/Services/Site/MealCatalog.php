@@ -159,8 +159,8 @@ class MealCatalog
         return NutritionApprovalStatus::withApprovalData($this->publicProducts())
             ->with([
                 'brand:id,name,slug,kind,is_platform',
-                'recipeIngredients.ingredientRecord.food:id,name_ar,allergens,allergens_checked',
-                'recipeIngredients.preparation.ingredients.ingredientRecord.food:id,name_ar,allergens,allergens_checked',
+                'recipeIngredients.ingredientRecord.food:id,name_ar',
+                'recipeIngredients.preparation:id,name',
             ])
             ->withExists(['recipeIngredients as uses_proxy' => fn (Builder $q) => $q
                 ->where(fn (Builder $line) => $line
@@ -186,27 +186,14 @@ class MealCatalog
         $verification = $this->verification($product, $values);
         $serving = $this->servingGrams($product);
         $factor = ($serving ?? 100) / 100;
-        // A preparation's foods count for its allergens; the site names the preparation itself
-        // ("كريمة تمر"), not its foods (the owner's decision 1a).
-        $foods = collect();
+        // The site names a preparation itself ("كريمة تمر"), not its foods (the owner's decision 1a).
         $names = [];
         foreach ($product->recipeIngredients as $line) {
             if (! $line instanceof ProductRecipeIngredient) {
                 continue;
             }
-            $preparation = $line->preparation;
-            if ($preparation !== null) {
-                $names[] = $preparation->name;
-                foreach ($preparation->ingredients as $part) {
-                    $foods->push($part->ingredientRecord?->food);
-                }
-            } else {
-                $food = $line->ingredientRecord?->food;
-                $names[] = $food?->name_ar;
-                $foods->push($food);
-            }
+            $names[] = $line->preparation !== null ? $line->preparation->name : $line->ingredientRecord?->food?->name_ar;
         }
-        $foods = $foods->filter()->unique('id');
         $names = array_values(array_unique(array_filter($names)));
 
         return new MealFacts(
@@ -218,8 +205,8 @@ class MealCatalog
             nutrients: array_map(fn (array $value) => $value['amount'] * $factor, $values),
             verification: $verification,
             image: $product->img ? Storage::disk('public')->url($product->img) : null,
-            allergens: $foods->flatMap(fn ($food) => $food->allergens ?? [])->unique()->values()->all(),
-            allergensChecked: $foods->isNotEmpty() && $foods->every(fn ($food) => $food->allergens_checked),
+            allergens: $product->allergens ?? [],
+            allergensChecked: $product->allergens !== null,
             ingredients: $names,
             brandId: $product->brand_id,
             categoryId: $product->category_id,

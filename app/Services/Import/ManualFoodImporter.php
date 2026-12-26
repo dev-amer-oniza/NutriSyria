@@ -62,12 +62,11 @@ class ManualFoodImporter
      * @param  array{food_id?: ?int, food_name_ar?: ?string, food_name_en?: ?string, food_form_code: string}  $choice
      * @param  array<string, mixed>  $values  by nutrient code, per 100 g; empty ones are left out
      * @param  list<array<string, mixed>>  $portions
-     * @param  ?array<int, string>  $allergens  for a new food: its allergens (null = not checked)
      * @return array{batch: int, record: FoodSourceRecord}
      *
      * @throws ImportFileRejected when a value is missing, a warning has no reason, or the checks block it
      */
-    public function add(array $choice, array $values, array $portions, string $source, ?string $reason, ?User $by, ?array $allergens = null): array
+    public function add(array $choice, array $values, array $portions, string $source, ?string $reason, ?User $by): array
     {
         $amounts = self::amounts($values);
         $missing = array_diff(self::REQUIRED, array_keys($amounts));
@@ -147,10 +146,6 @@ class ManualFoodImporter
             $importer->commit($batch);
             $record = FoodSourceRecord::query()->where('data_source_id', $dataSource->id)->where('external_ref', $ref)->firstOrFail();
             (new BatchReview)->approve($record, $by, $reason);
-
-            if ($allergens !== null && empty($choice['food_id'])) {
-                $record->food->forceFill(['allergens' => array_values($allergens), 'allergens_checked' => true])->save();
-            }
 
             return ['batch' => $batch, 'record' => $record->refresh()];
         } catch (ImportFileRejected $e) {

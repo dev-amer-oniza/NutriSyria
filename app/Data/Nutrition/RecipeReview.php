@@ -4,6 +4,7 @@ namespace App\Data\Nutrition;
 
 use App\Enums\NutritionApprovalStatus;
 use App\Enums\ServingUnit;
+use App\Services\Nutrition\RecipeAnalysisService;
 use App\Services\Nutrition\RecipeDiff;
 
 /**
@@ -14,8 +15,8 @@ use App\Services\Nutrition\RecipeDiff;
 final readonly class RecipeReview
 {
     /**
-     * @param  list<string>  $missing  what the recipe still lacks; its values would be wrong, so there are none
-     * @param  array<string, ?float>  $values  by nutrient code, for one sold unit
+     * @param  list<string>  $missing  what the dish still lacks before it is approved (RecipeAnalysisService::missingMany)
+     * @param  array<string, ?float>  $values  by nutrient code, for one sold unit; none while something of the recipe is missing: they would be wrong
      * @param  array<string, list<string>>  $partial  by nutrient code, the foods whose amount of it is not known: the value is at least that
      * @param  list<string>  $changes  since the last approval
      * @param  ?float  $wasKcal  the approved calories of one sold unit as it was approved
@@ -34,6 +35,12 @@ final readonly class RecipeReview
         public string $version,
         public ?string $note = null,
     ) {}
+
+    /** Nobody said which allergens it holds, so the site says that instead (approved before they were asked for). */
+    public function lacksAllergens(): bool
+    {
+        return in_array(RecipeAnalysisService::ALLERGENS, $this->missing, true);
+    }
 
     /** "كيس 100 غ", or "كيس" while its weight is not known. */
     public function size(): string

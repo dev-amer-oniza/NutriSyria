@@ -92,9 +92,9 @@ class FoodSectionTest extends TestCase
     public function test_an_allergen_comes_before_the_grade_and_unchecked_is_never_suitable(): void
     {
         $light = $this->values(300, 10, 40, 11);
-        $holds = $this->approvedMeal('بالطحينة', ingredient: $this->ingredient('طحينة', null, ['sesame']), per100g: $light);
+        $holds = $this->approvedMeal('بالطحينة', ['allergens' => ['sesame']], per100g: $light);
         $unknown = $this->approvedMeal('مجهولة', per100g: $light);
-        $this->approvedMeal('سليمة', ingredient: $this->ingredient('رز', null, []), per100g: $light);
+        $this->approvedMeal('سليمة', ['allergens' => []], per100g: $light);
 
         $this->actingAs($this->person(['allergies' => ['sesame']]));
         $page = $this->get(route('site.food'));

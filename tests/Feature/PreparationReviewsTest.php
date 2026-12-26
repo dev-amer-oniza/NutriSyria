@@ -91,7 +91,7 @@ class PreparationReviewsTest extends TestCase
 
     private function preparation(string $name, ?Brand $brand = null): Preparation
     {
-        $prep = Preparation::create(['brand_id' => ($brand ?? $this->brand)->id, 'name' => $name]);
+        $prep = Preparation::create(['brand_id' => ($brand ?? $this->brand)->id, 'name' => $name, 'allergens' => []]);
         foreach ([[$this->dates, 300], [$this->milk, 100]] as $i => [$record, $grams]) {
             PreparationIngredient::create(['preparation_id' => $prep->id, 'food_source_record_id' => $record->id,
                 'measure_unit_id' => $this->grams->id, 'amount' => $grams, 'sort_order' => $i + 1]);
@@ -104,7 +104,7 @@ class PreparationReviewsTest extends TestCase
     private function dish(string $name, ?Preparation $with = null, ?Brand $brand = null): Product
     {
         $this->travel(5)->seconds();
-        $product = Product::create(['brand_id' => ($brand ?? $this->brand)->id, 'name' => $name]);
+        $product = Product::create(['brand_id' => ($brand ?? $this->brand)->id, 'name' => $name, 'allergens' => []]);
         $recipe = ProductRecipe::create(['product_id' => $product->id, 'servings' => 2, 'weight_after_cooking_g' => 200]);
         $line = ['product_recipe_id' => $recipe->id, 'measure_unit_id' => $this->grams->id, 'amount' => 100];
         ProductRecipeIngredient::create([...$line, 'food_source_record_id' => $this->lentils->id, 'sort_order' => 1]);

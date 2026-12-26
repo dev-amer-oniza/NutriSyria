@@ -181,10 +181,9 @@ class MealPagesTest extends TestCase
             ->assertDontSee('المرجع:');
     }
 
-    public function test_an_allergen_in_an_ingredient_makes_the_meal_unfit(): void
+    public function test_an_allergen_chosen_on_the_meal_makes_it_unfit(): void
     {
-        $bulgur = $this->ingredient('برغل', allergens: ['gluten']);
-        $meal = $this->approvedMeal('مجدرة', ingredient: [$this->lentils, $bulgur]);
+        $meal = $this->approvedMeal('مجدرة', ['allergens' => ['gluten']]);
         $this->actingAs($this->person(['allergies' => ['gluten']]));
 
         $this->get(route('site.meals.show', $meal))->assertOk()
@@ -194,13 +193,13 @@ class MealPagesTest extends TestCase
             ->assertSee('لا ننصح بها لك الآن');
     }
 
-    public function test_unchecked_ingredients_warn_a_person_with_allergies(): void
+    public function test_a_meal_nobody_answered_for_warns_a_person_with_allergies(): void
     {
-        $meal = $this->approvedMeal('مجدرة'); // lentils: never checked
+        $meal = $this->approvedMeal('مجدرة'); // approved before its allergens were asked for
         $this->actingAs($this->person(['allergies' => ['sesame']]));
 
         $this->get(route('site.meals.show', $meal))
-            ->assertSee('لم نتحقق بعد من مسبّبات الحساسية في كل مكوّناتها، فتأكد منها مع المطعم.');
+            ->assertSee('لم نتحقق بعد من مسبّبات الحساسية فيها، فتأكد منها مع المطعم.');
     }
 
     public function test_an_incomplete_profile_is_asked_to_finish_it(): void

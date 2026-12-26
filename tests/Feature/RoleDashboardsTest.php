@@ -67,7 +67,7 @@ class RoleDashboardsTest extends TestCase
     /** A product with one recipe line; $approved also gives it official values approved now. */
     private function product(Brand $brand, string $name, bool $withRecipe = true, bool $approved = false): Product
     {
-        $product = Product::create(['brand_id' => $brand->id, 'name' => $name]);
+        $product = Product::create(['brand_id' => $brand->id, 'name' => $name, 'allergens' => []]);
         $recipe = ProductRecipe::create(['product_id' => $product->id, 'servings' => 1]);
         if ($withRecipe) {
             ProductRecipeIngredient::create([

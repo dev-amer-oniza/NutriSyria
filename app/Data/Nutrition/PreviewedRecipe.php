@@ -7,7 +7,7 @@ use App\Services\Nutrition\RecipeAnalysisResult;
 use App\Services\Nutrition\RecipeAnalysisService;
 use App\Services\Nutrition\RecipeBreakdown;
 
-/** A recipe as it is typed now, saved or not, with its numbers for one unit sold (RecipePreview::of). */
+/** A dish's recipe as it is typed now, saved or not, with its numbers for one unit sold (RecipePreview::of). */
 final readonly class PreviewedRecipe
 {
     /** @var array<string, array{name: string, unit: string, amount: ?float, partial: list<string>}> by nutrient code, for one unit sold */
@@ -15,7 +15,7 @@ final readonly class PreviewedRecipe
 
     public ?RecipeBreakdown $breakdown;
 
-    /** @var list<string> what it still lacks, in the words the approvals table uses */
+    /** @var list<string> what the recipe itself still lacks, in the words the approvals table uses */
     public array $missing;
 
     /** Heavier inside than it weighs: a weight or an amount typed wrong. */
@@ -24,12 +24,16 @@ final readonly class PreviewedRecipe
     /** The preparation to correct, when that mistake is its own and not this meal's. */
     public ?string $wrongPreparation;
 
-    /** @param  int  $unfinished  rows begun and not completed yet */
+    /**
+     * @param  int  $unfinished  rows begun and not completed yet
+     * @param  bool  $lacksAllergens  nobody said yet which of them it holds
+     */
     public function __construct(
         public RecipeDraft $draft,
         public ServingUnit $unit,
         public int $unfinished,
         public ?RecipeAnalysisResult $result,
+        public bool $lacksAllergens = false,
     ) {
         $values = [];
         foreach ($result?->perServing() ?? [] as $row) {
@@ -60,10 +64,28 @@ final readonly class PreviewedRecipe
         return $this->draft->weightAfterCookingG !== null ? $this->draft->weightAfterCookingG / $this->draft->servings : null;
     }
 
-    /** Why it could not be approved like this, or null. */
-    public function blocker(): ?string
+    /**
+     * Why it could not be approved like this, or null. One already approved ($kept) is not taken
+     * off the site for allergens nobody chose yet.
+     */
+    public function blocker(bool $kept = false): ?string
     {
-        return $this->missing !== [] ? 'ناقصة: '.implode('، ', $this->missing) : $this->impossible;
+        $missing = [...$this->missing, ...($this->lacksAllergens && ! $kept ? [RecipeAnalysisService::ALLERGENS] : [])];
+
+        return $missing !== [] ? 'ناقصة: '.implode('، ', $missing) : $this->impossible;
+    }
+
+    /**
+     * What is in the dish, by name, a preparation with its own foods: "صوص (طحينة، ليمون)".
+     *
+     * @return list<string>
+     */
+    public function foods(): array
+    {
+        return array_values(array_unique(array_map(
+            fn (IngredientShare $row) => $row->name.($row->foods !== [] ? ' ('.implode('، ', array_column($row->foods, 'name')).')' : ''),
+            $this->breakdown->rows ?? [],
+        )));
     }
 
     /** Something is left to do among the ingredients. */

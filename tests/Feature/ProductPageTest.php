@@ -86,7 +86,7 @@ class ProductPageTest extends TestCase
     /** 400 g of lentils and 20 g of oil, 500 g cooked, in 5 boxes: 100 g and 116 kcal each. */
     private function dish(string $name = 'مجدرة', ?float $weight = 500): Product
     {
-        $product = Product::create(['brand_id' => $this->brand->id, 'name' => $name, 'is_active' => true]);
+        $product = Product::create(['brand_id' => $this->brand->id, 'name' => $name, 'is_active' => true, 'allergens' => []]);
         $recipe = ProductRecipe::create(['product_id' => $product->id, 'servings' => 5, 'serving_unit' => ServingUnit::Box, 'weight_after_cooking_g' => $weight]);
         $this->line($recipe, ['food_source_record_id' => $this->lentils->id, 'amount' => 400]);
         $this->line($recipe, ['food_source_record_id' => $this->oil->id, 'amount' => 20]);

@@ -12,18 +12,16 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * A food CONCEPT ("chickpeas", "tabbouleh"). Its numbers live in foodSourceRecords, one per
  * source and form.
- *
- * @property list<string>|null $allergens
  */
 class Food extends Model implements RefusesDeletion
 {
-    protected $fillable = ['name_ar', 'name_en', 'scientific_name', 'food_category_id', 'img', 'is_active', 'allergens', 'allergens_checked'];
+    protected $fillable = ['name_ar', 'name_en', 'scientific_name', 'food_category_id', 'img', 'is_active'];
 
     protected $table = 'foods';
 
     protected function casts(): array
     {
-        return ['is_active' => 'boolean', 'allergens' => 'array', 'allergens_checked' => 'boolean'];
+        return ['is_active' => 'boolean'];
     }
 
     /** @return BelongsTo<FoodCategory, $this> */

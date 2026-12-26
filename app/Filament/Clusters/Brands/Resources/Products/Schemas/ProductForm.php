@@ -290,6 +290,9 @@ class ProductForm
     {
         return [
             ...self::recipeSteps(),
+            Section::make('٤. مسبّبات الحساسية')
+                ->description('بتظهر بصفحة الوجبة، وبتحذّر من عنده حساسية. لازم تنختار قبل الاعتماد.')
+                ->components([AllergenField::make()]),
             Section::make('الصورة')->components([self::imageField()]),
             self::officialAnalysis(),
         ];

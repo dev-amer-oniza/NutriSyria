@@ -38,6 +38,9 @@ use RuntimeException;
  */
 final class RecipeAnalysisService
 {
+    /** What a dish lacks while nobody said which allergens it holds (Product::$allergens). */
+    public const ALLERGENS = 'مسبّبات الحساسية';
+
     public function __construct(
         private readonly RecipeCalculator $calculator = new RecipeCalculator,
         private readonly GramsConverter $gramsConverter = new GramsConverter,
@@ -51,7 +54,7 @@ final class RecipeAnalysisService
     }
 
     /**
-     * What the saved recipe still lacks before it can be approved, in the owner's words: empty
+     * What the saved dish still lacks before it can be approved, in the owner's words: empty
      * when it is complete.
      *
      * @return list<string>
@@ -62,10 +65,10 @@ final class RecipeAnalysisService
     }
 
     /**
-     * The same for many saved recipes, in a fixed number of queries: the foods are weighed, their
+     * The same for many saved dishes, in a fixed number of queries: the foods are weighed, their
      * values are not read.
      *
-     * @param  EloquentCollection<int, Product>  $products
+     * @param  EloquentCollection<int, Product>  $products  loaded with their allergens
      * @return array<int, list<string>> by product id
      */
     public function missingMany(EloquentCollection $products): array
@@ -74,13 +77,16 @@ final class RecipeAnalysisService
 
         $out = [];
         foreach ($products as $product) {
-            $out[(int) $product->getKey()] = self::missingFrom($results[(int) $product->getKey()] ?? null);
+            $out[(int) $product->getKey()] = [
+                ...self::missingFrom($results[(int) $product->getKey()] ?? null),
+                ...($product->allergens === null ? [self::ALLERGENS] : []),
+            ];
         }
 
         return $out;
     }
 
-    /** @return list<string> what stops this analysis (null: a recipe with no foods) from being approved */
+    /** @return list<string> what stops the numbers of this analysis (null: a recipe with no foods) from being official */
     public static function missingFrom(?RecipeAnalysisResult $result): array
     {
         if ($result === null) {
@@ -456,10 +462,14 @@ final class RecipeAnalysisService
      * current analysis, never a history of competing ones — see the design discussion).
      *
      * @param  list<string>  $changes  what whoever approves changed in the recipe themselves (RecipeDiff), told to its restaurant
-     * @param  bool  $kept  it was approved before that change and stays so (the owner's rule)
+     * @param  bool  $kept  it was approved before that change and stays so (the owner's rule): one
+     *                      approved before its allergens were asked for is not taken off for them
      */
     public function approve(Product $product, RecipeAnalysisResult $result, ?User $approvedBy = null, array $changes = [], bool $kept = false): void
     {
+        if (! $kept && $product->allergens === null) {
+            throw new RecipeNotApprovable('ناقصة: '.self::ALLERGENS.'.');
+        }
         if ($result->unconvertedIngredients) {
             throw new RecipeNotApprovable('لا يمكن اعتماد التحليل: مكوّنات لم يمكن تحويلها إلى غرام: '
                 .implode('، ', array_unique(array_column($result->unconvertedIngredients, 'label'))).'.');

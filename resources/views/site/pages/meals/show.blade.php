@@ -66,7 +66,7 @@
                     @if ($allergens->isNotEmpty())
                         <p class="ns-meal__allergens">يحتوي على: {{ $allergens->join('، ') }}.</p>
                     @elseif (! $meal->allergensChecked)
-                        <p class="ns-field__hint">لم نتحقق بعد من مسبّبات الحساسية في كل مكوّناتها.</p>
+                        <p class="ns-field__hint">لم نتحقق بعد من مسبّبات الحساسية فيها.</p>
                     @else
                         <p class="ns-field__hint">لا تحتوي على مسبّبات الحساسية الشائعة التي نتابعها.</p>
                     @endif

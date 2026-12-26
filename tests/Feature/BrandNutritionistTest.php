@@ -73,7 +73,7 @@ class BrandNutritionistTest extends TestCase
     private function dish(string $name, ?float $weight = 500, ?Brand $brand = null): Product
     {
         $this->travel(1)->seconds(); // notices are read in order, and their dates have no fractions
-        $product = Product::create(['brand_id' => ($brand ?? $this->brand)->id, 'name' => $name]);
+        $product = Product::create(['brand_id' => ($brand ?? $this->brand)->id, 'name' => $name, 'allergens' => []]);
         $recipe = ProductRecipe::create(['product_id' => $product->id, 'servings' => 2, 'weight_after_cooking_g' => $weight]);
         ProductRecipeIngredient::create(['product_recipe_id' => $recipe->id, 'food_source_record_id' => $this->lentils->id,
             'measure_unit_id' => $this->grams->id, 'amount' => 300, 'sort_order' => 1]);

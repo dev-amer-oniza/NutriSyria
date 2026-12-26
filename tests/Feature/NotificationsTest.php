@@ -122,7 +122,7 @@ class NotificationsTest extends TestCase
         }
 
         // The brand owner writes the recipe, line by line: one notice for the review.
-        $product = Product::create(['brand_id' => $this->brand->id, 'name' => 'مجدرة']);
+        $product = Product::create(['brand_id' => $this->brand->id, 'name' => 'مجدرة', 'allergens' => []]);
         $recipe = ProductRecipe::create(['product_id' => $product->id, 'servings' => 2, 'weight_after_cooking_g' => 500]);
         foreach ([300, 50] as $i => $grams) {
             ProductRecipeIngredient::create(['product_recipe_id' => $recipe->id, 'food_source_record_id' => $this->lentils->id,
@@ -151,7 +151,7 @@ class NotificationsTest extends TestCase
     public function test_the_platform_kitchen_tells_nobody(): void
     {
         $nutritionist = $this->user(Access::REVIEWER);
-        $product = Product::create(['brand_id' => Brand::platform()->id, 'name' => 'فتة']);
+        $product = Product::create(['brand_id' => Brand::platform()->id, 'name' => 'فتة', 'allergens' => []]);
         $recipe = ProductRecipe::create(['product_id' => $product->id, 'servings' => 2, 'weight_after_cooking_g' => 500]);
         ProductRecipeIngredient::create(['product_recipe_id' => $recipe->id, 'food_source_record_id' => $this->lentils->id,
             'measure_unit_id' => $this->grams->id, 'amount' => 300, 'sort_order' => 1]);

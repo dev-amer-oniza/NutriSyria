@@ -57,6 +57,13 @@ class AppServiceProvider extends ServiceProvider
         ProductRecipeIngredient::saved(function (ProductRecipeIngredient $line): void {
             app(RecipeChanges::class)->add($line->product_recipe_id);
         });
+        // The last thing a dish lacked may be its allergens: answering them can complete it, and
+        // whoever approves it hears then. An approved dish tells nobody (the owner's decision).
+        Product::saved(function (Product $product): void {
+            if ($product->wasChanged('allergens')) {
+                app(RecipeChanges::class)->add($product->recipe()->value('id'));
+            }
+        });
         $this->app->terminating(fn () => $this->app->make(RecipeChanges::class)->tell());
 
         // A nutritionist whose account is deleted hands their clients' recipes back to the reviewers,

@@ -206,7 +206,7 @@ class MealFitCalculatorTest extends TestCase
         $this->assertSame('فيها الغلوتين، وكتبتَ في ملفك أنه يسبّب لك حساسية.', $fit->reasons[0]);
     }
 
-    public function test_unchecked_ingredients_warn_people_with_allergies_only(): void
+    public function test_a_meal_nobody_answered_for_warns_people_with_allergies_only(): void
     {
         $withAllergy = $this->judge($this->meal([], [], checked: false), $this->sheet(['allergens' => ['peanuts']]));
         $this->assertSame(4, $withAllergy->level);

@@ -11,14 +11,15 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * @property int|null $price one serving's price in new Syrian pounds (App\Support\SyrianPounds)
+ * @property list<string>|null $allergens App\Enums\Allergen values it holds; null until somebody answered, [] for none
  */
 class Product extends Model
 {
-    protected $fillable = ['brand_id', 'category_id', 'name', 'img', 'description', 'price', 'is_active', 'eaten_with_bread'];
+    protected $fillable = ['brand_id', 'category_id', 'name', 'img', 'description', 'price', 'is_active', 'eaten_with_bread', 'allergens'];
 
     protected function casts(): array
     {
-        return ['is_active' => 'boolean', 'eaten_with_bread' => 'boolean', 'price' => 'integer'];
+        return ['is_active' => 'boolean', 'eaten_with_bread' => 'boolean', 'price' => 'integer', 'allergens' => 'array'];
     }
 
     /** @return BelongsTo<Brand, $this> */

@@ -47,13 +47,13 @@ final class RecipeReviews
         foreach ($products as $product) {
             $id = (int) $product->getKey();
             $result = $results[$id] ?? null;
-            $missing = RecipeAnalysisService::missingFrom($result);
+            $lacks = RecipeAnalysisService::missingFrom($result);
             $status = NutritionApprovalStatus::of($product);
             $unit = $product->recipe?->serving_unit instanceof ServingUnit ? $product->recipe->serving_unit : ServingUnit::Plate;
             $kept = $product->recipe?->approved_recipe;
 
             $values = $partial = [];
-            foreach ($missing === [] && $result !== null ? $result->perServing() : [] as $row) {
+            foreach ($lacks === [] && $result !== null ? $result->perServing() : [] as $row) {
                 $values[$row['nutrient']['code']] = $row['amount'];
                 if ($row['amount'] !== null && $row['missing_from'] !== []) {
                     $partial[$row['nutrient']['code']] = array_values(array_unique($row['missing_from']));
@@ -66,7 +66,7 @@ final class RecipeReviews
                 grams: $result?->hasWeightAfterCooking() ? $result->weightAfterCookingG / $result->servings : null,
                 values: $values,
                 partial: $partial,
-                missing: $missing,
+                missing: [...$lacks, ...($product->allergens === null ? [RecipeAnalysisService::ALLERGENS] : [])],
                 impossible: $result?->impossible($unit),
                 changes: $status === NutritionApprovalStatus::Changed ? RecipeDiff::between($kept, $snapshots[$id] ?? null) : [],
                 wasKcal: ! empty($kept['weight']) && isset($approvedKcal[$id])
@@ -183,7 +183,7 @@ final class RecipeReviews
     private function makeOfficial(Product $product, User $by, array $changes = [], bool $kept = false): void
     {
         $result = $this->analysis->analyzeMany(new Collection([$product]))[(int) $product->getKey()] ?? null;
-        $missing = RecipeAnalysisService::missingFrom($result);
+        $missing = [...RecipeAnalysisService::missingFrom($result), ...(! $kept && $product->allergens === null ? [RecipeAnalysisService::ALLERGENS] : [])];
         if ($result === null || $missing !== []) {
             throw new RecipeNotApprovable('ناقصة: '.implode('، ', $missing).'.');
         }
@@ -202,7 +202,7 @@ final class RecipeReviews
         return $this->cache->remember('recipe-reviews.waiting', function (): array {
             $products = NutritionApprovalStatus::whereWaiting(Product::query())
                 ->whereHas('brand', fn (Builder $brand) => $brand->where('is_platform', false))
-                ->get(['id', 'brand_id']);
+                ->get(['id', 'brand_id', 'allergens']);
             $missing = $this->analysis->missingMany($products);
 
             return $products->filter(fn (Product $product) => $missing[(int) $product->id] === [])

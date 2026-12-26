@@ -95,7 +95,7 @@ class RecipeReviewsTest extends TestCase
     private function dish(string $name, array $recipe = [], ?Brand $brand = null): Product
     {
         $this->travel(5)->seconds();
-        $product = Product::create(['brand_id' => ($brand ?? $this->brand)->id, 'name' => $name]);
+        $product = Product::create(['brand_id' => ($brand ?? $this->brand)->id, 'name' => $name, 'allergens' => []]);
         $row = ProductRecipe::create([...['product_id' => $product->id, 'servings' => 5, 'serving_unit' => 'bag', 'weight_after_cooking_g' => 500], ...$recipe]);
         foreach ([[$this->lentils, 400], [$this->oil, 20]] as $i => [$record, $grams]) {
             ProductRecipeIngredient::create(['product_recipe_id' => $row->id, 'food_source_record_id' => $record->id,
@@ -181,7 +181,7 @@ class RecipeReviewsTest extends TestCase
         ProductRecipeIngredient::create(['product_recipe_id' => $withCream->recipe->id, 'preparation_id' => $cream->id, 'measure_unit_id' => $this->grams->id, 'amount' => 100, 'sort_order' => 3]);
         $noCup = $this->dish('ج', ['weight_after_cooking_g' => null]);
         ProductRecipeIngredient::create(['product_recipe_id' => $noCup->recipe->id, 'food_source_record_id' => $this->lentils->id, 'measure_unit_id' => $cup->id, 'amount' => 1, 'sort_order' => 3]);
-        $empty = Product::create(['brand_id' => $this->brand->id, 'name' => 'د']);
+        $empty = Product::create(['brand_id' => $this->brand->id, 'name' => 'د', 'allergens' => []]);
         ProductRecipe::create(['product_id' => $empty->id, 'servings' => 1]);
 
         $service = app(RecipeAnalysisService::class);
@@ -229,7 +229,7 @@ class RecipeReviewsTest extends TestCase
 
     public function test_pure_oil_is_all_fat_and_still_possible(): void
     {
-        $product = Product::create(['brand_id' => $this->brand->id, 'name' => 'زيت معبّأ']);
+        $product = Product::create(['brand_id' => $this->brand->id, 'name' => 'زيت معبّأ', 'allergens' => []]);
         $recipe = ProductRecipe::create(['product_id' => $product->id, 'servings' => 1, 'weight_after_cooking_g' => 500, 'serving_unit' => 'box']);
         ProductRecipeIngredient::create(['product_recipe_id' => $recipe->id, 'food_source_record_id' => $this->oil->id, 'measure_unit_id' => $this->grams->id, 'amount' => 500, 'sort_order' => 1]);
 
@@ -409,7 +409,7 @@ class RecipeReviewsTest extends TestCase
         $product = $this->dish('كرات العدس');
         $this->enter($this->rand);
         $page = Livewire::test(EditRecipeReview::class, ['record' => $product->id]);
-        $this->assertSame(['الوصفة' => '2', 'الطبخة' => '', 'ملاحظات المراجعة' => ''], $this->parts($page));
+        $this->assertSame(['الوصفة' => '2', 'الطبخة' => '', 'مسبّبات الحساسية' => '', 'ملاحظات المراجعة' => ''], $this->parts($page));
 
         $page->set('data.recipe.weight_after_cooking_g', null);
         $this->assertSame('ناقصة', $this->parts($page)['الطبخة']);

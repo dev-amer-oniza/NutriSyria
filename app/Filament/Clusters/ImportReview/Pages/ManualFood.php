@@ -2,7 +2,6 @@
 
 namespace App\Filament\Clusters\ImportReview\Pages;
 
-use App\Enums\Allergen;
 use App\Exceptions\ImportFileRejected;
 use App\Filament\Clusters\FoodDatabase\Resources\Food\Resources\FoodSourceRecords\FoodSourceRecordResource;
 use App\Filament\Clusters\ImportReview\ImportReviewCluster;
@@ -13,13 +12,11 @@ use App\Models\Nutrient;
 use App\Services\Import\ManualFoodImporter;
 use App\Support\ArabicSearch;
 use Filament\Actions\Action;
-use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
 use Filament\Notifications\Notification;
@@ -158,18 +155,6 @@ class ManualFood extends Page implements HasForms
                                 TextInput::make('gram_weight')->label('= كم غرام')->numeric()->inputMode('decimal')->minValue(0.01)->required(),
                             ]),
                     ]),
-                Section::make('٤. مسبّبات الحساسية')
-                    ->visible(fn (Get $get) => $get('target') === 'new')
-                    ->collapsible()
-                    ->components([
-                        CheckboxList::make('allergens')
-                            ->label('يحتوي على')
-                            ->options(collect(Allergen::cases())->mapWithKeys(fn (Allergen $a) => [$a->value => $a->label()])->all())
-                            ->columns(4),
-                        Toggle::make('allergens_checked')
-                            ->label('تحققتُ من مسبّبات الحساسية لهذا الغذاء')
-                            ->helperText('فعّله حتى لو لم تحدد شيئاً، ليُعرف أن الغذاء خالٍ منها.'),
-                    ]),
             ]);
     }
 
@@ -191,7 +176,6 @@ class ManualFood extends Page implements HasForms
                 (string) $state['source'],
                 $state['reason'] ?? null,
                 auth()->user(),
-                $new && ($state['allergens_checked'] ?? false) ? (array) ($state['allergens'] ?? []) : null,
             );
         } catch (ImportFileRejected $e) {
             Notification::make()->title('لم يُحفظ الغذاء')->body($e->getMessage())->danger()->persistent()->send();

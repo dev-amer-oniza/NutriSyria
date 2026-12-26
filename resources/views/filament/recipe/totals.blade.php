@@ -8,7 +8,7 @@
 
     $page = $action->getLivewire();
     $preview = $page->preview();
-    $blocker = $page->recipeBegun() ? $preview->blocker() : null;
+    $blocker = $page->recipeBegun() ? $preview->blocker(kept: $page->review()?->status === \App\Enums\NutritionApprovalStatus::Approved) : null;
 @endphp
 <div class="ns-totals" role="status">
     @if ($blocker)

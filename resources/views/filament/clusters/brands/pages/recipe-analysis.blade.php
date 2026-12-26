@@ -118,6 +118,10 @@
                 <p class="mt-6 text-sm text-danger-600 dark:text-danger-400">
                     على هذا المنتج ملاحظة مفتوحة (في الأسفل): يُعتمد التحليل بعد أن يعدّل صاحب البراند، أو بعد إغلاق الملاحظة.
                 </p>
+            @elseif ($result['can_save_official_value'] && $this->canApprove() && $this->product->allergens === null)
+                <p class="mt-6 text-sm text-danger-600 dark:text-danger-400">
+                    ناقصة: مسبّبات الحساسية. <x-filament::link :href="$this->backLink()['url']">افتح صفحة الوجبة</x-filament::link>، اخترها واحفظ، وبعدها بتنعتمد.
+                </p>
             @elseif ($result['can_save_official_value'] && $this->canApprove())
                 <div class="mt-6">
                     <x-filament::button wire:click="approveAnalysis" icon="heroicon-o-check-badge">
