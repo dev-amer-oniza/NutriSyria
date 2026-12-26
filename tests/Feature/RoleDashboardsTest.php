@@ -5,7 +5,10 @@ namespace Tests\Feature;
 use App\Auth\Access;
 use App\Enums\FoodSourceStatus;
 use App\Enums\NutritionApprovalStatus;
+use App\Filament\Clusters\Brands\BrandsCluster;
 use App\Filament\Clusters\Brands\Pages\RecipeAnalysis;
+use App\Filament\Clusters\Brands\Resources\Categories\ProductCategoryResource;
+use App\Filament\Clusters\Brands\Resources\Preparations\PreparationResource;
 use App\Filament\Clusters\Brands\Resources\Products\Pages\ListProducts;
 use App\Filament\Clusters\Brands\Resources\Products\Pages\ViewProduct;
 use App\Filament\Clusters\Brands\Resources\Products\ProductResource;
@@ -176,6 +179,35 @@ class RoleDashboardsTest extends TestCase
         $this->assertStringContainsString('الطاقة', $details);
         $this->assertStringContainsString('342', $details);
         $this->assertStringContainsString('170285', $details);
+    }
+
+    /** The owner's decision: two lists of the same dishes in one menu, and only one of them approves. */
+    public function test_the_reviewer_has_one_list_of_recipes(): void
+    {
+        $this->signInAs(Access::REVIEWER);
+        $bare = $this->product($this->theirs, 'طبق بلا وصفة', withRecipe: false);
+        $approvals = RecipeReviewResource::getUrl('index');
+
+        $this->assertFalse(BrandsCluster::shouldRegisterNavigation());
+        $this->get(Filament::getPanel('admin')->getUrl())->assertOk()
+            ->assertSee('اعتماد الوصفات')->assertDontSee('منتجات المطاعم');
+        // The old links still lead somewhere, and the menus' other lists are not theirs.
+        $this->get(ProductResource::getUrl('index'))->assertRedirect($approvals);
+        $this->get(ProductCategoryResource::getUrl())->assertForbidden();
+        $this->get(PreparationResource::getUrl('index'))->assertForbidden();
+        // A product with no recipe opens from the search, with the way back to their own list.
+        $this->get(ProductResource::getUrl('view', ['record' => $bare]))->assertOk()
+            ->assertSee('رجوع إلى اعتماد الوصفات')->assertSee($approvals, false);
+    }
+
+    public function test_whoever_reads_every_product_and_approves_none_keeps_the_products(): void
+    {
+        $this->signInAs($this->readerOfAllProducts());
+        $product = $this->product($this->theirs, 'سندويشة شاورما');
+
+        $this->assertTrue(BrandsCluster::shouldRegisterNavigation());
+        Livewire::test(ListProducts::class)->assertNoRedirect()->assertCanSeeTableRecords([$product]);
+        $this->get(ProductResource::getUrl('view', ['record' => $product]))->assertOk()->assertSee('رجوع إلى المنتجات');
     }
 
     public function test_after_approving_the_reviewer_lands_on_a_page_they_may_open(): void

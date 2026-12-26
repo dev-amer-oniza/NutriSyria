@@ -97,10 +97,10 @@ class QueryCountTest extends TestCase
         $this->assertSame($few, $this->queries($open));
     }
 
-    /** Each row opens the page its reader may use: that was a query a row for whoever approves. */
-    public function test_every_restaurants_products_for_the_reviewer(): void
+    /** Each row opens the page its reader may use, asked of what the list already counted. */
+    public function test_every_restaurants_products_for_whoever_reads_them_all(): void
     {
-        $this->signInAs(Access::REVIEWER);
+        $this->signInAs($this->readerOfAllProducts());
         $add = fn (int $i) => $this->approvedMeal("وجبة $i");
         $add(1);
         $add(2);
