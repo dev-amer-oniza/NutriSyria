@@ -6,12 +6,15 @@ use App\Models\Concerns\DatedByTheRecipe;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** One food of a preparation, written like a product line (approved records only). */
+/**
+ * One line of a preparation, written like a product line: a food (approved records only), or one of
+ * the brand's own products (كرانولا بالجوز), weighed in grams.
+ */
 class PreparationIngredient extends Model
 {
     use DatedByTheRecipe;
 
-    protected $fillable = ['preparation_id', 'food_source_record_id', 'measure_unit_id', 'food_portion_id', 'amount', 'sort_order'];
+    protected $fillable = ['preparation_id', 'food_source_record_id', 'product_id', 'measure_unit_id', 'food_portion_id', 'amount', 'sort_order'];
 
     protected function casts(): array
     {
@@ -33,6 +36,16 @@ class PreparationIngredient extends Model
     public function ingredientRecord(): BelongsTo
     {
         return $this->belongsTo(FoodSourceRecord::class, 'food_source_record_id');
+    }
+
+    /**
+     * The brand's own product on this line, instead of a food record.
+     *
+     * @return BelongsTo<Product, $this>
+     */
+    public function product(): BelongsTo
+    {
+        return $this->belongsTo(Product::class);
     }
 
     /** @return BelongsTo<MeasureUnit, $this> */

@@ -76,7 +76,7 @@ final class RecipeSections
                 ->schema([
                     AllergenField::make(),
                     View::make('filament.recipe.allergen-foods')
-                        ->viewData(fn (ShowsRecipe $livewire) => ['foods' => $livewire->preview()->foods()]),
+                        ->viewData(fn (ShowsRecipe $livewire) => ['foods' => $livewire->preview()->foods(), 'inside' => $livewire->allergensInside()]),
                 ]),
             self::tab(self::NOTES, 'ملاحظات المراجعة', fn (ShowsRecipe $livewire) => ($open = $livewire->openNotes()) > 0 ? (string) $open : null)
                 ->visible(fn (?Product $record) => $record !== null)

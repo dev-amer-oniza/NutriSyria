@@ -77,7 +77,15 @@ class ProductForm
                 // brand). Accepted on save: only the brands the user manages (rules below).
                 ->relationship('brand', 'name', modifyQueryUsing: fn ($query) => BrandScope::brands($query, readOnly: true))
                 ->arabicSearch(fn ($query) => BrandScope::brands($query, readOnly: true))
-                ->rules(fn () => ($ids = BrandScope::brandIds(auth()->user())) === null ? [] : [Rule::in($ids)])
+                ->rules(fn (?Product $record) => [
+                    ...(($ids = BrandScope::brandIds(auth()->user())) === null ? [] : [Rule::in($ids)]),
+                    // Its preparations stay with their brand, and hold only what is of it.
+                    function (string $attribute, mixed $value, \Closure $fail) use ($record): void {
+                        if ($record !== null && (int) $value !== (int) $record->brand_id && $used = $record->usedInPreparations()) {
+                            $fail("{$used}. شيله من مكوّناته أول، بعدين انقله.");
+                        }
+                    },
+                ])
                 // A brand owner with a single brand does not have to pick it, nor see the field.
                 ->default(fn () => count($ids = BrandScope::brandIds(auth()->user()) ?? []) === 1 ? $ids[0] : null)
                 ->extraFieldWrapperAttributes(fn () => BrandResource::ownBrandId() ? ['style' => 'display: none'] : [])

@@ -8,6 +8,7 @@ use App\Filament\Support\Concerns\HiddenFromAdmin;
 use App\Filament\Support\Concerns\SavesRecipe;
 use App\Filament\Support\Concerns\ShowsRecipeNumbers;
 use App\Filament\Support\Contracts\ShowsRecipe;
+use App\Filament\Support\GuardedDelete;
 use App\Support\SyrianPounds;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
@@ -45,7 +46,7 @@ class EditProduct extends EditRecord implements ShowsRecipe
 
     protected function getHeaderActions(): array
     {
-        return [DeleteAction::make()->icon(Heroicon::OutlinedTrash)->outlined()];
+        return [GuardedDelete::one(DeleteAction::make())->icon(Heroicon::OutlinedTrash)->outlined()];
     }
 
     /** @return array<Action> */

@@ -23,6 +23,8 @@ final readonly class GramsConversion
 
     public const AMBIGUOUS_PORTION = 'ambiguous_portion';
 
+    public const INCOMPLETE_RECIPE = 'incomplete_recipe';    // one of the brand's own products whose recipe is not complete
+
     public const METHOD_MASS = 'mass';                       // g, kg, mg, oz, lb via measure_units.base_factor
 
     public const METHOD_PORTION = 'portion';                 // a food_portions row in the same unit

@@ -13,6 +13,7 @@ use App\Models\Preparation;
 use App\Models\Product;
 use App\Models\User;
 use App\Services\Brands\BrandNutritionist;
+use App\Services\Nutrition\PreparationReviews;
 use App\Support\Amount;
 use App\Support\ArabicSearch;
 use Filament\Actions\Action;
@@ -43,7 +44,7 @@ final class RecipeReviewsTable
         return $table
             ->modifyQueryUsing(fn (Builder $query, ListRecipeReviews $livewire) => self::waitingFirst($query->with('brand')
                 ->when($livewire->preparation(), fn (Builder $query, Preparation $preparation) => $query
-                    ->whereHas('recipeIngredients', fn (Builder $line) => $line->where('preparation_id', $preparation->id)))))
+                    ->whereKey(app(PreparationReviews::class)->mealIds($preparation)))))
             ->header(fn (ListRecipeReviews $livewire) => ($preparation = $livewire->preparation()) === null ? null
                 : view('filament.resources.recipe-reviews.preparation-strip', $livewire->preparationStrip($preparation)))
             ->recordUrl(fn (Product $record) => RecipeReviewResource::getUrl('edit', ['record' => $record]))

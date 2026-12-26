@@ -8,14 +8,12 @@ use App\Models\Product;
 use App\Models\User;
 use App\Services\Brands\BrandNutritionist;
 use App\Services\Nutrition\PreparationReviews;
-use App\Services\Nutrition\RecipeChanges;
 use App\Services\Nutrition\RecipeDiff;
 use App\Services\Nutrition\RecipeSnapshots;
 use App\Support\ArabicCount;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Support\Components\Attributes\Unexposed;
-use Filament\Support\Exceptions\Halt;
 use Illuminate\Database\Eloquent\Collection;
 use Livewire\Attributes\Locked;
 
@@ -24,12 +22,13 @@ use Livewire\Attributes\Locked;
  *  - by whoever approves the recipes using it, the approved meals are worked out again and stay
  *    approved, or the save is refused with the reason (the owner's rule);
  *  - by its restaurant, a change that takes meals off the menu names them first and waits for a yes
- *    (the owner's decision 10a). The save itself is tried and undone to know them, so what is asked
- *    about is exactly what would happen;
+ *    (AsksBeforeLeavingMenu);
  *  - a preparation someone else changed while the page was open is never written over.
  */
 trait SavesPreparation
 {
+    use AsksBeforeLeavingMenu;
+
     /** What this page was opened on (RecipeSnapshots::version). */
     #[Locked]
     public string $preparationVersion = '';
@@ -39,12 +38,6 @@ trait SavesPreparation
 
     /** @var Collection<int, Product>|null the meals using it, before this save */
     private ?Collection $mealsBefore = null;
-
-    /** The names were read and «احفظ التعديل» pressed. */
-    private bool $confirmed = false;
-
-    /** @var array{changes: string, meals: list<string>}|null what to ask about before saving */
-    private ?array $leaving = null;
 
     /** The rows, the weight and the meals' approval are one save. */
     #[Unexposed]
@@ -58,42 +51,8 @@ trait SavesPreparation
         $this->preparationVersion = RecipeSnapshots::version($this->preparationNow());
     }
 
-    public function save(bool $shouldRedirect = true, bool $shouldSendSavedNotification = true): void
-    {
-        parent::save($shouldRedirect, $shouldSendSavedNotification);
-
-        if ($this->leaving !== null) {
-            $this->mountAction('confirmChange', $this->leaving);
-        }
-    }
-
-    /** «وجبتين رح ينشالوا من المنيو»: their names, and what brings them back. */
-    #[Unexposed]
-    public function confirmChangeAction(): Action
-    {
-        return Action::make('confirmChange')
-            ->requiresConfirmation()
-            ->color('warning')
-            ->modalIcon('heroicon-o-exclamation-triangle')
-            ->modalHeading(fn (array $arguments) => count($arguments['meals'] ?? []) === 1
-                ? "«{$arguments['meals'][0]}» رح تنشال من المنيو"
-                : ArabicCount::meals(count($arguments['meals'] ?? [])).' رح ينشالوا من المنيو')
-            ->modalDescription(fn (array $arguments) => (($arguments['changes'] ?? '') === '' ? '' : $arguments['changes'].'. ')
-                .(count($arguments['meals'] ?? []) === 1 ? 'بترجع بعد ما يعتمدها ' : 'بيرجعوا بعد ما يعتمدهم ')
-                .($this->nutritionist() ? 'أخصائي التغذية: '.$this->nutritionist() : 'مراجع الوصفات').'.')
-            ->modalContent(fn (array $arguments) => count($arguments['meals'] ?? []) > 1
-                ? view('filament.clusters.brands.components.leaving-meals', ['meals' => $arguments['meals']]) : null)
-            ->modalSubmitActionLabel('احفظ التعديل')
-            ->modalCancelActionLabel('رجوع')
-            ->action(function (): void {
-                $this->confirmed = true;
-                $this->save();
-            });
-    }
-
     protected function beforeValidate(): void
     {
-        $this->leaving = null;
         $this->before = $this->preparationNow();
         if (RecipeSnapshots::version($this->before) !== $this->preparationVersion) {
             $this->refuse('ما انحفظ: التحضير تغيّر', 'حدا عدّله وإنت فاتح الصفحة. افتحها من جديد لتشوف آخر نسخة، وبعدين اكتب تعديلك.', reload: true);
@@ -120,10 +79,7 @@ trait SavesPreparation
                 // Read from the dates too: a row saved again counts even where the words are the same.
                 $menu = $menu->except(PreparationReviews::approved($reviews->meals($this->preparation()))->modelKeys());
             }
-            if ($menu->isNotEmpty()) {
-                $this->leaving = ['changes' => RecipeDiff::text($changes), 'meals' => array_values($menu->map(fn (Product $meal) => (string) $meal->name)->all())];
-                $this->undo();
-            }
+            $this->askFirst(RecipeDiff::text($changes), array_values($menu->map(fn (Product $meal) => (string) $meal->name)->all()));
         }
         $this->preparationVersion = RecipeSnapshots::version($this->preparationNow());
     }
@@ -150,7 +106,7 @@ trait SavesPreparation
         return $record;
     }
 
-    private function nutritionist(): ?string
+    protected function nutritionist(): ?string
     {
         $brand = $this->preparation()->loadMissing('brand')->brand;
         $user = $brand ? app(BrandNutritionist::class)->of($brand) : null;
@@ -172,12 +128,5 @@ trait SavesPreparation
             ->send();
 
         $this->undo();
-    }
-
-    private function undo(): never
-    {
-        app(RecipeChanges::class)->forget();
-
-        throw (new Halt)->rollBackDatabaseTransaction();
     }
 }

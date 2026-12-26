@@ -22,6 +22,7 @@ use App\Models\User;
 use App\Services\Brands\BrandNutritionist;
 use App\Services\Consultations\ConsultationService;
 use App\Services\Nutrition\GramsConverter;
+use App\Services\Nutrition\MadeGraph;
 use App\Services\Nutrition\RecipeChanges;
 use App\Services\Site\PublicCatalogCache;
 use App\View\Composers\NotificationBellComposer;
@@ -53,9 +54,16 @@ class AppServiceProvider extends ServiceProvider
         // None of these returns a value: a listener that returns false stops the ones after it.
         ProductRecipe::saved(function (ProductRecipe $recipe): void {
             app(RecipeChanges::class)->add($recipe->id);
+            // How many it makes, or what one is called, changes nothing in a gram of it.
+            if ($recipe->wasRecentlyCreated || $recipe->wasChanged('weight_after_cooking_g')) {
+                self::touchMealsMadeWith($recipe->id);
+            }
         });
         ProductRecipeIngredient::saved(function (ProductRecipeIngredient $line): void {
             app(RecipeChanges::class)->add($line->product_recipe_id);
+            if ($line->wasRecentlyCreated || $line->wasChanged(['food_source_record_id', 'preparation_id', 'measure_unit_id', 'food_portion_id', 'amount'])) {
+                self::touchMealsMadeWith($line->product_recipe_id);
+            }
         });
         // The last thing a dish lacked may be its allergens: answering them can complete it, and
         // whoever approves it hears then. An approved dish tells nobody (the owner's decision).
@@ -76,6 +84,7 @@ class AppServiceProvider extends ServiceProvider
         // saving it tells who approves it, above).
         ProductRecipeIngredient::deleted(function (ProductRecipeIngredient $line): void {
             ProductRecipe::query()->find($line->product_recipe_id)?->touch();
+            self::touchMealsMadeWith($line->product_recipe_id);
         });
 
         // A preparation's own recipe changed: every product line using it is touched, so those
@@ -105,8 +114,31 @@ class AppServiceProvider extends ServiceProvider
     {
         if ($preparationId) {
             app(RecipeChanges::class)->addPreparation($preparationId);
-            ProductRecipeIngredient::query()->where('preparation_id', $preparationId)->get()->each->touch();
+            self::touchLines([$preparationId]);
         }
+    }
+
+    /** A product's recipe changed: so did every meal with a preparation made of it (the owner's rule, as for the preparation itself). */
+    private static function touchMealsMadeWith(int $recipeId): void
+    {
+        $preparations = PreparationIngredient::query()
+            ->whereIn('product_id', ProductRecipe::query()->whereKey($recipeId)->select('product_id'))
+            ->distinct()->pluck('preparation_id')->map(fn ($id) => (int) $id)->all();
+        if ($preparations !== []) {
+            self::touchLines($preparations);
+        }
+    }
+
+    /**
+     * The recipe lines that use these preparations, and those that use one made of a meal that does:
+     * all in one go, so touching a line leads to no other.
+     *
+     * @param  list<int>  $preparationIds
+     */
+    private static function touchLines(array $preparationIds): void
+    {
+        $all = [...$preparationIds, ...app(MadeGraph::class)->uses($preparationIds)['preparations']];
+        ProductRecipeIngredient::query()->whereIn('preparation_id', $all)->get()->each->touch();
     }
 
     private function watchPublicCatalog(): void

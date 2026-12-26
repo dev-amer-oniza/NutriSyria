@@ -16,6 +16,7 @@ final readonly class IngredientShare
      * @param  array<string, true>  $partial  a preparation some of whose foods lack that value: at least this much
      * @param  array<string, string>  $filled  by nutrient code, not from its own source: the source it was taken from, or "" for calories worked out from its macros
      * @param  list<self>  $foods  what a preparation is made of
+     * @param  bool  $product  one of the brand's own products inside a preparation: its foods are its recipe's
      */
     public function __construct(
         public string $name,
@@ -30,5 +31,6 @@ final readonly class IngredientShare
         public array $partial,
         public array $filled,
         public array $foods = [],
+        public bool $product = false,
     ) {}
 }

@@ -148,7 +148,7 @@ class PreparationsTest extends TestCase
         $rows = [$row($oil, 7), $row($lemon, 15)];
 
         $preview = app(RecipePreview::class);
-        $sauce = $preview->per100g(['ingredients' => $rows]);
+        $sauce = $preview->per100g(['ingredients' => $rows], $this->brand->id);
         $this->assertEqualsWithDelta(7.036, $sauce['whole']['fat_g'], 0.0001);
         $this->assertEqualsWithDelta(65.18, $sauce['whole']['energy_kcal'], 0.0001);
         foreach ($sauce['whole'] as $code => $amount) {
@@ -158,7 +158,7 @@ class PreparationsTest extends TestCase
         $this->assertEqualsWithDelta(7.036 * 100 / 22, $sauce['per100g']['fat_g'], 0.0001);
 
         // Water that cooked off changes what 100 g hold, not what all of it holds.
-        $reduced = $preview->per100g(['ingredients' => $rows, 'weight_after_g' => 11]);
+        $reduced = $preview->per100g(['ingredients' => $rows, 'weight_after_g' => 11], $this->brand->id);
         $this->assertSame($sauce['whole'], $reduced['whole']);
         $this->assertEqualsWithDelta(7.036 * 100 / 11, $reduced['per100g']['fat_g'], 0.0001);
 

@@ -5,6 +5,7 @@ namespace App\Filament\Clusters\Kitchen\Resources\Dishes\Pages;
 use App\Filament\Clusters\Kitchen\Pages\KitchenRecipeAnalysis;
 use App\Filament\Clusters\Kitchen\Resources\Dishes\KitchenDishResource;
 use App\Filament\Support\Concerns\SavesRecipe;
+use App\Filament\Support\GuardedDelete;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
@@ -27,7 +28,7 @@ class EditKitchenDish extends EditRecord
                 ->icon('heroicon-o-calculator')
                 ->color('gray')
                 ->url(fn () => KitchenRecipeAnalysis::getUrl().'?product='.$this->record->id),
-            DeleteAction::make(),
+            GuardedDelete::one(DeleteAction::make()),
         ];
     }
 }

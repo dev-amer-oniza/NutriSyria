@@ -4,14 +4,19 @@ namespace App\Filament\Support\Concerns;
 
 use App\Enums\NutritionApprovalStatus;
 use App\Exceptions\RecipeNotApprovable;
+use App\Models\Brand;
 use App\Models\Product;
 use App\Models\User;
+use App\Services\Brands\BrandNutritionist;
+use App\Services\Nutrition\PreparationReviews;
+use App\Services\Nutrition\RecipeDiff;
 use App\Services\Nutrition\RecipeReviews;
 use App\Services\Nutrition\RecipeSnapshots;
+use App\Support\ArabicCount;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
-use Filament\Support\Exceptions\Halt;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Database\Eloquent\Collection;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 
@@ -21,11 +26,15 @@ use Livewire\Attributes\On;
  *  - by whoever may approve it, an approved recipe is worked out again and stays approved, or the
  *    save is refused with the reason (the owner's rule); a waiting one can be approved with the
  *    same press («احفظ واعتمد», decision 5a);
- *  - by anyone else (its restaurant), a changed recipe goes back for approval as always;
+ *  - by anyone else (its restaurant), a changed recipe goes back for approval as always, and when
+ *    the product is in a preparation, so do the meals with it: their names come first
+ *    (AsksBeforeLeavingMenu);
  *  - a recipe someone else changed while the page was open is never written over.
  */
 trait SavesRecipe
 {
+    use AsksBeforeLeavingMenu;
+
     /** The recipe this page was opened on (RecipeSnapshots::version). */
     #[Locked]
     public string $recipeVersion = '';
@@ -34,6 +43,12 @@ trait SavesRecipe
     private ?array $recipeBefore = null;
 
     private bool $wasApproved = false;
+
+    /** @var Collection<int, Product>|null the meals with a preparation this one is in, before this save */
+    private ?Collection $mealsWith = null;
+
+    /** People saw it on the site before this save. */
+    private bool $wasOnMenu = false;
 
     /** «احفظ واعتمد» was pressed, not «احفظ». */
     private bool $approving = false;
@@ -72,23 +87,58 @@ trait SavesRecipe
             $this->refuse('ما انحفظت: الوصفة تغيّرت', 'حدا عدّلها وإنت فاتح الصفحة. افتحها من جديد لتشوف آخر نسخة، وبعدين اكتب تعديلك.', reload: true);
         }
         $this->wasApproved = $this->mayApprove() && $this->recipeStatus() === NutritionApprovalStatus::Approved;
+        $this->mealsWith = app(PreparationReviews::class)->mealsWith($this->product());
+        $this->wasOnMenu = $this->mealsWith->isNotEmpty() && $this->product()->hiddenBy() === null && $this->recipeStatus() === NutritionApprovalStatus::Approved;
     }
 
     protected function afterSave(): void
     {
         $user = auth()->user();
+        $with = $this->mealsWith ?? new Collection;
         if ($user instanceof User && $this->mayApprove()) {
             try {
-                $this->notApproved = app(RecipeReviews::class)->saved($this->product(), $user, $this->recipeBefore, $this->wasApproved, $this->approving);
+                $this->notApproved = app(RecipeReviews::class)->saved($this->product(), $user, $this->recipeBefore, $this->wasApproved, $this->approving,
+                    array_map(intval(...), array_values(PreparationReviews::approved($with)->modelKeys())));
             } catch (RecipeNotApprovable $e) {
                 $this->showWhatIsMissing();
-                $this->refuse('ما انحفظت', $e->getMessage().' الوجبة ضلّت بالموقع بأرقامها الصحيحة.');
+                $this->refuse('ما انحفظت', $e->getMessage().' '.($with->isEmpty() ? 'الوجبة ضلّت بالموقع بأرقامها الصحيحة.' : 'كل شي ضلّ متل ما كان، والوجبات المعتمدة ضلّت بأرقامها الصحيحة.'));
             }
             if ($this->notApproved !== null) {
                 $this->showWhatIsMissing();
             }
+        } elseif ($with->isNotEmpty()) {
+            $this->askAboutMealsWith($with);
         }
         $this->recipeVersion = $this->versionNow($this->recipeNow());
+    }
+
+    /**
+     * The page itself says a changed dish waits for approval again; the meals it reaches through a
+     * preparation are not in sight, so they are asked about, with it.
+     *
+     * @param  Collection<int, Product>  $with
+     */
+    private function askAboutMealsWith(Collection $with): void
+    {
+        $still = PreparationReviews::approved(app(PreparationReviews::class)->mealsWith($this->product()));
+        $names = array_values(PreparationReviews::onMenu($with)->except($still->modelKeys())->map(fn (Product $meal) => (string) $meal->name)->all());
+        if ($names === []) {
+            return;
+        }
+        $itself = $this->wasOnMenu && $this->recipeStatus() !== NutritionApprovalStatus::Approved ? [(string) $this->product()->name] : [];
+
+        // What changed, and why it reaches a meal that is not on this page: «كرانولا» مستعمل بتحضير: صوص.
+        $why = array_filter([RecipeDiff::text(RecipeDiff::between($this->recipeBefore, $this->recipeNow())), $this->product()->usedInPreparations()]);
+
+        $this->askFirst(implode('. ', $why), [...$itself, ...$names]);
+    }
+
+    protected function nutritionist(): ?string
+    {
+        $brand = $this->product()->loadMissing('brand')->brand;
+        $user = $brand instanceof Brand ? app(BrandNutritionist::class)->of($brand) : null;
+
+        return $user ? BrandNutritionist::nameOf($user) : null;
     }
 
     /** On a page with its parts behind tabs (ShowsRecipeNumbers), the one to complete opens. */
@@ -105,11 +155,14 @@ trait SavesRecipe
             return parent::getSavedNotification();
         }
 
+        $with = PreparationReviews::approved($this->mealsWith ?? new Collection)->count();
+        $also = $with > 0 ? ArabicCount::meals($with).' فيها تحضير منها، وهي معتمدة بأرقامها الجديدة.' : null;
+
         return match (true) {
             $this->notApproved !== null => Notification::make()->title('انحفظت، بس ما اعتُمدت')->body($this->notApproved)->warning()->persistent(),
-            $this->approving => Notification::make()->title("اعتُمدت «{$this->product()->name}»".($this->product()->hiddenBy() === null ? ' وظهرت بالموقع' : '، بس هي مخفية عن الموقع'))->success(),
-            $this->wasApproved => Notification::make()->title('انحفظت، وهي معتمدة')->success(),
-            $this->recipeStatus()->needsReview() => Notification::make()->title('انحفظت، ولسا بانتظار الاعتماد')->success(),
+            $this->approving => Notification::make()->title("اعتُمدت «{$this->product()->name}»".($this->product()->hiddenBy() === null ? ' وظهرت بالموقع' : '، بس هي مخفية عن الموقع'))->body($also)->success(),
+            $this->wasApproved => Notification::make()->title('انحفظت، وهي معتمدة')->body($also)->success(),
+            $this->recipeStatus()->needsReview() => Notification::make()->title('انحفظت، ولسا بانتظار الاعتماد')->body($also)->success(),
             default => parent::getSavedNotification(),
         };
     }
@@ -179,6 +232,6 @@ trait SavesRecipe
             ->actions($reload ? [Action::make('reload')->label('افتحها من جديد')->button()->url(static::getUrl(['record' => $this->product()]))] : [])
             ->send();
 
-        throw (new Halt)->rollBackDatabaseTransaction();
+        $this->undo();
     }
 }

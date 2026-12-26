@@ -27,12 +27,12 @@ final class RecipeDiff
         }
 
         $changes = self::lines($was['lines'], $now['lines']);
-        // A preparation used before and after, itself changed: named by the food inside it.
-        foreach ($now['preparations'] as $id => $preparation) {
-            if ($before = $was['preparations'][$id] ?? null) {
-                array_push($changes, ...self::lines($before['lines'], $preparation['lines'], " بـ«{$preparation['name']}»"));
-                array_push($changes, ...self::weight("وزن «{$preparation['name']}»", $before['weight'], $preparation['weight']));
-            }
+        // A preparation used before and after, or a product inside one, itself changed: named by the
+        // food inside it.
+        $made = fn (array $recipe): array => $recipe['preparations'] + ($recipe['inside'] ?? []);
+        foreach (array_intersect_key($made($now), $before = $made($was)) as $id => $one) {
+            array_push($changes, ...self::lines($before[$id]['lines'], $one['lines'], " بـ«{$one['name']}»"));
+            array_push($changes, ...self::weight("وزن «{$one['name']}»", $before[$id]['weight'], $one['weight']));
         }
         // Compared as written: the kept one comes back from JSON, where 500.0 is 500.
         if (self::number($was['servings']) !== self::number($now['servings'])) {

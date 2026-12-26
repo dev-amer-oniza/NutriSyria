@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Models\Contracts\RefusesDeletion;
+use App\Support\ArabicCount;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -13,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property int|null $price one serving's price in new Syrian pounds (App\Support\SyrianPounds)
  * @property list<string>|null $allergens App\Enums\Allergen values it holds; null until somebody answered, [] for none
  */
-class Product extends Model
+class Product extends Model implements RefusesDeletion
 {
     protected $fillable = ['brand_id', 'category_id', 'name', 'img', 'description', 'price', 'is_active', 'eaten_with_bread', 'allergens'];
 
@@ -41,6 +43,31 @@ class Product extends Model
             $this->loadMissing('brand')->brand?->is_active === false => 'brand',
             default => null,
         };
+    }
+
+    /**
+     * The preparations it is an ingredient of (صوص الكرانولا), one line each time.
+     *
+     * @return HasMany<PreparationIngredient, $this>
+     */
+    public function preparationLines(): HasMany
+    {
+        return $this->hasMany(PreparationIngredient::class);
+    }
+
+    /** «كرانولا» مستعمل بتحضير: صوص الكرانولا; null when no preparation is made of it. */
+    public function usedInPreparations(): ?string
+    {
+        $names = Preparation::query()->whereIn('id', $this->preparationLines()->select('preparation_id'))->orderBy('name')->pluck('name');
+
+        return $names->isEmpty() ? null
+            : "«{$this->name}» مستعمل ".($names->count() === 1 ? 'بتحضير: ' : 'بتحضيرات: ').ArabicCount::names($names);
+    }
+
+    /** Why it cannot be deleted now: a preparation is made of it (as the owner's decision 2a). */
+    public function deletionBlocker(): ?string
+    {
+        return ($used = $this->usedInPreparations()) === null ? null : "{$used}. شيله من مكوّناته أول، بعدين احذفه.";
     }
 
     /** The menu section it sits in, if any (one of its own brand's). */

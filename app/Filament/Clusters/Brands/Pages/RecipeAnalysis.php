@@ -2,12 +2,14 @@
 
 namespace App\Filament\Clusters\Brands\Pages;
 
+use App\Data\Nutrition\Made;
 use App\Exceptions\RecipeNotApprovable;
 use App\Filament\Clusters\Brands\BrandsCluster;
 use App\Filament\Clusters\Brands\Resources\Products\ProductResource;
 use App\Filament\Support\Concerns\HiddenFromAdmin;
 use App\Models\Brand;
 use App\Models\Preparation;
+use App\Models\PreparationIngredient;
 use App\Models\Product;
 use App\Models\User;
 use App\Services\Brands\BrandNutritionist;
@@ -129,11 +131,14 @@ class RecipeAnalysis extends Page
             ->get()
             ->map(function (Preparation $prep) use ($preview) {
                 $values = $preview->per100g([
-                    'ingredients' => $prep->ingredients->map->only(['food_source_record_id', 'measure_unit_id', 'amount', 'food_portion_id'])->all(),
+                    'ingredients' => $prep->ingredients->map(fn (PreparationIngredient $line) => [
+                        'food_source_record_id' => $line->product_id ? Made::key(Made::PRODUCT, (int) $line->product_id) : $line->food_source_record_id,
+                        ...$line->only(['measure_unit_id', 'amount', 'food_portion_id']),
+                    ])->all(),
                     'weight_after_g' => $prep->weight_after_g,
-                ]);
+                ], (int) $prep->brand_id);
 
-                return ['name' => $prep->name, 'per100g' => $values['per100g'], 'unconverted' => $values['unconverted']];
+                return ['name' => $prep->name, 'per100g' => $values['per100g'], 'unconverted' => [...$values['unconverted'], ...$values['unusable']]];
             })->all();
     }
 
