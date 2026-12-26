@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>معاينة صفحة الوصفة</title>
+<meta name="claude:search" content="معاينة تفاعلية لشاشة «اعتماد الوصفات» في لوحة NutriSyria: جدول وجبات بزرّين ثابتين «اعتمد» و«الوصفة»، وصفحة وصفة فيها اسم الطبق ثم جدول بعشر قيم غذائية لكل مكوّن، ثم شريط أقسام: الوصفة، الطبخة، التحضيرات، ملاحظات المراجعة. Interactive mock-up of a recipe approval page with a nutrient breakdown table per ingredient, in an admin panel.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Sora:wght@600;700&display=swap">
+<style>
+:root{color-scheme:light;--pine:#0f3d32;--pine2:#1c5a4a;--tint:#eaf1ed;--sand:#f4f0e9;--card:#fbf9f5;--line:#ddd4c6;--line2:#ebe4d9;--ink:#1c1917;--mute:#68615a;--terra:#c15b3f;--terra-ink:#9e4329;--ok:#166534;--ok-bg:#e8f5ec;--warn:#8a4b08;--warn-bg:#fdf0d5;--bad:#b42318;--bad-bg:#fdeceb}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#e9e3d8;color:var(--ink);font:15.5px/1.6 'IBM Plex Sans Arabic',system-ui,sans-serif;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0;padding:0}
+:focus-visible{outline:3px solid #7fb3a2;outline-offset:2px;border-radius:8px}
+[hidden]{display:none!important}h2,h3,p{margin:0}
+.n{font-family:'Sora','IBM Plex Sans Arabic',sans-serif;font-weight:600;font-variant-numeric:tabular-nums}
+.pv{background:var(--pine);color:#f2f4ef;padding:12px max(16px,2vw);display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.pv h1{font-size:17px;margin:0}.pv div{display:flex;gap:4px;background:#ffffff1c;border-radius:12px;padding:4px}
+.pv button{padding:7px 14px;min-height:44px;border-radius:9px;white-space:nowrap;font-weight:600;font-size:14.5px}
+.pv [aria-pressed=true]{background:#fbf9f5;color:var(--pine)}.pv p{font-size:13.5px;color:#cfdcd6;flex:1 1 220px}
+.stage{padding:clamp(0px,1.6vw,24px)}
+.frame{container:app/inline-size;background:var(--sand);margin:auto;max-width:1440px;border-radius:16px;overflow:clip;box-shadow:0 18px 50px -24px #3b2f1d66;transition:max-width .25s}
+.frame.phone{max-width:390px;border-radius:34px;border:9px solid #1d1b19}
+@media(max-width:899px){.stage{padding:0}.frame{border-radius:0}.dev{display:none!important}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.shell{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:760px}
+.side{background:var(--card);border-inline-end:1px solid var(--line);padding:24px 14px}
+.side h4{margin:18px 8px 6px;font-size:13.5px;font-weight:500;color:var(--mute);display:flex;gap:8px;align-items:center}.side h4::before{content:'';width:8px;height:8px;background:var(--terra);border-start-start-radius:6px}
+.side span{display:block;padding:9px 12px;border-radius:8px;font-weight:500;color:#44403c}
+.side .on{background:var(--tint);color:var(--pine);font-weight:700;box-shadow:inset -3px 0 0 var(--terra)}
+.body{padding:24px 26px 0}.body h2{font-size:27px;line-height:1.3}.sub{margin:2px 0 16px;color:var(--mute)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 15px;border-radius:9px;font-weight:600;border:1px solid var(--line);background:#fff;white-space:nowrap}
+.btn:hover{border-color:#b9ad9a}.btn.p{background:var(--pine);border-color:var(--pine);color:#fff}.btn.p:hover{background:var(--pine2)}
+.btn.off{background:#ece7de;border-color:#ddd4c6;color:#6b635a}
+.btn.done{background:var(--ok-bg);border-color:transparent;color:var(--ok);cursor:default}
+.ctn{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:clip;margin-bottom:18px}
+.ctn>h3,.sec>h3{font-size:16px;padding:13px 18px;border-bottom:1px solid var(--line2)}.ctn>h3 small{font-weight:400;color:var(--mute);font-size:14px;margin-inline-start:8px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:14.5px}
+th{font-weight:600;font-size:13.5px;line-height:1.35;text-align:center;padding:9px 5px;border-bottom:1px solid var(--line);vertical-align:bottom}th small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+td{padding:11px 5px;border-bottom:1px solid var(--line2);text-align:center;vertical-align:middle}
+th,td{background:var(--card)}
+.name{text-align:start;padding-inline-start:18px}
+.g{border-inline-start:1px solid var(--line2)}
+.kc{color:var(--pine)}.kw{color:#7c5d28}.kt{color:var(--terra-ink)}
+
+/* the list */
+.list .name{min-width:235px}.list tr.row{cursor:pointer}.list tr.row:hover td{background:#f5f1e9}
+.list .name b{font-size:15.5px}.list .name i{font-style:normal;font-size:13.5px;color:var(--pine);font-weight:600;white-space:nowrap;margin-inline-start:6px}
+.why{display:block;font-size:13.5px;line-height:1.5;color:var(--warn);font-weight:500}.why.b{color:var(--bad)}.why.m{color:var(--mute)}
+.was{display:block;font-size:13px;color:var(--mute);white-space:nowrap;font-family:'IBM Plex Sans Arabic',sans-serif;font-weight:400}
+.act{width:206px;padding-inline:8px 16px}.act div{display:grid;grid-template-columns:1.1fr 1fr;gap:8px}.act .btn{padding:0 8px}
+
+/* what each ingredient has */
+.what .name{width:236px}.what td.name b{font-weight:600;font-size:15px}.what .name small{color:var(--mute);font-size:13.5px;display:block}
+.what td.top{background:var(--tint);font-weight:700}.what .top.f3{background:#f8e9e3}.what .top.f2{background:#f5ecdb}
+.what .in td{background:#f7f3ec;color:#57504a;font-size:14px;padding-block:8px}.what .in .name{padding-inline-start:38px}
+.what tfoot td{background:var(--pine);color:#fff;border:0;padding-block:12px;font-size:15.5px}.what tfoot .was{color:#cfdcd6}.what tfoot .g{border-color:#ffffff26}
+.what tfoot .name small{color:#cfdcd6}
+.open{display:flex;gap:8px;align-items:center;text-align:start;min-height:44px;margin-block:-8px;width:100%}.open::after{content:'';width:8px;height:8px;border:solid var(--pine);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px);flex:none;transition:transform .2s}.open[aria-expanded=true]::after{transform:rotate(225deg) translate(-2px,-2px)}
+.q{color:var(--warn);font-weight:700}
+.notes{padding:11px 18px;font-size:14px;color:#57504a;display:grid;gap:3px;border-bottom:1px solid var(--line2)}.notes b{display:inline-block;min-width:20px;color:var(--ink)}
+.notes .shade{width:16px;min-width:16px;height:16px;border-radius:4px;background:#cfe2d8;vertical-align:-2px;margin-inline-end:4px}.swipe{display:none}
+summary{cursor:pointer;font-weight:600;padding:11px 18px;min-height:44px}
+.rest{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:0 26px;margin:0;padding:0 18px 14px}.rest div{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line2);font-size:14.5px}.rest dd{margin:0}
+
+/* the recipe */
+.dish{display:flex;gap:14px;align-items:center;margin-bottom:14px}.dish svg{width:72px;height:72px;border-radius:14px;flex:none}.dish .sub{margin:0}
+.tabs{display:flex;border-bottom:1px solid var(--line);padding:0 8px;overflow-x:auto}
+.tabs button{min-height:52px;padding:0 16px;font-weight:600;color:var(--mute);white-space:nowrap;border-bottom:3px solid transparent;margin-bottom:-1px}.tabs button:hover{color:var(--ink)}
+.tabs [aria-selected=true]{color:var(--pine);border-color:var(--terra)}
+.tabs em{font-style:normal;font-size:13px;background:#ece7de;color:#57504a;border-radius:7px;padding:1px 7px;margin-inline-start:4px}.tabs .miss{background:var(--bad-bg);color:var(--bad)}
+.pane{padding:14px 18px;min-height:150px}.prep{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
+.back{margin-bottom:10px}
+.say{border-radius:10px;padding:11px 14px;margin:0 0 16px;background:var(--warn-bg);color:#5f3506}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:18px}.sec>div{padding:14px 18px}
+.line{display:grid;grid-template-columns:minmax(0,1fr) 124px 84px;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line2)}.line:last-child{border:0}.line small{color:var(--mute);display:block;font-size:13.5px}
+.amt{display:flex;align-items:center;border:1px solid var(--line);border-radius:9px;background:#fff;height:44px;overflow:clip}.amt input{border:0;background:none;width:100%;height:100%;padding:0 10px;font-size:16px;outline-offset:-3px}.amt span{padding:0 10px;color:var(--mute);border-inline-start:1px solid var(--line2);line-height:44px}
+.f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.f .amt{margin-top:5px}.hint{font-size:14px;color:var(--mute)}
+textarea{width:100%;height:76px;border:1px solid var(--line);border-radius:9px;background:#fff;padding:9px 12px;font-size:16px;resize:vertical;margin:8px 0}
+.go{position:sticky;bottom:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;background:#fff;border-top:1px solid var(--line);margin-inline:-26px;padding:12px 26px;box-shadow:0 -10px 30px -22px #3b2f1d88}
+.sum{margin-inline-start:auto;display:flex;flex-wrap:wrap;gap:2px 16px;align-items:baseline;font-size:14.5px}.sum .n{font-size:16px}
+.toast{position:fixed;z-index:50;bottom:92px;left:22px;max-width:min(420px,calc(100vw - 44px));background:#fff;border:1px solid var(--line);border-radius:12px;padding:13px 16px;box-shadow:0 22px 50px -18px #3b2f1d99;font-weight:500}
+
+@container app (max-width:1080px){.shell{grid-template-columns:minmax(0,1fr)}.side{display:none}}
+@container app (max-width:960px){.swipe{display:block}.what table{min-width:860px}.what .name{position:sticky;inset-inline-start:0;z-index:1;width:190px;box-shadow:-10px 0 12px -12px #3b2f1d66}}
+@container app (max-width:820px){
+ .body{padding:16px 14px 0}.body h2{font-size:23px}.go{margin-inline:-14px;padding:10px 14px}.go .btn{flex:1}.sum{width:100%;margin:0;justify-content:space-between;order:-1;gap:2px 8px}
+ .tabs{padding:0}.tabs button{flex:1 0 auto;padding:0 7px;font-size:14px}.tabs em.n{display:none}.dish svg{width:60px;height:60px}.src{display:none}.what table{min-width:760px}.what .name{width:134px;padding-inline-start:12px}.what .in .name{padding-inline-start:20px}
+ .line{grid-template-columns:minmax(0,1fr) 112px}.line .btn,.line>i{grid-column:1/-1;justify-self:start}.line>i:empty{display:none}
+ .list table,.list tbody{display:block}.list thead{display:none}.ctn.list{background:none;border:0;border-radius:0;overflow:visible}.list .scroll{overflow:visible}
+ .list tr.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 8px;background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:12px;padding:14px}
+ .list td{border:0;padding:0;background:none!important}.list .name,.list .act{grid-column:1/-1;width:auto;padding:0}.list .act .btn{min-height:46px}
+ .list .v{display:flex;flex-direction:column;align-items:center;background:#fff!important;border:1px solid var(--line2);border-radius:10px;padding:5px 2px}.list .v::before{content:attr(data-l);font-size:13px;color:var(--mute);font-family:'IBM Plex Sans Arabic',sans-serif;font-weight:400}
+ .list .v[data-l=سعرات]{grid-column:1/-1;flex-direction:row;justify-content:center;gap:8px;background:var(--tint)!important;border-color:transparent;font-size:18px}
+}
+</style>
+</head>
+<body>
+<header class="pv"><h1>معاينة: اعتماد الوصفات</h1>
+<div id="go"><button data-go="list">الجدول</button><button data-go="recipe">الوصفة</button></div>
+<div class="dev"><button data-dev="">لابتوب</button><button data-dev="phone">موبايل</button></div>
+<p>وجبات للتجربة. أرقام مكوّنات السلطة من ملفات USDA، وباقي الوجبات أرقام مثال.</p></header>
+<div class="stage"><div class="frame" id="frame"><div class="shell">
+<aside class="side" aria-label="القائمة"><span>الرئيسية</span><h4>المطاعم والبراندات</h4><span class="on">اعتماد الوصفات</span><h4>الاستشارات</h4><span>طلبات الاستشارة</span><span>مراجعيني</span><span>ملفي العام</span></aside>
+<main class="body">
+
+<section id="list">
+ <h2>اعتماد الوصفات</h2><p class="sub">أرقام كل وجبة لحجم البيع. اضغط «الوصفة» لتشوف كل شي عنها.</p>
+ <div class="ctn list"><div class="scroll"><table><thead id="lh"></thead><tbody id="lb"></tbody></table></div></div>
+</section>
+
+<section id="recipe" hidden>
+ <button class="btn back" data-go="list">→ رجوع إلى اعتماد الوصفات</button>
+ <div class="dish"><svg viewBox="0 0 72 72" role="img" aria-label="صورة الطبق"><rect width="72" height="72" fill="#e3ebe5"/><circle cx="36" cy="38" r="25" fill="#fff"/><circle cx="36" cy="38" r="19" fill="#7f9f68"/><circle cx="29" cy="33" r="7" fill="#e2893b"/><circle cx="43" cy="42" r="7" fill="#e2893b"/><rect x="38" y="27" width="8" height="8" rx="1.5" fill="#fbf6ea"/><rect x="25" y="43" width="8" height="8" rx="1.5" fill="#fbf6ea"/></svg><div><h2>سلطة البرتقال بالجبنة</h2><p class="sub">Green</p></div></div>
+ <p class="say" role="status"><b>تغيّرت بعد الاعتماد: جوز من 15 غ لـ 5 غ.</b> مو ظاهرة بالموقع لحد ما تعتمدها.</p>
+
+ <div class="ctn what"><h3>كل مكوّن شو فيه؟ <small>لعلبة وحدة (<span id="w1" class="n"></span> غ)</small></h3>
+  <p class="notes swipe">اسحب الجدول لتشوف باقي القيم.</p>
+  <div class="scroll" tabindex="0" role="region" aria-label="قيم كل مكوّن"><table><thead id="wh"></thead><tbody id="wb"></tbody><tfoot id="wf"></tfoot></table></div>
+  <div class="notes"><span><b class="shade"></b> المظلّل: أكتر مكوّن عم يعطي هالقيمة.</span><span><b class="q">؟</b> المصدر ما ذكر هالرقم للبقلة، فالمجموع «على الأقل» وجنبه +.</span><span><b>↺</b> المشبعة بالبرتقال مأخوذة من SR Legacy، لأن مصدره (Foundation) ما ذكرها.</span></div>
+  <details><summary>كل القيم (الفيتامينات وباقي المعادن)</summary><dl class="rest"><div><dt>بوتاسيوم</dt><dd>—</dd></div><div><dt>مغنيزيوم</dt><dd>—</dd></div><div><dt>فيتامين C</dt><dd>—</dd></div></dl><p class="notes" style="border:0">بالصفحة الحقيقية بتطلع هون متل اليوم.</p></details>
+ </div>
+
+
+ <div class="ctn"><div class="tabs" role="tablist" aria-label="أقسام الوصفة">
+  <button role="tab" id="t0" aria-controls="p0">الوصفة <em class="n" id="c0"></em></button><button role="tab" id="t1" aria-controls="p1">الطبخة <em class="miss" id="c1" hidden>ناقصة</em></button><button role="tab" id="t2" aria-controls="p2">التحضيرات <em class="n">1</em></button><button role="tab" id="t3" aria-controls="p3">ملاحظات المراجعة</button></div>
+  <div class="pane" role="tabpanel" id="p0" aria-labelledby="t0"><div id="lines"></div></div>
+  <div class="pane" role="tabpanel" id="p1" aria-labelledby="t1" hidden><div class="f"><label for="cnt">كم علبة بتطلع الطبخة؟<span class="amt"><input id="cnt" inputmode="decimal" value="1"><span>علبة</span></span></label><label for="wt">كم بتوزن كلها بعد الطبخ؟<span class="amt"><input id="wt" inputmode="decimal" value="237"><span>غ</span></span></label></div></div>
+  <div class="pane" role="tabpanel" id="p2" aria-labelledby="t2" hidden><div class="prep"><div><b>صوص</b><p class="hint">زيت زيتون 7 غ + عصير ليمون 15 غ</p></div><button class="btn" data-say="بالصفحة الحقيقية بيفتح التحضير لتعدّله.">افتح التحضير</button></div></div>
+  <div class="pane" role="tabpanel" id="p3" aria-labelledby="t3" hidden><label for="note" class="hint">إذا في شي لازم يصلّحه المطعم بنفسه.</label><textarea id="note"></textarea><button class="btn" data-say="بتوصل الملاحظة لصاحب المطعم.">أرسل الملاحظة</button></div>
+ </div>
+
+ <div class="go"><button class="btn p" id="ok">احفظ واعتمد</button><button class="btn" data-say="انحفظت، ولسا بانتظار اعتمادك.">احفظ</button><div class="sum" id="sum" aria-live="polite"></div></div>
+</section>
+</main></div></div></div>
+<div class="toast" id="toast" role="status" hidden></div>
+<script>
+{
+const $=i=>document.getElementById(i);
+const C=[['سعرات','سعرة','kc'],['بروتين','غ','kc'],['كارب','غ','kw'],['دهون','غ','kt'],['ألياف','غ',''],['مشبعة','غ',''],['سكريات','غ',''],['صوديوم','ملغ',''],['حديد','ملغ',''],['كالسيوم','ملغ','']];
+// per 100 g: energy, protein, carbohydrate, fat, fibre, saturated, sugars, sodium, iron, calcium (USDA FDC). null: not in the source
+const F=[
+ {n:'برتقال',f:'نيء · Foundation',g:100,v:[47,.91,11.8,.15,2,.017,8.57,9,.33,43],b:[5]},
+ {n:'جبنة فيتا',f:'SR Legacy',g:50,v:[265,14.21,3.88,21.49,0,13.3,0,1139,.65,493]},
+ {n:'بقلة',f:'نيء · SR Legacy',g:60,v:[20,2.03,3.39,.36,null,null,null,45,1.99,65]},
+ {n:'جوز',f:'نيء · SR Legacy',g:5,v:[654,15.23,13.71,65.21,6.7,6.126,2.61,2,2.91,98]},
+ {n:'صوص',f:'تحضير خاص',g:22,of:[{n:'زيت زيتون',g:7,v:[884,0,0,100,0,13.808,0,2,.56,1]},{n:'عصير ليمون',g:15,v:[22,.35,6.9,.24,.3,.04,2.52,1,.08,6]}]}];
+const L=[
+ {n:'سلطة البرتقال بالجبنة',s:'علبة 237 غ',w:'تغيّرت: جوز من 15 غ لـ 5 غ',st:'go'},
+ {n:'كرانولا بالعسل',s:'كيس 100 غ',st:'go',v:[441,10,62,17,7.5,3.1,21,85,3.4,62]},
+ {n:'مجدرة برغل',s:'صحن',w:'ناقصة: وزن الطبخة بعد الطبخ',k:'b',st:'no',why:'ما بتنعتمد هلّق: ناقصها وزن الطبخة بعد الطبخ. افتح «الوصفة» لتكمّلها.'},
+ {n:'شوربة عدس',s:'صحن 300 غ',w:'عند المطعم: عليها ملاحظة مفتوحة',k:'m',st:'no',why:'ما بتنعتمد هلّق: عليها ملاحظة مفتوحة عند المطعم. افتح «الوصفة» لتسكّرها.',v:[233,13,34,5,9,.7,3.1,520,4.2,44]},
+ {n:'لبنة بالزعتر',s:'علبة 150 غ',st:'ok',v:[215,12,8,15,.4,8.9,6.2,410,.3,210]}];
+let open=false,timer;
+const num=(x,i)=>x==null?'—':i===0||i===7||i===9?Math.round(x).toLocaleString('en'):x>0&&x<.05?'0.0':String(Math.round(x*10)/10);
+const val=id=>{const x=parseFloat($(id).value.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace('٫','.'));return x>0?x:0};
+const parts=(f,k)=>f.of?f.of.map(o=>({...o,g:o.g*f.g/22*k})):[{...f,g:f.g*k}];
+const has=(p,i)=>p.v[i]==null?null:p.v[i]*p.g/100;
+const row=(f,k)=>C.map((_,i)=>{const a=parts(f,k).map(p=>has(p,i));return a.every(x=>x==null)?null:a.reduce((s,x)=>s+(x||0),0)});
+const say=t=>{$('toast').textContent=t;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,4200)};
+const heads=(first,last='')=>`<tr><th class="name" scope="col">${first}</th>${C.map((c,i)=>`<th scope="col" class="${c[2]} ${i===4?'g':''}">${c[0]}<small>${c[1]}</small></th>`).join('')}${last}</tr>`;
+const cell=(x,i,cls='',mark='')=>`<td class="n ${i===4?'g':''} ${cls}">${x==null?'<span class="q" title="المصدر ما ذكره">؟</span>':num(x,i)}${mark}</td>`;
+
+function draw(){
+ const k=1/(val('cnt')||1),rows=F.map(f=>row(f,k)),grams=F.reduce((s,f)=>s+f.g*k,0);
+ const tot=C.map((_,i)=>rows.reduce((s,r)=>s+(r[i]||0),0)),less=C.map((_,i)=>rows.some(r=>r[i]==null));
+ const top=C.map((_,i)=>{let m=0;rows.forEach((r,j)=>{if((r[i]||0)>(rows[m][i]||0))m=j});return m});
+ L[0].v=tot;L[0].less=less;L[0].s='علبة '+num(val('wt')*k,1)+' غ';$('w1').textContent=num(val('wt')*k,1);$('c0').textContent=F.length;$('c1').hidden=!!(val('wt')&&val('cnt'));
+ $('wb').innerHTML=F.map((f,j)=>{
+  const g=num(f.g*k,1),nm=f.of?`<button class="open" id="prep" aria-expanded="${open}"><span><b>${f.n}</b><small><span class="n">${g}</span> غ<span class="src"> · ${f.f}</span></small></span></button>`:`<b>${f.n}</b><small><span class="n">${g}</span> غ<span class="src"> · ${f.f}</span></small>`;
+  const main=`<tr><td class="name">${nm}</td>${rows[j].map((x,i)=>cell(x,i,top[i]===j?'top '+(i===3?'f3':i===2?'f2':''):'',f.b?.includes(i)?' <span title="من SR Legacy">↺</span>':'')).join('')}</tr>`;
+  return main+(f.of&&open?parts(f,k).map(p=>`<tr class="in"><td class="name">${p.n}<small><span class="n">${num(p.g,1)}</span> غ</small></td>${C.map((_,i)=>cell(has(p,i),i)).join('')}</tr>`).join(''):'')}).join('');
+ $('wf').innerHTML=`<tr><td class="name"><b>المجموع</b><small>علبة وحدة</small></td>${tot.map((x,i)=>`<td class="n ${i===4?'g':''}"><span dir="ltr">${num(x,i)}${less[i]?'+':''}</span>${i===0?'<span class="was">كانت 355</span>':''}</td>`).join('')}</tr>`;
+ $('sum').innerHTML=`<span><span class="n">${num(tot[0],0)}</span> سعرة</span><span class="kc">بروتين <span class="n">${num(tot[1],1)}</span></span><span class="kw">كارب <span class="n">${num(tot[2],1)}</span></span><span class="kt">دهون <span class="n">${num(tot[3],1)}</span></span>`;
+ $('prep').onclick=()=>{open=!open;draw();$('prep').focus()};
+ list();
+}
+function list(){
+ $('lb').innerHTML=L.map((m,j)=>`<tr class="row" data-r="${j}"><td class="name"><b>${m.n}</b> <i>${m.s}</i>${m.w&&m.st!=='ok'?`<span class="why ${m.k||''}">${m.w}</span>`:''}</td>${C.map((c,i)=>`<td class="n v ${i===4?'g':''}" data-l="${c[0]}"><span dir="ltr">${m.v?num(m.v[i],i)+(m.less?.[i]?'+':''):'—'}</span>${j===0&&i===0&&m.st!=='ok'?'<span class="was">كانت 355</span>':''}</td>`).join('')}<td class="act"><div>${m.st==='ok'?'<span class="btn done">معتمدة ✓</span>':`<button class="btn ${m.st==='go'?'p':'off'}" data-ok="${j}">اعتمد</button>`}<button class="btn" data-open="${j}">الوصفة</button></div></td></tr>`).join('');
+}
+function show(v){for(const s of['list','recipe'])$(s).hidden=s!==v;document.querySelectorAll('#go button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.go===v));scrollTo(0,0)}
+const approve=j=>{L[j].st='ok';list();say('اعتُمدت «'+L[j].n+'» وصارت ظاهرة بالموقع.')};
+$('lh').innerHTML=heads('الوجبة وحجم البيع','<th><span></span></th>');$('wh').innerHTML=heads('المكوّن');
+$('lines').innerHTML=F.map((f,j)=>`<div class="line"><span><b>${f.n}</b><small>${f.f}</small></span><label class="amt"><input id="a${j}" aria-label="كمية ${f.n}" inputmode="decimal" value="${f.g}"><span>غ</span></label><i></i></div>`).join('');
+F.forEach((f,j)=>$('a'+j).addEventListener('input',()=>{f.g=val('a'+j);$('wt').value=num(F.reduce((s,x)=>s+x.g,0),1);draw()}));
+for(const i of['cnt','wt'])$(i).addEventListener('input',draw);
+$('ok').onclick=()=>{if(!val('wt')||!val('cnt')){$('t1').click();return say('ما انحفظت: كمّل «الطبخة» أول.')}approve(0);show('list')};
+document.addEventListener('click',e=>{
+ const t=e.target.closest('[data-go],[data-dev],[data-ok],[data-open],[data-say],tr.row');if(!t)return;const d=t.dataset;
+ if(d.go)show(d.go);else if('dev'in d){$('frame').classList.toggle('phone',!!d.dev);document.querySelectorAll('[data-dev]').forEach(b=>b.setAttribute('aria-pressed',b===t))}
+ else if(d.ok)L[d.ok].st==='go'?approve(+d.ok):say(L[d.ok].why);else if(d.say)say(d.say);
+ else if(d.open==='0'||d.r==='0')show('recipe');else if(!e.target.closest('.done'))say('بالمعاينة جاهزة وصفة وحدة: «سلطة البرتقال بالجبنة».')});
+document.querySelector('[data-dev=""]').setAttribute('aria-pressed',true);
+const tab=i=>{for(const j of[0,1,2,3]){const on=j===i;$('t'+j).setAttribute('aria-selected',on);$('t'+j).tabIndex=on?0:-1;$('p'+j).hidden=!on}};
+for(const i of[0,1,2,3]){$('t'+i).onclick=()=>tab(i);$('t'+i).onkeydown=e=>{const d={ArrowLeft:1,ArrowRight:-1}[e.key];if(d){const j=(i+d+4)%4;tab(j);$('t'+j).focus()}}}
+tab(0);const at=()=>show(location.hash==='#recipe'?'recipe':'list');addEventListener('hashchange',at);draw();at();
+}
+</script>
+</body>
+</html>
