@@ -190,7 +190,8 @@ class ProductForm
         return Action::make('newPreparation')
             ->label('تحضير جديد')
             ->icon(Heroicon::OutlinedPlus)
-            ->link()
+            ->button()
+            ->outlined()
             // Same tab, with the way back to this product (the owner's request);
             // unsaved changes here are guarded by the panel's leave-page alert.
             ->url(fn ($livewire) => PreparationResource::getUrl('create', ['return' => ($product = $livewire->getRecord()) instanceof Product
