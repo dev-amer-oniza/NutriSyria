@@ -147,7 +147,8 @@ class ProductPriceTest extends TestCase
         Product::create(['brand_id' => $this->brand->id, 'name' => 'قيد المراجعة', 'price' => 777]);
 
         $price = '<b class="ns-num">1,250</b> ل.س';
-        $this->get(route('site.meals.show', $meal))->assertOk()->assertSee($price.' <small>للعلبة</small>', false);
+        // The price alone, never "للعلبة" after it (the owner's request).
+        $this->get(route('site.meals.show', $meal))->assertOk()->assertSee($price.'</span>', false)->assertDontSee('للعلبة');
         // On the card it has its own line, with the word next to it.
         $this->get(route('site.meals', ['from' => 'restaurant']))
             ->assertSee('<p class="ns-dish__price"><span>السعر</span>', false)->assertSee($price, false);
@@ -155,7 +156,7 @@ class ProductPriceTest extends TestCase
 
         $this->signInAs();
         $this->get(route('site.food'))->assertSee($price, false);
-        $this->get(route('site.food.meal', $meal))->assertSee($price, false);
+        $this->get(route('site.food.meal', $meal))->assertSee($price.'</span>', false)->assertDontSee('للعلبة');
     }
 
     public function test_a_meal_without_a_price_says_nothing_about_it(): void

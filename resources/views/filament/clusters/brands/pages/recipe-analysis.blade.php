@@ -1,5 +1,5 @@
 @php
-    // The unit it is sold by, as the restaurant chose it («شو بتبيع؟»).
+    // The unit it is sold by, as the restaurant chose it on the product page.
     $sold = $product?->recipe?->serving_unit ?? \App\Enums\ServingUnit::Plate;
     // Asked for nowhere in the panel: only an old recipe still has the weight before cooking.
     $hasBefore = (bool) array_filter(array_column($result['per_100g_before_cooking'] ?? [], 'amount'), fn ($v) => $v !== null);
