@@ -563,6 +563,7 @@
 - **«صاحب الحساب»** بصفحة العميل: أحدث 50 حساباً والباقي بالبحث (`ClientOwner::options/label`)، لا كل المسجّلين.
 - **صورة المستخدم** حرف يُرسم عندنا (`App\Filament\Support\InitialAvatar`)، بلا طلب لموقع خارجي. وصور الجداول تحمل اسم سطرها (`alt`) من `AdminPanelProvider`.
 - الأزرار المعبّأة صنوبرية أو رمادية، والأخضر للحالة فقط (`color('success')` على زر معبّأ يطلع فاقعاً).
+- **الفعل بصفحة المنتج زر بإطار وأيقونة، لا رابط نصي** (طلب صاحب المشروع، 2026-12-26: «حذف» و«تحضير جديد» ما كانوا واضحين؛ `->outlined()` بنفس الألوان).
 - **العدّ بالعربي** (`وصفتين`، `3 أيام`): `App\Support\ArabicCount`.
 - 3 اختبارات تفشل على MariaDB فقط لأنها تبحث في نص SQL عن علامات SQLite (`RestaurantPagesTest` ×2، `RecipePortionFormTest`)؛ الباقي كله ناجح عليها بوضع strict.
 - اختبارات: `DeletionGuardsTest`، `ConsultationTest`، `RecipeReviewsTest`، `QueryCountTest`، `RestaurantPagesTest`.

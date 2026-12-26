@@ -489,8 +489,11 @@ html.dark .fi-btn.ns-reviews-approved { background: rgb(74 222 128 / 0.12); colo
     & ~ .fi-header-subheading { padding-inline-start: 5.375rem; }
 }
 
-/* A quiet «حذف» beside a page's name: a shade darker than Filament's, to be read on the sand. */
-html:not(.dark) .fi-header .fi-link.fi-color-danger { color: var(--danger-700); }
+/* «حذف» beside a page's name: framed, on the card colour, and a shade darker than Filament's to be read there. */
+html:not(.dark) .fi-header .fi-btn.fi-outlined.fi-color-danger {
+    background-color: var(--ns-sand-raised);
+    color: var(--danger-700);
+}
 
 /* A dish's path to the site on its restaurant's page: three steps, and what the present one means. */
 .ns-steps {

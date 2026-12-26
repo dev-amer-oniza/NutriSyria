@@ -13,6 +13,7 @@ use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
 use Filament\Support\Components\Attributes\Unexposed;
+use Filament\Support\Icons\Heroicon;
 
 /** A dish as its restaurant writes it, in the design of whoever approves it (RecipeSections). */
 class EditProduct extends EditRecord implements ShowsRecipe
@@ -44,7 +45,7 @@ class EditProduct extends EditRecord implements ShowsRecipe
 
     protected function getHeaderActions(): array
     {
-        return [DeleteAction::make()->link()];
+        return [DeleteAction::make()->icon(Heroicon::OutlinedTrash)->outlined()];
     }
 
     /** @return array<Action> */
