@@ -4,6 +4,7 @@
 --}}
 @php
     use App\Enums\NutritionApprovalStatus as S;
+    use App\Support\Amount;
 
     $approved = array_filter($meals, fn ($meal) => $meal->status === S::Approved);
 @endphp
@@ -26,10 +27,10 @@
                 <span class="tabular-nums text-gray-950 dark:text-white">
                     @if ($meal->now === null)
                         —
-                    @elseif ($meal->was !== null && round($meal->was) !== round($meal->now))
-                        <span class="text-gray-600 dark:text-gray-400">كانت {{ number_format($meal->was) }}، صارت</span> <b>{{ number_format($meal->now) }}</b> سعرة
+                    @elseif ($meal->was !== null && Amount::value($meal->was) !== Amount::value($meal->now))
+                        <span class="text-gray-600 dark:text-gray-400">كانت {{ Amount::value($meal->was) }}، صارت</span> <b>{{ Amount::value($meal->now) }}</b> سعرة
                     @else
-                        <b>{{ number_format($meal->now) }}</b> سعرة
+                        <b>{{ Amount::value($meal->now) }}</b> سعرة
                     @endif
                 </span>
                 @if ($meal->blocker)

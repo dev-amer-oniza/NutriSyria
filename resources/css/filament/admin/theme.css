@@ -2,6 +2,7 @@
 
 @source '../../../../app/Filament/**/*';
 @source '../../../../resources/views/filament/**/*';
+@source '../../../../resources/views/livewire/**/*';
 
 /*
  * NutriSyria admin theme: the site identity on the panel (the owner's decision 1a). The palette
@@ -332,6 +333,24 @@ html.dark .ns-opt-note { color: var(--gray-400); }
 }
 html.dark .ns-reviews-head::after { color: var(--gray-400); }
 
+/* One that cannot be approved yet keeps its «اعتمد», grey: pressed, it says why. */
+.fi-btn.ns-reviews-off {
+    background: #ece7de;
+    color: var(--gray-600);
+    box-shadow: none;
+}
+html.dark .fi-btn.ns-reviews-off { background: rgb(255 255 255 / 0.06); color: var(--gray-400); }
+
+/* «معتمدة ✓» stands where «اعتمد» was: said, not faded out. */
+.fi-btn.ns-reviews-approved {
+    opacity: 1;
+    cursor: default;
+    background: var(--success-50);
+    color: var(--success-800);
+    box-shadow: none;
+}
+html.dark .fi-btn.ns-reviews-approved { background: rgb(74 222 128 / 0.12); color: var(--success-300); }
+
 /* The two lists name themselves: no title over them, no "reset" beside "كل الحالات". */
 .ns-reviews .fi-ta-filters-header { display: none; }
 
@@ -356,8 +375,9 @@ html.dark .ns-reviews-head::after { color: var(--gray-400); }
             background-color: var(--ns-sand-raised);
         }
 
-        /* «التفاصيل» in one line down the table, whatever stands before it. */
-        & .fi-ta-row > td:last-child .fi-ta-actions { justify-content: flex-end; gap: 0.5rem; padding-inline: 0.75rem; }
+        /* The two buttons in two even columns down the table, whatever each row says. */
+        & .fi-ta-row > td:last-child .fi-ta-actions { display: grid; grid-template-columns: 5.75rem 5.25rem; gap: 0.5rem; padding-inline: 0.75rem; }
+        & .fi-ta-row > td:last-child .fi-btn { padding-inline: 0.5rem; }
     }
     html.dark .ns-reviews .fi-ta-row > td:last-child { background-color: var(--gray-900); }
     html.dark .ns-reviews .fi-ta-row.fi-striped > td:last-child { background-color: color-mix(in srgb, var(--gray-900), #fff 5%); }
@@ -448,13 +468,172 @@ html.dark .ns-reviews-head::after { color: var(--gray-400); }
     }
 }
 
-/* The numbers stay in sight beside a long recipe, and come before it where there is no room beside. */
-@media (min-width: 80rem) {
-    .ns-review-values { position: sticky; top: 5rem; }
+/*
+ * A recipe's page (RecipeSections, ShowsRecipeNumbers): the dish's picture beside its name, what each
+ * ingredient gives across the page, the recipe's parts on a bar of tabs, and the totals in the save bar.
+ */
+.ns-dish-picture {
+    position: absolute;
+    top: 0.125rem;
+    inset-inline-start: 0;
+    width: 4.5rem;
+    height: 4.5rem;
+    border-radius: 0.875rem;
+    object-fit: cover;
 }
-@media (max-width: 79.99rem) {
-    .fi-grid:has(> .fi-grid-col > .fi-sc-component > .ns-review-values) > .fi-grid-col:first-child { order: -2; }
-    .fi-grid-col:has(> .fi-sc-component > .ns-review-values) { order: -1; }
+/* The picture beside every line of the heading: the dish's name, and whose it is. */
+.fi-header-heading:has(> .ns-dish-picture) {
+    position: relative;
+
+    &,
+    & ~ .fi-header-subheading { padding-inline-start: 5.375rem; }
+}
+
+.ns-breakdown {
+    & .fi-section-content { padding: 0; container-type: inline-size; }
+
+    & table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 0.90625rem; }
+
+    & th,
+    & td { padding: 0.6875rem 0.3125rem; border-bottom: 1px solid var(--gray-200); text-align: center; vertical-align: middle; background: var(--ns-table, var(--ns-sand-raised)); }
+    & th:first-child { width: 14.75rem; padding-inline-start: 1.125rem; text-align: start; font-weight: 600; font-size: 0.9375rem; }
+    & small { display: block; font-size: 0.8125rem; font-weight: 400; color: var(--gray-600); }
+
+    & thead th { padding-block: 0.5625rem; font-weight: 600; font-size: 0.875rem; line-height: 1.3; vertical-align: bottom; border-bottom-color: var(--gray-300); }
+    /* The macros, then the rest. */
+    & .ns-breakdown__more { border-inline-start: 1px solid var(--gray-200); }
+
+    & .ns-num { font-weight: 600; font-variant-numeric: tabular-nums; }
+    & small .ns-num { font-weight: 600; }
+
+    & .ns-top { font-weight: 700; background: #e6efea; }
+    & .ns-top--ns-key-carbs { background: #f5ecdb; }
+    & .ns-top--ns-key-fat { background: #f8e9e3; }
+
+    & tbody button { display: flex; align-items: center; gap: 0.5rem; width: 100%; min-height: 2.75rem; margin-block: -0.5rem; text-align: start; font-weight: 600; cursor: pointer; }
+    & tbody button::after {
+        content: '';
+        flex: none;
+        width: 0.5rem;
+        height: 0.5rem;
+        border: solid var(--primary-700);
+        border-width: 0 2px 2px 0;
+        transform: rotate(45deg) translate(-2px, -2px);
+        transition: transform 0.2s;
+    }
+    & tbody button[aria-expanded='true']::after { transform: rotate(225deg) translate(-2px, -2px); }
+
+    & .ns-breakdown__inside > * { padding-block: 0.5rem; background: color-mix(in srgb, var(--ns-sand-surface) 55%, var(--ns-sand-raised)); font-size: 0.875rem; font-weight: 400; }
+    & .ns-breakdown__inside > th { padding-inline-start: 2.375rem; }
+
+    & tfoot > tr > * { --ns-table: var(--ns-pine); color: #fff; font-size: 0.96875rem; border: 0; }
+    & tfoot .ns-breakdown__more { border-inline-start: 1px solid rgb(255 255 255 / 0.15); }
+    & tfoot small { color: #cfdcd6; white-space: nowrap; }
+}
+.ns-breakdown__scroll { overflow-x: auto; }
+.ns-breakdown__name em { font-style: normal; font-weight: 400; font-size: 0.8125rem; color: var(--gray-600); }
+.ns-breakdown__unknown { font-weight: 700; color: var(--warning-700); }
+.ns-breakdown__from { color: var(--gray-600); }
+.ns-breakdown .ns-breakdown__problem { text-align: start; font-size: 0.875rem; color: var(--danger-700); }
+.ns-breakdown__empty,
+.ns-breakdown__swipe { padding: 0.6875rem 1.125rem; font-size: 0.875rem; color: var(--gray-600); }
+.ns-breakdown__swipe { display: none; border-bottom: 1px solid var(--gray-200); }
+.ns-breakdown__notes {
+    display: grid;
+    gap: 0.1875rem;
+    padding: 0.6875rem 1.125rem;
+    font-size: 0.875rem;
+    line-height: 1.6;
+    color: var(--gray-700);
+
+    & > li { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr); }
+    & > li > i { font-style: normal; font-weight: 700; color: var(--gray-950); }
+    & > li > .ns-breakdown__shade { width: 1rem; height: 1rem; margin-top: 0.1875rem; border-radius: 0.25rem; background: #cfe2d8; }
+}
+.ns-breakdown__notes:empty { display: none; }
+.ns-breakdown__rest {
+    border-top: 1px solid var(--gray-200);
+
+    & > summary { padding: 0.6875rem 1.125rem; font-weight: 600; font-size: 0.9375rem; cursor: pointer; }
+    & > dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 0 1.625rem; padding: 0 1.125rem 0.875rem; font-size: 0.90625rem; }
+    & > dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 1rem; padding: 0.375rem 0; border-bottom: 1px solid var(--gray-200); }
+    & .ns-breakdown__partial { flex-basis: 100%; font-size: 0.8125rem; color: var(--gray-600); }
+}
+
+/* Narrower than its columns: it scrolls sideways under the names, which stay. */
+@container (max-width: 57.5rem) {
+    .ns-breakdown {
+        & .ns-breakdown__swipe { display: block; }
+        & table { min-width: 53.75rem; }
+        & tr > th:first-child { position: sticky; inset-inline-start: 0; z-index: 1; width: 11.875rem; min-width: 11.875rem; box-shadow: -10px 0 12px -12px rgb(59 47 29 / 0.4); }
+    }
+}
+@container (max-width: 45rem) {
+    .ns-breakdown {
+        & table { min-width: 47.5rem; }
+        & tr > th:first-child { width: 8.375rem; min-width: 8.375rem; padding-inline-start: 0.75rem; }
+        & .ns-breakdown__inside > th:first-child { padding-inline-start: 1.25rem; }
+        & .ns-breakdown__source { display: none; }
+    }
+}
+
+.ns-recipe-tabs {
+    background-color: var(--ns-sand-raised);
+
+    & > .fi-tabs { padding-block: 0; gap: 0; }
+    & .fi-tabs-item { min-height: 3.25rem; border-radius: 0; font-weight: 600; background: none; box-shadow: none; border-bottom: 3px solid transparent; }
+    & .fi-tabs-item.fi-active { border-bottom-color: var(--ns-terracotta); background: none; }
+    & .fi-sc-tabs-tab.fi-active { padding: 1.125rem; }
+}
+
+/* The save bar: the buttons, and at its end the numbers they would save. */
+.fi-ac:has(> .ns-totals) { align-items: center; }
+.ns-totals { margin-inline-start: auto; font-size: 0.90625rem; text-align: end; }
+.ns-totals__values { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.125rem 1rem; align-items: baseline; }
+.ns-totals__values b { font-size: 1rem; font-weight: 600; }
+.ns-totals__stop { font-weight: 600; color: var(--danger-700); }
+
+@media (max-width: 47.99rem) {
+    .fi-ac:has(> .ns-totals) { gap: 0.5rem; }
+    .fi-ac:has(> .ns-totals) > .fi-btn { flex: 1; }
+    .ns-totals { order: -1; width: 100%; margin: 0; text-align: start; }
+    .ns-totals__values { justify-content: space-between; gap: 0.125rem 0.5rem; }
+    .ns-totals__values b { font-size: 0.9375rem; }
+
+    .ns-recipe-tabs {
+        & .fi-tabs-item { flex: 1 0 auto; gap: 0.25rem; padding-inline: 0.4375rem; }
+        /* All of them on the bar: how many there are is said inside. */
+        & .fi-tabs-item > .fi-badge:not(.fi-color) { display: none; }
+        & .fi-sc-tabs-tab.fi-active { padding: 0.875rem; }
+    }
+}
+
+html.dark {
+    & .ns-breakdown {
+        --ns-table: var(--gray-900);
+
+        & .ns-top { background: rgb(169 205 185 / 0.16); }
+        & .ns-top--ns-key-carbs { background: rgb(220 192 140 / 0.16); }
+        & .ns-top--ns-key-fat { background: rgb(235 166 144 / 0.16); }
+        & th, & td { border-color: rgb(255 255 255 / 0.1); }
+        & small { color: var(--gray-400); }
+        & .ns-breakdown__inside > * { background: color-mix(in srgb, var(--gray-900), #fff 4%); }
+        & .ns-breakdown__problem { color: var(--danger-400); }
+        & tbody button::after { border-color: var(--primary-300); }
+    }
+    & .ns-breakdown__name em,
+    & .ns-breakdown__from,
+    & .ns-breakdown__empty,
+    & .ns-breakdown__swipe,
+    & .ns-breakdown__partial { color: var(--gray-400); }
+    & .ns-breakdown__unknown { color: var(--warning-400); }
+    & .ns-breakdown__notes { color: var(--gray-300); }
+    & .ns-breakdown__notes > li > i { color: #fff; }
+    & .ns-breakdown__swipe,
+    & .ns-breakdown__rest,
+    & .ns-breakdown__rest > dl > div { border-color: rgb(255 255 255 / 0.1); }
+    & .ns-recipe-tabs { background-color: var(--gray-900); }
+    & .ns-totals__stop { color: var(--danger-400); }
 }
 
 /* The macros in the site's colours (tokens.css). */

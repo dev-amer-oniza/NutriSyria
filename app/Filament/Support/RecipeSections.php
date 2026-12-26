@@ -1,0 +1,113 @@
+<?php
+
+namespace App\Filament\Support;
+
+use App\Data\Nutrition\PreviewedRecipe;
+use App\Filament\Clusters\Brands\Resources\Products\Schemas\IngredientRows;
+use App\Filament\Clusters\Brands\Resources\Products\Schemas\ProductForm;
+use App\Filament\Support\Contracts\ShowsRecipe;
+use App\Livewire\ReviewNotesPanel;
+use App\Models\Product;
+use App\Services\Nutrition\RecipeDiff;
+use Filament\Schemas\Components\Actions;
+use Filament\Schemas\Components\Group;
+use Filament\Schemas\Components\Livewire;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Tabs;
+use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Components\View;
+
+/**
+ * What a recipe's page is made of, the same for whoever approves it and for its restaurant (the
+ * owner's design): «كل مكوّن شو فيه؟» across the page, and under it a bar of tabs with one part open
+ * at a time. A part that still lacks something is marked on the bar, whichever is open.
+ */
+final class RecipeSections
+{
+    private const ROWS = 'recipe-rows';
+
+    private const COOKING = 'recipe-cooking';
+
+    private const PREPARATIONS = 'recipe-preparations';
+
+    private const NOTES = 'recipe-notes';
+
+    private const INCOMPLETE = 'ناقصة';
+
+    /** @param  \Closure  $was  the calories it was approved with, or null */
+    public static function breakdown(\Closure $was): Section
+    {
+        return Section::make('كل مكوّن شو فيه؟')
+            ->description(fn (ShowsRecipe $livewire) => self::sold($livewire->preview()))
+            ->components([
+                View::make('filament.recipe.breakdown')
+                    ->viewData(fn (ShowsRecipe $livewire) => ['preview' => $livewire->preview()])
+                    ->viewData(fn (View $component) => ['was' => $component->evaluate($was)]),
+            ])
+            ->extraAttributes(['class' => 'ns-breakdown']);
+    }
+
+    /**
+     * @param  list<Tab>  $before  the page's own parts, first on the bar
+     */
+    public static function tabs(array $before = []): Tabs
+    {
+        $tabs = [
+            ...$before,
+            self::tab(self::ROWS, 'الوصفة', fn (ShowsRecipe $livewire) => $livewire->preview()->lacksRows()
+                ? self::INCOMPLETE : (string) count($livewire->preview()->draft->lines))
+                ->schema([
+                    Group::make([IngredientRows::repeater()])->relationship('recipe'),
+                    Actions::make([ProductForm::newPreparation()]),
+                ]),
+            self::tab(self::COOKING, 'الطبخة', fn (ShowsRecipe $livewire) => $livewire->preview()->lacksWeight() ? self::INCOMPLETE : null)
+                ->schema([Group::make(ProductForm::cookingFields())->relationship('recipe')->columns(2)]),
+            self::tab(self::PREPARATIONS, 'التحضيرات', fn (ShowsRecipe $livewire) => (string) count($livewire->preparations()))
+                ->visible(fn (ShowsRecipe $livewire) => $livewire->preparations() !== [])
+                ->schema([
+                    View::make('filament.recipe.preparations')
+                        ->viewData(fn (Product $record, ShowsRecipe $livewire) => ['preparations' => $livewire->preparations(), 'meal' => $record->id]),
+                ]),
+            self::tab(self::NOTES, 'ملاحظات المراجعة', fn (ShowsRecipe $livewire) => ($open = $livewire->openNotes()) > 0 ? (string) $open : null)
+                ->visible(fn (?Product $record) => $record !== null)
+                ->schema([Livewire::make(ReviewNotesPanel::class, fn (Product $record) => ['productId' => $record->id])]),
+        ];
+
+        return Tabs::make('أقسام الوصفة')
+            ->tabs($tabs)
+            // Opened on the recipe, or on the note that waits for an answer.
+            ->activeTab(fn (ShowsRecipe $livewire, Tabs $component) => 1 + (int) array_search(
+                $livewire->openNotes() > 0 ? self::NOTES : self::ROWS,
+                array_map(fn ($tab) => $tab instanceof Tab ? $tab->getId() : null, array_values($component->getChildSchema()->getComponents())), true))
+            ->extraAttributes(['class' => 'ns-recipe-tabs']);
+    }
+
+    /** The part of the page to complete or correct first, by its id; null when nothing is wrong. */
+    public static function toComplete(PreviewedRecipe $preview): ?string
+    {
+        return match (true) {
+            $preview->lacksRows() => self::ROWS,
+            $preview->lacksWeight() => self::COOKING,
+            $preview->wrongPreparation !== null => self::PREPARATIONS,
+            $preview->impossible !== null => self::COOKING,
+            default => null,
+        };
+    }
+
+    /** @param  \Closure  $badge  how many there are, or that something is missing */
+    private static function tab(string $id, string $label, \Closure $badge): Tab
+    {
+        return Tab::make($label)->id($id)->badge($badge)
+            ->badgeColor(fn (?string $badge) => match (true) {
+                $badge === self::INCOMPLETE => 'danger',
+                $id === self::NOTES => 'warning',
+                default => 'gray',
+            });
+    }
+
+    /** "لعلبة واحدة (237 غ)" */
+    private static function sold(PreviewedRecipe $preview): string
+    {
+        return "ل{$preview->unit->one()}".($preview->grams() !== null ? ' ('.RecipeDiff::number($preview->grams()).' غ)' : '');
+    }
+}

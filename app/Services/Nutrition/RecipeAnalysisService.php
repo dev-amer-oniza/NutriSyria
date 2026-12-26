@@ -114,11 +114,12 @@ final class RecipeAnalysisService
     private function draftsOf(EloquentCollection $products): array
     {
         $out = [];
+        $brands = $products->pluck('brand_id', 'id');
         $recipes = ProductRecipe::query()->whereIn('product_id', $products->modelKeys())
             ->with(['ingredients' => fn ($lines) => $lines->orderBy('id')])->get();
         foreach ($recipes as $recipe) {
             if ($recipe->ingredients->isNotEmpty()) {
-                $out[(int) $recipe->product_id] = self::draft($recipe, $recipe->ingredients);
+                $out[(int) $recipe->product_id] = self::draft($recipe, $recipe->ingredients, (int) $brands[$recipe->product_id]);
             }
         }
 
@@ -133,11 +134,11 @@ final class RecipeAnalysisService
             throw new RuntimeException("Product #{$product->id} has no recipe row (should be auto-created on product creation).");
         }
 
-        return self::draft($recipe, $recipe->ingredients()->orderBy('sort_order')->orderBy('id')->get());
+        return self::draft($recipe, $recipe->ingredients()->orderBy('sort_order')->orderBy('id')->get(), (int) $product->brand_id);
     }
 
     /** @param  EloquentCollection<int, ProductRecipeIngredient>  $lines */
-    private static function draft(ProductRecipe $recipe, EloquentCollection $lines): RecipeDraft
+    private static function draft(ProductRecipe $recipe, EloquentCollection $lines, int $brandId): RecipeDraft
     {
         return new RecipeDraft(
             lines: $lines
@@ -152,6 +153,7 @@ final class RecipeAnalysisService
             servings: (float) $recipe->servings,
             weightBeforeCookingG: $recipe->weight_before_cooking_g !== null ? (float) $recipe->weight_before_cooking_g : null,
             weightAfterCookingG: $recipe->weight_after_cooking_g !== null ? (float) $recipe->weight_after_cooking_g : null,
+            brandId: $brandId,
         );
     }
 
@@ -189,7 +191,7 @@ final class RecipeAnalysisService
 
         // A brand's preparation (كريمة تمر) is opened into its own foods: they are weighed,
         // gap-filled and counted like any line, scaled to the grams the product uses of it.
-        $preparations = $this->preparationsOf($allLines);
+        $preparations = $this->preparationsOf($drafts, $allLines);
         foreach (array_intersect_key($typed, $preparations) as $id => $draft) {
             $preparations[$id] = [...$preparations[$id], ...$draft];
         }
@@ -198,9 +200,14 @@ final class RecipeAnalysisService
             array_push($recordLines, ...$prep['lines']);
         }
 
-        $records = FoodSourceRecord::with('food:id,name_ar')
+        // Each record with its names, in one query.
+        $records = FoodSourceRecord::query()
+            ->join('foods', 'foods.id', '=', 'food_source_records.food_id')
+            ->join('data_sources', 'data_sources.id', '=', 'food_source_records.data_source_id')
+            ->leftJoin('food_forms', 'food_forms.id', '=', 'food_source_records.food_form_id')
             ->whereKey(array_unique(array_map(fn (RecipeLine $l) => $l->recordId, $recordLines)))
-            ->get()
+            ->get(['food_source_records.id', 'food_source_records.food_id', 'food_source_records.food_form_id',
+                'foods.name_ar as food_name', 'food_forms.name_ar as form_name', 'data_sources.name as source_name'])
             ->keyBy('id');
         $donorsByRecord = $withValues ? $this->donorsFor($records->values()) : collect();
 
@@ -236,20 +243,31 @@ final class RecipeAnalysisService
                 $idByCode,
             );
         };
-        $labelOf = fn (RecipeLine $line) => $records->get($line->recordId)?->food?->name_ar ?? "سجل #{$line->recordId}";
+        $about = fn (RecipeLine $line): array => [
+            'food' => $records->get($line->recordId)?->getAttribute('food_name') ?? "سجل #{$line->recordId}",
+            'form' => $records->get($line->recordId)?->getAttribute('form_name'),
+            'source' => $records->get($line->recordId)?->getAttribute('source_name'),
+        ];
 
-        return array_map(function (RecipeDraft $draft) use ($preparations, $conversionOf, $nutrientsOf, $labelOf, $nutrientDefs): RecipeAnalysisResult {
+        return array_map(function (RecipeDraft $draft) use ($preparations, $conversionOf, $nutrientsOf, $about, $nutrientDefs): RecipeAnalysisResult {
             $lines = [];
-            foreach ($draft->lines as $line) {
+            foreach ($draft->lines as $row => $line) {
                 if ($line->isPreparation()) {
-                    array_push($lines, ...$this->openPreparation($line, $preparations[$line->preparationId] ?? null, $conversionOf, $nutrientsOf, $labelOf));
+                    $prep = $preparations[$line->preparationId] ?? null;
+                    // Another brand's is answered like one that does not exist.
+                    foreach ($this->openPreparation($line, $prep !== null && $prep['brand'] === $draft->brandId ? $prep : null, $conversionOf, $nutrientsOf, $about) as $part) {
+                        $lines[] = [...$part, 'row' => $row, 'preparation' => true];
+                    }
 
                     continue;
                 }
                 $conversion = $conversionOf[$line];
+                $food = $about($line);
 
                 $lines[] = [
-                    'label' => $labelOf($line),
+                    ...$food,
+                    'row' => $row,
+                    'label' => $food['food'],
                     // null = not convertible: the calculator reports the line and blocks approval
                     // instead of counting it as zero grams.
                     'grams' => $conversion->grams,
@@ -270,12 +288,14 @@ final class RecipeAnalysisService
     }
 
     /**
-     * The preparations these lines use, with their foods, two queries whatever their number.
+     * The preparations these recipes use, each only from the brand of a recipe here, with their
+     * foods: two queries whatever their number.
      *
-     * @param  list<RecipeLine>  $recipeLines
-     * @return array<int, array{name: string, weight: ?float, lines: list<RecipeLine>, units: Collection<int, MeasureUnit>}>
+     * @param  array<int, RecipeDraft>  $drafts
+     * @param  list<RecipeLine>  $recipeLines  all of their lines
+     * @return array<int, array{brand: int, name: string, weight: ?float, lines: list<RecipeLine>, units: Collection<int, MeasureUnit>}>
      */
-    private function preparationsOf(array $recipeLines): array
+    private function preparationsOf(array $drafts, array $recipeLines): array
     {
         $ids = array_values(array_unique(array_filter(array_map(fn (RecipeLine $l) => $l->preparationId, $recipeLines))));
         if ($ids === []) {
@@ -284,8 +304,10 @@ final class RecipeAnalysisService
         $units = MeasureUnit::query()->whereKey(array_unique(array_map(fn (RecipeLine $l) => $l->unitId, $recipeLines)))->get(['id', 'dimension', 'base_factor'])->keyBy('id');
 
         $out = [];
-        foreach (Preparation::with('ingredients')->whereKey($ids)->get() as $prep) {
+        $brands = array_values(array_unique(array_filter(array_map(fn (RecipeDraft $draft) => $draft->brandId, $drafts))));
+        foreach (Preparation::with('ingredients')->whereIn('brand_id', $brands)->whereKey($ids)->get() as $prep) {
             $out[$prep->id] = [
+                'brand' => (int) $prep->brand_id,
                 'name' => $prep->name,
                 'weight' => $prep->weight_after_g !== null && (float) $prep->weight_after_g > 0 ? (float) $prep->weight_after_g : null,
                 'lines' => $prep->ingredients->map(fn (PreparationIngredient $i) => new RecipeLine(
@@ -308,7 +330,7 @@ final class RecipeAnalysisService
      *
      * @return list<array{label: string, grams: ?float, problem?: ?string, is_added_after_cooking: bool, nutrients: array}>
      */
-    private function openPreparation(RecipeLine $line, ?array $prep, \SplObjectStorage $conversionOf, \Closure $nutrientsOf, \Closure $labelOf): array
+    private function openPreparation(RecipeLine $line, ?array $prep, \SplObjectStorage $conversionOf, \Closure $nutrientsOf, \Closure $about): array
     {
         $blocked = fn (string $label, string $problem) => [['label' => $label, 'grams' => null, 'problem' => $problem,
             'is_added_after_cooking' => $line->addedAfterCooking, 'nutrients' => []]];
@@ -328,7 +350,7 @@ final class RecipeAnalysisService
         foreach ($prep['lines'] as $sub) {
             $conversion = $conversionOf[$sub];
             if ($conversion->grams === null) {
-                return $blocked($prep['name'], $labelOf($sub).': '.$conversion->message);
+                return $blocked($prep['name'], $about($sub)['food'].': '.$conversion->message);
             }
             $parts[] = [$sub, (float) $conversion->grams];
         }
@@ -341,6 +363,7 @@ final class RecipeAnalysisService
         $scale = ($line->amount * (float) $prep['units']->get($line->unitId)->base_factor) / $batch;
 
         return array_map(fn (array $part) => [
+            ...$about($part[0]),
             'label' => $prep['name'],
             'grams' => $part[1] * $scale,
             // Cooked down (or with water added) it weighs what the recipe says it uses, not its raw foods.

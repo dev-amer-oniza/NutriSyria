@@ -14,7 +14,6 @@ use App\Services\Nutrition\RecipeDiff;
 final readonly class RecipeReview
 {
     /**
-     * @param  array<string, float>  $weights  grams of each food in the whole recipe, by its name (RecipeReviews::contents)
      * @param  list<string>  $missing  what the recipe still lacks; its values would be wrong, so there are none
      * @param  array<string, ?float>  $values  by nutrient code, for one sold unit
      * @param  array<string, list<string>>  $partial  by nutrient code, the foods whose amount of it is not known: the value is at least that
@@ -26,7 +25,6 @@ final readonly class RecipeReview
         public NutritionApprovalStatus $status,
         public ServingUnit $unit,
         public ?float $grams,
-        public array $weights,
         public array $values,
         public array $partial,
         public array $missing,
@@ -40,7 +38,7 @@ final readonly class RecipeReview
     /** "كيس 100 غ", or "كيس" while its weight is not known. */
     public function size(): string
     {
-        return $this->unit->getLabel().($this->grams !== null ? ' '.RecipeDiff::number(round($this->grams, 1)).' غ' : '');
+        return $this->unit->getLabel().($this->grams !== null ? ' '.RecipeDiff::number($this->grams).' غ' : '');
     }
 
     /** Why it cannot become official as it is, or null. */
@@ -53,5 +51,15 @@ final readonly class RecipeReview
     public function approvable(): bool
     {
         return $this->status->needsReview() && $this->blocker() === null;
+    }
+
+    /** Why «اعتمد» does not approve it, and where to put that right; null when it does, or it is approved already. */
+    public function refusal(): ?string
+    {
+        return match (true) {
+            $this->status === NutritionApprovalStatus::ChangesRequested => 'عليها ملاحظة مفتوحة عند المطعم. لما يعدّلها بيوصلك إشعار، أو افتح «الوصفة» وسكّر الملاحظة.',
+            $this->status->needsReview() && $this->blocker() !== null => $this->blocker().'. افتح «الوصفة» لتصلّحها.',
+            default => null,
+        };
     }
 }

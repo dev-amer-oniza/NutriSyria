@@ -300,7 +300,7 @@ class PreparationReviewsTest extends TestCase
         $table = Livewire::withQueryParams(['preparation' => $this->cream->id])->test(ListRecipeReviews::class)
             ->assertCanSeeTableRecords([$parfait, $cake])->assertCanNotSeeTableRecords([$soup])
             ->assertSee('الوجبات اللي فيها «كريمة تمر»')->assertSee('تمر من 300')
-            ->assertTableColumnStateSet('nutrient_energy_kcal', '172', $parfait)->assertSee('كانت 163')
+            ->assertTableColumnStateSet('nutrient_energy_kcal', '171.67', $parfait)->assertSee('كانت 162.50')
             ->assertSee('اعتمد الكل (2)');
         $this->travel(5)->seconds();
         $table->call('approveShown')->assertNotified('اعتُمدت وجبتين وظهرت بالموقع')->assertDontSee('اعتمد الكل')->assertSee('كلها معتمدة.');
@@ -353,7 +353,7 @@ class PreparationReviewsTest extends TestCase
 
         $page = $this->approversPage()->assertSee('بارفيه')->assertSee('كيك')->assertSee('كرات')->assertDontSee('صارت');
         $this->travel(5)->seconds();
-        $this->typeDates($page, 500)->assertSee('كانت 163، صارت')->assertSee('172')
+        $this->typeDates($page, 500)->assertSee('كانت 162.50، صارت')->assertSee('171.67')
             ->call('save')->assertActionNotMounted()->assertHasNoFormErrors()->assertNotified('انحفظ التحضير');
 
         $this->assertSame([Status::Approved, Status::Approved, Status::Awaiting], array_map($this->standing(...), [$parfait, $cake, $new]));
@@ -433,8 +433,8 @@ class PreparationReviewsTest extends TestCase
         $url = PreparationReviewResource::getUrl('edit', ['record' => $this->cream, 'meal' => $parfait->id]);
 
         Livewire::test(EditRecipeReview::class, ['record' => $parfait->getRouteKey()])
-            ->assertSee('التحضيرات اللي فيها')->assertSee('300')->assertSee($url);
-        Livewire::test(EditRecipeReview::class, ['record' => $soup->getRouteKey()])->assertDontSee('التحضيرات اللي فيها');
+            ->assertSee('recipe-preparations')->assertSee('300')->assertSee($url);
+        Livewire::test(EditRecipeReview::class, ['record' => $soup->getRouteKey()])->assertDontSee('recipe-preparations');
 
         $this->get($url)->assertOk()->assertSee('رجوع للوصفة')->assertSee(RecipeReviewResource::getUrl('edit', ['record' => $parfait]));
         $this->get(PreparationReviewResource::getUrl('edit', ['record' => $this->cream]))->assertOk()->assertSee('رجوع إلى اعتماد الوصفات');
@@ -506,8 +506,8 @@ class PreparationReviewsTest extends TestCase
         $this->actingAs($this->rand);
 
         Livewire::test(EditRecipeReview::class, ['record' => $dish->id])
-            ->assertSee('رقم مستحيل: كل 100 غ من تحضير «كريمة تمر» فيها 121 غ مغذيات. الغلط بوزن التحضير')
-            ->assertDontSee('راجع الوزن أو العدد');
+            ->assertSee('رقم مستحيل: كل 100 غ من تحضير «كريمة تمر» فيها 121 غ مغذيات.')->assertSee('الغلط بوزن التحضير')
+            ->assertDontSee('راجع الوزن والعدد');
         Livewire::test(EditPreparationReview::class, ['record' => $this->cream->id])
             ->assertSee('مكوّناته فيها 242 غ مغذيات، فما بيصير يوزن 200 غ')
             ->fillForm(['weight_after_g' => 300])
@@ -517,7 +517,7 @@ class PreparationReviewsTest extends TestCase
         $this->cream->update(['weight_after_g' => null]);
         $dish->recipe->update(['weight_after_cooking_g' => 50]);
         Livewire::test(EditRecipeReview::class, ['record' => $dish->id])
-            ->assertSee('رقم مستحيل: 61 غ مغذيات بصحن وزنه 50 غ. راجع الوزن أو العدد.');
+            ->assertSee('رقم مستحيل: 61 غ مغذيات بصحن وزنه 50 غ.')->assertSee('راجع الوزن والعدد بـ«الطبخة»');
     }
 
     /** The rest of the meal is light enough to hide it: the plate adds up, the preparation does not. */
@@ -542,8 +542,8 @@ class PreparationReviewsTest extends TestCase
         $this->enter($this->rand);
         // The table never breaks a line between a number and its unit.
         Livewire::test(ListRecipeReviews::class)->assertSee(preg_replace('/(?<=\d) /u', "\u{A0}", $why))
-            ->assertActionHidden(TestAction::make('approve')->table($dish))
-            ->assertActionVisible(TestAction::make('open')->table($dish));
+            ->callAction(TestAction::make('approve')->table($dish))->assertNotified('«مع عدس» ما بتنعتمد هلّق');
+        $this->assertSame(Status::Awaiting, $this->standing($dish));
         $this->assertSame(Status::Approved, $this->standing($before));
         $this->assertSame([$before->id], $this->menu());
 

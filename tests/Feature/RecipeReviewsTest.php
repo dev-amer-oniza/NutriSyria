@@ -246,120 +246,182 @@ class RecipeReviewsTest extends TestCase
         Livewire::test(ListRecipeReviews::class)
             ->assertCanSeeTableRecords([$product])
             ->assertSee('كيس 100 غ')
-            // What is in it is behind «التفاصيل», and one client's name would repeat on every row.
+            // What is in it is on its own page, and one client's name would repeat on every row.
             ->assertDontSee($this->kept('عدس 400 غ'))
             ->assertDontSeeHtml('>'.$this->brand->name.'</p>')
             ->assertSee("بانتظارك\u{A0}1")
-            ->assertTableColumnStateSet('nutrient_energy_kcal', '116', $product)
-            ->assertTableColumnStateSet('nutrient_protein_g', '8.0', $product)
-            ->assertTableColumnStateSet('nutrient_carbohydrate_g', '16.0', $product)
-            ->assertTableColumnStateSet('nutrient_fat_g', '4.8', $product)
+            ->assertTableColumnStateSet('nutrient_energy_kcal', '116.00', $product)
+            ->assertTableColumnStateSet('nutrient_protein_g', '8.00', $product)
+            ->assertTableColumnStateSet('nutrient_carbohydrate_g', '16.00', $product)
+            ->assertTableColumnStateSet('nutrient_fat_g', '4.80', $product)
             // The oil's fibre is not known: at least what the lentils bring.
-            ->assertTableColumnStateSet('nutrient_fiber_g', '6.4+', $product)
-            ->assertTableColumnStateSet('nutrient_sodium_mg', '4', $product)
+            ->assertTableColumnStateSet('nutrient_fiber_g', '6.40+', $product)
+            ->assertTableColumnStateSet('nutrient_sodium_mg', '4.00', $product)
             ->assertTableColumnStateSet('nutrient_iron_mg', '—', $product);
     }
 
-    public function test_the_details_say_what_the_meal_is_made_of(): void
+    /** Every row the same two, whatever stands on it, and only one's own clients' meals. */
+    public function test_every_row_has_the_same_two_buttons(): void
     {
-        $cream = Preparation::create(['brand_id' => $this->brand->id, 'name' => 'كريمة', 'note' => 'سرّ المطعم', 'weight_after_g' => 200]);
-        PreparationIngredient::create(['preparation_id' => $cream->id, 'food_source_record_id' => $this->oil->id, 'measure_unit_id' => $this->grams->id, 'amount' => 50, 'sort_order' => 1]);
-        $cup = MeasureUnit::create(['code' => 'cup', 'name_ar' => 'كوب', 'dimension' => 'household']);
-        $kilo = MeasureUnit::create(['code' => 'kg', 'name_ar' => 'كيلوغرام', 'dimension' => 'mass', 'base_factor' => 1000]);
-        $product = $this->dish('كرات العدس');
-        $add = fn (array $line) => ProductRecipeIngredient::create(['product_recipe_id' => $product->recipe->id, 'measure_unit_id' => $this->grams->id, ...$line]);
-        $add(['preparation_id' => $cream->id, 'amount' => 80, 'is_added_after_cooking' => true, 'sort_order' => 3]);
-        $flour = $this->ingredient('طحين');
-        $add(['food_source_record_id' => $flour->id, 'measure_unit_id' => $kilo->id, 'amount' => 0.25, 'sort_order' => 4]);
-        $rice = $this->ingredient('رز');
-        $add(['food_source_record_id' => $rice->id, 'measure_unit_id' => $cup->id, 'amount' => 2, 'sort_order' => 5]);
-        $this->enter($this->rand);
-
-        Livewire::test(ListRecipeReviews::class)
-            ->mountAction(TestAction::make('details')->table($product))
-            ->assertMountedActionModalSee([
-                'كرات العدس', 'كيس 100 غ',
-                // No weight for a cup of rice: it cannot be approved, and the details say why.
-                'ناقصة: وزن «رز»',
-                $this->kept('كميات الطبخة كلها: 500 غ بعد الطبخ')."، والعدد\u{A0}5.",
-                $this->kept('400 غ'), $this->kept('20 غ'),
-                // A preparation with what is in it, and where it goes.
-                'كريمة', $this->kept('زيت 50 غ. بعد التحضير 200 غ'), $this->kept('80 غ'), 'على الوجه',
-                // Written in kilos, told in grams too.
-                $this->kept('0.25 كغ'), $this->kept('= 250 غ'),
-                $this->kept('2 كوب'),
-                'افتح الوصفة', 'إغلاق',
-            ])
-            ->assertMountedActionModalDontSee('سرّ المطعم');
-    }
-
-    /** The details are drawn alone, over a table still showing the old numbers: they do not count as read. */
-    public function test_opening_the_details_does_not_count_the_table_behind_as_read(): void
-    {
-        $product = $this->dish('كرات العدس');
-        $this->enter($this->rand);
-        $page = Livewire::test(ListRecipeReviews::class);
-        $read = $page->get('seen');
-        $this->assertNotSame('', $read[$product->id]);
-
-        $this->setOil($product, 60);
-        $page->mountAction(TestAction::make('details')->table($product))
-            ->assertMountedActionModalSee($this->kept('60 غ'))
-            ->assertSet('seen', $read);
-        // Closed, the table is drawn again with the new numbers.
-        $page->unmountAction()->assertTableColumnStateSet('nutrient_energy_kcal', '188', $product);
-        $this->assertNotSame($read, $page->get('seen'));
-    }
-
-    /** What is in a meal is read when its details are opened, not for every row of the table. */
-    public function test_the_details_cost_the_table_nothing(): void
-    {
-        $queries = function (\Closure $run): int {
-            DB::flushQueryLog();
-            DB::enableQueryLog();
-            $run();
-            DB::disableQueryLog();
-
-            return count(DB::getQueryLog());
-        };
-        $this->dish('طبق');
-        $this->dish('طبق تاني');
-        $this->enter($this->rand);
-        $open = fn () => Livewire::test(ListRecipeReviews::class)->assertOk();
-        $open();
-        $few = $queries($open);
-        foreach (range(1, 10) as $n) {
-            $this->dish("طبق {$n}");
-        }
-        $this->app->terminate();
-        $open();
-        $this->assertSame($few, $queries($open));
-    }
-
-    /** Every row has it, whatever stands beside it. */
-    public function test_the_details_open_for_every_meal_and_only_ones_own(): void
-    {
-        $waiting = $this->dish('ينتظر');
         $unfinished = $this->dish('ناقص', ['weight_after_cooking_g' => null]);
         $approved = $this->approvedDish('معتمد');
         $changed = $this->approvedDish('متغيّر');
         $this->setOil($changed, 40);
         $noted = $this->dish('عليه ملاحظة');
         app(ProductReviewNotes::class)->send($noted, $this->rand, 'الزيت كتير عالحبة');
-        $other = Brand::create(['name' => 'مطعم تاني']);
-        $theirs = $this->dish('طبق غيرهم', [], $other);
+        $theirs = $this->dish('طبق غيرهم', [], Brand::create(['name' => 'مطعم تاني']));
         $this->enter($this->rand);
 
         $page = Livewire::test(ListRecipeReviews::class);
-        foreach ([$waiting, $unfinished, $approved, $changed, $noted] as $product) {
-            $page->assertActionVisible(TestAction::make('details')->table($product));
+        foreach ([$this->dish('ينتظر'), $unfinished, $changed, $noted] as $product) {
+            $page->assertActionVisible(TestAction::make('approve')->table($product))->assertActionHidden(TestAction::make('approved')->table($product));
         }
-        $page->mountAction(TestAction::make('details')->table($changed))
-            ->assertMountedActionModalSee($this->kept('تغيّرت: زيت من 20 غ لـ 40 غ'));
-        Livewire::test(ListRecipeReviews::class)->mountAction(TestAction::make('details')->table($noted))
-            ->assertMountedActionModalSee('الملاحظة: الزيت كتير عالحبة');
-
+        $page->assertActionHidden(TestAction::make('approve')->table($approved))
+            ->assertActionVisible(TestAction::make('approved')->table($approved))->assertActionDisabled(TestAction::make('approved')->table($approved));
+        foreach ([$unfinished, $approved, $changed, $noted] as $product) {
+            $page->assertActionHasUrl(TestAction::make('recipe')->table($product), RecipeReviewResource::getUrl('edit', ['record' => $product]));
+        }
         $this->assertNull(RecipeReviewResource::getEloquentQuery()->find($theirs->id));
+    }
+
+    /** The owner's decision 1a: it stays there in grey, says what is wrong, and approves nothing. */
+    public function test_a_grey_approve_says_why_and_never_approves(): void
+    {
+        $unweighed = $this->dish('بلا وزن', ['weight_after_cooking_g' => null]);
+        $noted = $this->dish('عليها ملاحظة');
+        app(ProductReviewNotes::class)->send($noted, $this->rand, 'الزيت كتير؟');
+        $this->enter($this->rand);
+
+        $table = Livewire::test(ListRecipeReviews::class);
+        foreach ([$unweighed, $noted] as $product) {
+            $table->callAction(TestAction::make('approve')->table($product))->assertNotified("«{$product->name}» ما بتنعتمد هلّق");
+        }
+        $this->assertStringContainsString('ناقصة: وزن الطبخة بعد الطبخ. افتح «الوصفة»', (string) app(RecipeReviews::class)->one($unweighed)->refusal());
+        $this->assertStringContainsString('ملاحظة مفتوحة عند المطعم', (string) app(RecipeReviews::class)->one($noted)->refusal());
+        $this->assertSame([Status::Awaiting, Status::ChangesRequested], array_map($this->standing(...), [$unweighed, $noted]));
+
+        // Completed by its restaurant while the button was still grey: they have not seen its numbers.
+        $this->travel(5)->seconds();
+        $unweighed->recipe->update(['weight_after_cooking_g' => 500]);
+        $table->callAction(TestAction::make('approve')->table($unweighed))->assertNotified('ما اعتُمدت');
+        $this->assertSame(Status::Awaiting, $this->standing($unweighed));
+        $table->callAction(TestAction::make('approve')->table($unweighed))->assertNotified('اعتُمدت «بلا وزن» وظهرت بالموقع');
+    }
+
+    // ---- «كل مكوّن شو فيه؟»
+
+    /** @return list<string> each row of the breakdown as it reads */
+    private function given(Testable $page): array
+    {
+        $html = new \DOMDocument;
+        @$html->loadHTML('<?xml encoding="utf-8">'.$page->html());
+        $rows = (new \DOMXPath($html))->query('//*[contains(@class, "ns-breakdown__scroll")]//tr');
+
+        return array_map(fn (\DOMNode $row) => trim((string) preg_replace('/\s+/u', ' ', $row->textContent)), iterator_to_array($rows));
+    }
+
+    public function test_the_recipe_page_tells_what_each_ingredient_gives(): void
+    {
+        $cream = Preparation::create(['brand_id' => $this->brand->id, 'name' => 'كريمة', 'note' => 'سرّ المطعم', 'weight_after_g' => 40]);
+        PreparationIngredient::create(['preparation_id' => $cream->id, 'food_source_record_id' => $this->lentils->id, 'measure_unit_id' => $this->grams->id, 'amount' => 50, 'sort_order' => 1]);
+        PreparationIngredient::create(['preparation_id' => $cream->id, 'food_source_record_id' => $this->oil->id, 'measure_unit_id' => $this->grams->id, 'amount' => 10, 'sort_order' => 2]);
+        $product = $this->dish('كرات العدس');
+        ProductRecipeIngredient::create(['product_recipe_id' => $product->recipe->id, 'preparation_id' => $cream->id, 'measure_unit_id' => $this->grams->id,
+            'amount' => 40, 'is_added_after_cooking' => true, 'sort_order' => 3]);
+        $this->enter($this->rand);
+
+        $page = Livewire::test(EditRecipeReview::class, ['record' => $product->id])
+            ->assertSee('لكيس واحد (100 غ)')->assertDontSee('سرّ المطعم')->assertDontSee('من وين الأرقام؟')->assertDontSee('بيعدّلهن صاحب المطعم');
+        // Of one bag, a fifth of the pot: calories, protein, carbs, fat, fibre; what no source gives is «؟», not 0.
+        $unknown = '؟مو معروفة';
+        $rest = "{$unknown} {$unknown} 4.00 {$unknown} {$unknown}";
+        $this->assertSame([
+            "عدس 80 غ · SR Legacy 80.00 8.00 16.00 0.80 6.40 {$rest}",
+            "زيت 4 غ · SR Legacy 36.00 0.00 0.00 4.00 {$unknown} {$unknown} {$unknown} 0.00 {$unknown} {$unknown}",
+            "كريمة على الوجه 8 غ · تحضير خاص · من 12 غ مكوّنات 28.00 1.00 2.00 2.10 0.80+ {$unknown} {$unknown} 0.50 {$unknown} {$unknown}",
+            "عدس 10 غ · SR Legacy 10.00 1.00 2.00 0.10 0.80 {$unknown} {$unknown} 0.50 {$unknown} {$unknown}",
+            "زيت 2 غ · SR Legacy 18.00 0.00 0.00 2.00 {$unknown} {$unknown} {$unknown} 0.00 {$unknown} {$unknown}",
+            'المجموعكيس واحد 144.00 9.00 18.00 6.90 7.20+ — — 4.50 — —',
+        ], array_slice($this->given($page), 1));
+
+        // It moves with what is typed, before any save, and the bar beside the buttons with it.
+        $rows = array_keys($page->get('data.recipe.ingredients'));
+        $page->set("data.recipe.ingredients.{$rows[1]}.amount", 40);
+        $this->assertStringContainsString('المجموعكيس واحد 180.00', $this->given($page)[6]);
+        $this->assertMatchesRegularExpression('/ns-totals.*180\.00/su', $page->html());
+        $this->assertEqualsWithDelta(20, (float) $product->recipe->ingredients()->where('food_source_record_id', $this->oil->id)->value('amount'), 0.001);
+    }
+
+    public function test_a_changed_recipe_shows_what_it_was_beside_its_total(): void
+    {
+        $product = $this->approvedDish('كرات العدس');
+        $this->enter($this->rand);
+        $this->assertStringNotContainsString('كانت', implode($this->given(Livewire::test(EditRecipeReview::class, ['record' => $product->id]))));
+
+        $this->setOil($product, 40);
+        $this->assertStringContainsString('152.00 كانت 116.00', implode($this->given(Livewire::test(EditRecipeReview::class, ['record' => $product->id]))));
+    }
+
+    /** However long the recipe: its foods, units, portions and values are each read once. */
+    public function test_a_longer_recipe_costs_the_page_no_more_queries(): void
+    {
+        $queries = function (Product $product): int {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            Livewire::test(EditRecipeReview::class, ['record' => $product->id])->assertOk();
+            DB::disableQueryLog();
+
+            return count(DB::getQueryLog());
+        };
+        $long = $this->dish('طويلة');
+        foreach (range(1, 10) as $n) {
+            $record = $this->ingredient("مكوّن {$n}");
+            $this->values($record, ['energy_kcal' => 10 * $n, 'protein_g' => 1, 'fat_g' => 1, 'carbohydrate_g' => 1]);
+            ProductRecipeIngredient::create(['product_recipe_id' => $long->recipe->id, 'food_source_record_id' => $record->id, 'measure_unit_id' => $this->grams->id, 'amount' => 5, 'sort_order' => 10 + $n]);
+        }
+        $short = $this->dish('قصيرة');
+        $this->enter($this->rand);
+        $queries($short);
+
+        $this->assertSame($queries($short), $queries($long));
+    }
+
+    // ---- its parts, on a bar of tabs
+
+    /** @return array<string, string> the tabs on the bar with what each says beside its name */
+    private function parts(Testable $page): array
+    {
+        $html = new \DOMDocument;
+        @$html->loadHTML('<?xml encoding="utf-8">'.$page->html());
+        $path = new \DOMXPath($html);
+        $parts = [];
+        foreach ($path->query('//*[contains(@class, "ns-recipe-tabs")]//*[@role="tab"]') as $tab) {
+            $badge = $path->query('.//*[contains(concat(" ", @class, " "), " fi-badge ")]', $tab)->item(0);
+            $said = trim((string) $badge?->textContent);
+            $parts[trim(str_replace($said, '', (string) preg_replace('/\s+/u', ' ', $tab->textContent)))] = $said;
+        }
+
+        return $parts;
+    }
+
+    public function test_the_part_that_lacks_something_is_marked_and_opens_when_it_is_refused(): void
+    {
+        $product = $this->dish('كرات العدس');
+        $this->enter($this->rand);
+        $page = Livewire::test(EditRecipeReview::class, ['record' => $product->id]);
+        $this->assertSame(['الوصفة' => '2', 'الطبخة' => '', 'ملاحظات المراجعة' => ''], $this->parts($page));
+
+        $page->set('data.recipe.weight_after_cooking_g', null);
+        $this->assertSame('ناقصة', $this->parts($page)['الطبخة']);
+        $page->assertSee('ناقصة: وزن الطبخة بعد الطبخ')->call('saveAndApprove');
+        $this->assertStringContainsString('recipe-cooking', json_encode($page->effects['xjs'] ?? []));
+        $this->assertSame(Status::Awaiting, $this->standing($product));
+
+        // An open note is the first thing its page shows.
+        app(ProductReviewNotes::class)->send($product, $this->rand, 'الزيت كتير؟');
+        $page = Livewire::test(EditRecipeReview::class, ['record' => $product->id]);
+        $this->assertSame('1', $this->parts($page)['ملاحظات المراجعة']);
+        $page->assertSee('الزيت كتير؟');
     }
 
     public function test_the_reviewer_of_several_clients_sees_whose_meal_it_is(): void
@@ -370,9 +432,8 @@ class RecipeReviewsTest extends TestCase
         $this->enter($this->user(Access::REVIEWER, 'مراجع'));
 
         Livewire::test(ListRecipeReviews::class)
-            ->assertSeeHtml('>'.$this->brand->name.'</p>')->assertSeeHtml('>مطعم تاني</p>')
-            ->mountAction(TestAction::make('details')->table($mine))
-            ->assertMountedActionModalSee("كيس 100 غ · {$this->brand->name}");
+            ->assertSeeHtml('>'.$this->brand->name.'</p>')->assertSeeHtml('>مطعم تاني</p>');
+        Livewire::test(EditRecipeReview::class, ['record' => $mine->id])->assertSee($this->brand->name);
     }
 
     /** Before they press: a notice opens the recipe itself, so its page says it as the table does. */
@@ -417,7 +478,7 @@ class RecipeReviewsTest extends TestCase
         $this->assertSame(['اعتُمدت قيم «كرات العدس»'], $this->bell($this->owner)->pluck(0)->all());
     }
 
-    public function test_an_unfinished_or_impossible_recipe_opens_instead_and_only_what_can_be_approved_waits(): void
+    public function test_what_waits_comes_first_with_what_stops_each_and_the_filter_finds_it(): void
     {
         $unweighed = $this->dish('بلا وزن', ['weight_after_cooking_g' => null]);
         $impossible = $this->dish('مستحيل', ['weight_after_cooking_g' => 100]);
@@ -433,12 +494,10 @@ class RecipeReviewsTest extends TestCase
             ->assertSee('ناقصة: وزن الطبخة بعد الطبخ')
             ->assertSee($this->kept('رقم مستحيل: 29 غ مغذيات بكيس وزنه 20 غ'))
             ->assertSee('الزيت كتير؟')
-            ->assertTableColumnStateSet('nutrient_energy_kcal', '—', $unweighed)
-            ->assertActionVisible(TestAction::make('approve')->table($good));
-        foreach ([$unweighed, $impossible] as $product) {
-            $table->assertActionHidden(TestAction::make('approve')->table($product))->assertActionVisible(TestAction::make('open')->table($product));
+            ->assertTableColumnStateSet('nutrient_energy_kcal', '—', $unweighed);
+        foreach ([[$good, 'primary'], [$unweighed, 'gray'], [$impossible, 'gray'], [$noted, 'gray']] as [$product, $color]) {
+            $table->assertActionHasColor(TestAction::make('approve')->table($product), $color);
         }
-        $table->assertActionHidden(TestAction::make('approve')->table($noted))->assertActionVisible(TestAction::make('withRestaurant')->table($noted));
 
         // The impossible one is complete, so it waits for a decision too; the unweighed one does not.
         $this->assertSame('2', RecipeReviewResource::getNavigationBadge());
@@ -458,8 +517,8 @@ class RecipeReviewsTest extends TestCase
         $this->assertEqualsWithDelta(116, $review->wasKcal, 0.01);
         Livewire::test(ListRecipeReviews::class)
             ->assertSee($this->kept('تغيّرت: زيت من 20 غ لـ 40 غ'))
-            ->assertSee('كانت 116')
-            ->assertTableColumnStateSet('nutrient_energy_kcal', '152', $product);
+            ->assertSee('كانت 116.00')
+            ->assertTableColumnStateSet('nutrient_energy_kcal', '152.00', $product);
     }
 
     public function test_those_ticked_are_approved_together(): void
@@ -479,12 +538,12 @@ class RecipeReviewsTest extends TestCase
     {
         $product = $this->dish('كرات العدس');
         $this->enter($this->rand);
-        $table = Livewire::test(ListRecipeReviews::class)->assertTableColumnStateSet('nutrient_energy_kcal', '116', $product);
+        $table = Livewire::test(ListRecipeReviews::class)->assertTableColumnStateSet('nutrient_energy_kcal', '116.00', $product);
 
         // Its restaurant doubles the oil while the table is open.
         $this->setOil($product, 40);
         $table->callAction(TestAction::make('approve')->table($product))->assertNotified('ما اعتُمدت')
-            ->assertTableColumnStateSet('nutrient_energy_kcal', '152', $product);
+            ->assertTableColumnStateSet('nutrient_energy_kcal', '152.00', $product);
         $this->assertSame(Status::Awaiting, $this->standing($product));
 
         // Drawn again with the new number: now they saw it.

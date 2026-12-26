@@ -81,10 +81,22 @@ trait SavesRecipe
             try {
                 $this->notApproved = app(RecipeReviews::class)->saved($this->product(), $user, $this->recipeBefore, $this->wasApproved, $this->approving);
             } catch (RecipeNotApprovable $e) {
+                $this->showWhatIsMissing();
                 $this->refuse('ما انحفظت', $e->getMessage().' الوجبة ضلّت بالموقع بأرقامها الصحيحة.');
+            }
+            if ($this->notApproved !== null) {
+                $this->showWhatIsMissing();
             }
         }
         $this->recipeVersion = $this->versionNow($this->recipeNow());
+    }
+
+    /** On a page with its parts behind tabs (ShowsRecipeNumbers), the one to complete opens. */
+    private function showWhatIsMissing(): void
+    {
+        if (method_exists($this, 'openWhatIsMissing')) {
+            $this->openWhatIsMissing();
+        }
     }
 
     protected function getSavedNotification(): ?Notification

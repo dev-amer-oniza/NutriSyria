@@ -2,6 +2,7 @@
 
 namespace App\Services\Nutrition;
 
+use App\Data\Nutrition\PreviewedRecipe;
 use App\Data\Nutrition\RecipeDraft;
 use App\Data\Nutrition\RecipeLine;
 use App\Enums\ServingUnit;
@@ -22,48 +23,29 @@ class RecipePreview
 
     /**
      * @param  array<string, mixed>|null  $recipe  the form's "recipe" state (servings, weight, ingredients)
-     * @return array{rows: int, complete: int, unconverted: list<string>, servings: float, hasWeight: bool, unit: ServingUnit, grams: ?float, impossible: ?string, preparation: ?string, perServing: array<string, ?float>, all: list<array{code: string, name: string, unit: string, amount: ?float, partial: list<string>}>}
+     * @param  int|null  $brandId  whose preparations it may open (RecipeDraft): decided on the server, never typed
      */
-    public function of(?array $recipe): array
+    public function of(?array $recipe, ?int $brandId): PreviewedRecipe
     {
         [$rows, $lines] = self::typed($recipe['ingredients'] ?? []);
 
         $servings = (float) ($recipe['servings'] ?? 1);
-        $servings = $servings > 0 ? $servings : 1.0;
         $weight = (float) ($recipe['weight_after_cooking_g'] ?? 0);
         $unit = $recipe['serving_unit'] ?? null;
-        $empty = ['rows' => $rows, 'complete' => count($lines), 'unconverted' => [], 'servings' => $servings,
-            'hasWeight' => $weight > 0,
-            'unit' => $unit instanceof ServingUnit ? $unit : (ServingUnit::tryFrom((string) $unit) ?? ServingUnit::Plate),
-            'grams' => $weight > 0 ? $weight / $servings : null,
-            'impossible' => null, 'preparation' => null, 'perServing' => array_fill_keys(self::SHOWN, null), 'all' => []];
-
-        if ($lines === []) {
-            return $empty;
-        }
+        $draft = new RecipeDraft($lines, $servings > 0 ? $servings : 1.0, null, $weight > 0 ? $weight : null, $brandId);
 
         try {
-            $result = $this->analysis->analyzeDraft(new RecipeDraft($lines, $servings, null, $weight > 0 ? $weight : null));
+            $result = $lines === [] ? null : $this->analysis->analyzeDraft($draft);
         } catch (Throwable) {
-            return $empty;
+            $result = null;
         }
 
-        $perServing = array_fill_keys(self::SHOWN, null);
-        $all = [];
-        foreach ($result->perServing() as $row) {
-            $code = $row['nutrient']['code'];
-            $all[] = ['code' => $code, 'name' => $row['nutrient']['name_ar'], 'unit' => $row['nutrient']['unit'],
-                'amount' => $row['amount'], 'partial' => $row['amount'] === null ? [] : array_values(array_unique($row['missing_from']))];
-            if (in_array($code, self::SHOWN, true)) {
-                $perServing[$code] = $row['amount'];
-            }
-        }
-
-        $impossible = $result->impossible($empty['unit']);
-
-        return [...$empty, 'unconverted' => array_column($result->unconvertedIngredients, 'label'), 'impossible' => $impossible,
-            // The preparation to correct, when the mistake is its own and not this meal's.
-            'preparation' => $impossible !== null ? ($result->impossiblePreparation()['name'] ?? null) : null, 'perServing' => $perServing, 'all' => $all];
+        return new PreviewedRecipe(
+            draft: $draft,
+            unit: $unit instanceof ServingUnit ? $unit : (ServingUnit::tryFrom((string) $unit) ?? ServingUnit::Plate),
+            unfinished: $rows - count($lines),
+            result: $result,
+        );
     }
 
     /**
