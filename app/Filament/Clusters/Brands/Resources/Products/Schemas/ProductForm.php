@@ -219,7 +219,7 @@ class ProductForm
             // What one serving is (the owner's decision 6a): the site then says "نص
             // الصحن" or "قطعتين" instead of "نص الحصة".
             ToggleButtons::make('serving_unit')
-                ->label('شو بتبيع؟')
+                ->label('حدد الكمية التي تريد عرض قيمها الغذائية في المينو')
                 ->options(ServingUnit::options())
                 ->default(ServingUnit::Plate->value)
                 ->afterStateHydrated(self::orDefault(...))
@@ -261,7 +261,7 @@ class ProductForm
     }
 
     /**
-     * What the unit picked in "شو بتبيع؟" is sold for. Kept on the product, not on its recipe, so
+     * What the unit picked in cookingFields() is sold for. Kept on the product, not on its recipe, so
      * a new price never sends an approved meal back (the owner's rule).
      */
     private static function priceField(): TextInput

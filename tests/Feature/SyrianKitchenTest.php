@@ -70,7 +70,7 @@ class SyrianKitchenTest extends TestCase
         $this->assertSame($this->kitchen->id, $dish->brand_id);
         $this->assertSame($section->id, $dish->category_id);
 
-        // "شو بتبيع؟" starts as a plate (6a); a dish sold by the piece keeps it.
+        // What it is served as starts as a plate (6a); a dish sold by the piece keeps it.
         $this->assertSame(ServingUnit::Plate, $dish->recipe->serving_unit);
         Livewire::test(CreateKitchenDish::class)
             ->fillForm(['name' => 'معمول', 'category_id' => $section->id, 'recipe' => ['serving_unit' => 'piece', 'servings' => 20]])
@@ -78,7 +78,7 @@ class SyrianKitchenTest extends TestCase
             ->assertHasNoFormErrors();
         $this->assertSame(ServingUnit::Piece, Product::where('name', 'معمول')->firstOrFail()->recipe->serving_unit);
 
-        $this->get(KitchenDishResource::getUrl('edit', ['record' => $dish]))->assertOk()->assertSee('تحليل الوجبة')->assertSee('شو بتبيع؟');
+        $this->get(KitchenDishResource::getUrl('edit', ['record' => $dish]))->assertOk()->assertSee('تحليل الوجبة')->assertSee('حدد الكمية التي تريد عرض قيمها الغذائية في المينو');
         $this->get(KitchenRecipeAnalysis::getUrl().'?product='.$dish->id)->assertOk()->assertDontSee('ملاحظات المراجعة');
     }
 

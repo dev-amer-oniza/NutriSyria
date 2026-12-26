@@ -113,7 +113,6 @@
     .ns-dish__link::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
     .ns-price { font-size: 0.9375rem; line-height: 1.5rem; color: var(--ink-muted); white-space: nowrap; }
     .ns-price b { font-size: 1.125rem; font-weight: 700; color: var(--ink); }
-    .ns-price small { font-size: inherit; }
     /* The price on a meal's card: its own tinted line, the word and a large number, so it is found at
        a glance (the owner's request) and does not read as a button. On phones, two cards a row, the
        price alone fills it: the word is kept for screen readers. */
