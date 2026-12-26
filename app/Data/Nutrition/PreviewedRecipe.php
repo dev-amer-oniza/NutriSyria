@@ -21,7 +21,7 @@ final readonly class PreviewedRecipe
     /** Heavier inside than it weighs: a weight or an amount typed wrong. */
     public ?string $impossible;
 
-    /** The preparation to correct, when that mistake is its own and not this meal's. */
+    /** The preparation (or the product inside one) to correct, when that mistake is its own and not this meal's. */
     public ?string $wrongPreparation;
 
     /**
@@ -44,7 +44,7 @@ final readonly class PreviewedRecipe
         $this->breakdown = $result ? RecipeBreakdown::of($result) : null;
         $this->missing = [...($unfinished > 0 && $draft->lines !== [] ? ['سطر ما اكتمل'] : []), ...RecipeAnalysisService::missingFrom($result)];
         $this->impossible = $result?->impossible($unit);
-        $this->wrongPreparation = $this->impossible !== null ? ($result->impossiblePreparation()['name'] ?? null) : null;
+        $this->wrongPreparation = $result->impossibleMade['name'] ?? null;
     }
 
     public function amount(string $code): ?float
@@ -82,10 +82,28 @@ final readonly class PreviewedRecipe
      */
     public function foods(): array
     {
+        return self::named($this->breakdown->rows ?? []);
+    }
+
+    /**
+     * The brand's own products inside its preparations, which said themselves what they hold.
+     *
+     * @return list<int> their ids
+     */
+    public function productsInside(): array
+    {
+        return array_values(array_unique(array_filter(array_map(
+            fn (array $line) => $line['inside']['id'] ?? null, $this->result->ingredients ?? []))));
+    }
+
+    /**
+     * @param  list<IngredientShare>  $rows
+     * @return list<string>
+     */
+    private static function named(array $rows): array
+    {
         return array_values(array_unique(array_map(
-            fn (IngredientShare $row) => $row->name.($row->foods !== [] ? ' ('.implode('، ', array_column($row->foods, 'name')).')' : ''),
-            $this->breakdown->rows ?? [],
-        )));
+            fn (IngredientShare $row) => $row->name.($row->foods !== [] ? ' ('.implode('، ', self::named($row->foods)).')' : ''), $rows)));
     }
 
     /** Something is left to do among the ingredients. */

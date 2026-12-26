@@ -2,6 +2,7 @@
 
 namespace App\Services\Nutrition;
 
+use App\Data\Nutrition\Made;
 use App\Data\Nutrition\PreviewedRecipe;
 use App\Data\Nutrition\RecipeDraft;
 use App\Data\Nutrition\RecipeLine;
@@ -56,25 +57,33 @@ class RecipePreview
      * through their own analysis.
      *
      * @param  array<string, mixed>|null  $state  the form's state (ingredients, weight_after_g)
-     * @return array{rows: int, complete: int, unconverted: list<string>, whole: array<string, ?float>, per100g: array<string, ?float>, grams: ?float, holds: ?float}
+     * @param  int|null  $brandId  whose products it may open (RecipeDraft): decided on the server, never typed
+     * @return array{rows: int, complete: int, unconverted: list<string>, unusable: list<string>, whole: array<string, ?float>, per100g: array<string, ?float>, grams: ?float, holds: ?float, impossible: ?string}
      */
-    public function per100g(?array $state): array
+    public function per100g(?array $state, ?int $brandId): array
     {
-        [$rows, $lines] = self::typed($state['ingredients'] ?? [], withPreparations: false);
+        [$rows, $lines] = self::typed($state['ingredients'] ?? []);
         $weight = (float) ($state['weight_after_g'] ?? 0);
         $none = array_fill_keys(self::SHOWN, null);
-        $empty = ['rows' => $rows, 'complete' => count($lines), 'unconverted' => [], 'whole' => $none, 'per100g' => $none, 'grams' => null, 'holds' => null];
+        $empty = ['rows' => $rows, 'complete' => count($lines), 'unconverted' => [], 'unusable' => [],
+            'whole' => $none, 'per100g' => $none, 'grams' => null, 'holds' => null, 'impossible' => null];
         if ($lines === []) {
             return $empty;
         }
 
         try {
-            $result = $this->analysis->analyzeDraft(new RecipeDraft($lines, 1, null, $weight > 0 ? $weight : null));
+            $result = $this->analysis->analyzeDraft(new RecipeDraft($lines, 1, null, $weight > 0 ? $weight : null, $brandId));
         } catch (Throwable) {
             return $empty;
         }
 
-        return [...$empty, 'unconverted' => array_column($result->unconvertedIngredients, 'label'),
+        $own = array_filter($result->unconvertedIngredients, fn (array $line) => $line['made'] ?? false);
+
+        return [...$empty,
+            'unconverted' => array_column(array_diff_key($result->unconvertedIngredients, $own), 'label'),
+            // One of the brand's own products: what is wrong is on its page, not on this row.
+            'unusable' => array_values(array_unique(array_column($own, 'problem'))),
+            'impossible' => $result->impossibleMade(),
             'whole' => self::shown($result->perServing()),
             'per100g' => self::shown($weight > 0 ? $result->per100gAfterCooking() : $result->per100gRaw()),
             'grams' => $weight > 0 ? $weight : $result->gramsTotal,
@@ -108,15 +117,17 @@ class RecipePreview
     {
         $weight = (float) ($state['weight_after_g'] ?? 0);
 
-        return ['weight' => $weight > 0 ? $weight : null, 'lines' => self::typed($state['ingredients'] ?? [], withPreparations: false)[1]];
+        return ['weight' => $weight > 0 ? $weight : null, 'lines' => self::typed($state['ingredients'] ?? [])[1]];
     }
 
     /**
-     * The rows typed on the page: how many were begun, and those complete enough to count.
+     * The rows typed on the page: how many were begun, and those complete enough to count. A row of
+     * something the brand made names it by its key: a preparation in a recipe, a product in a
+     * preparation.
      *
      * @return array{int, list<RecipeLine>}
      */
-    private static function typed(mixed $state, bool $withPreparations = true): array
+    private static function typed(mixed $state): array
     {
         $rows = array_filter((array) $state, fn ($row) => is_array($row) && ! IngredientRows::isBlank($row));
         $lines = [];
@@ -124,14 +135,15 @@ class RecipePreview
             if (empty($row['food_source_record_id']) || empty($row['measure_unit_id']) || (float) ($row['amount'] ?? 0) <= 0) {
                 continue;
             }
-            $preparation = $withPreparations ? IngredientRows::preparationId($row['food_source_record_id']) : null;
+            [$preparation, $product] = [Made::id(Made::PREPARATION, $row['food_source_record_id']), Made::id(Made::PRODUCT, $row['food_source_record_id'])];
             $lines[] = new RecipeLine(
-                recordId: $preparation ? 0 : (int) $row['food_source_record_id'],
+                recordId: $preparation !== null || $product !== null ? 0 : (int) $row['food_source_record_id'],
                 unitId: (int) $row['measure_unit_id'],
                 amount: (float) $row['amount'],
                 portionId: ! empty($row['food_portion_id']) ? (int) $row['food_portion_id'] : null,
                 addedAfterCooking: (bool) ($row['is_added_after_cooking'] ?? false),
                 preparationId: $preparation,
+                productId: $product,
             );
         }
 

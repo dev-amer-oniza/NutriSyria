@@ -15,6 +15,9 @@ final readonly class RecipeAnalysisResult
     /** The key of contributions() that holds each ingredient's grams rather than a nutrient. */
     public const GRAMS = 'grams';
 
+    /** What cannot weigh more than the food that holds it. */
+    public const MACROS = ['protein_g', 'carbohydrate_g', 'fat_g'];
+
     /**
      * @param  array<int, array{nutrient: array, amount: ?float, missing_from: string[], borrowed?: array<string, string>, computed?: string[], by_line?: list<array{label: string, amount: float, after: bool}>}>  $totals
      *                                                                                                                                                                                                                       absolute amount for the WHOLE recipe, keyed by nutrient_id
@@ -27,12 +30,12 @@ final readonly class RecipeAnalysisResult
         public ?float $weightAfterCookingG,
         public float $servings,
         public ?string $weightWarning,
-        /** @var list<array{label: string, problem: ?string}> lines with unknown grams, left out of every total */
+        /** @var list<array{label: string, problem: ?string, made?: true}> lines with unknown grams, left out of every total */
         public array $unconvertedIngredients = [],
         /** @var list<array{label: string, amount: float, after: bool}> each ingredient's grams, grouped as by_line */
         public array $lineGrams = [],
-        /** @var list<string> the labels that are the brand's own preparations */
-        public array $preparations = [],
+        /** @var array{name: string, product: bool, per100g: float}|null what the brand made itself that holds more macros than it weighs: its weight, or a food's amount, is typed wrong on its own page (MadeOpener::impossible) */
+        public ?array $impossibleMade = null,
         /** @var list<array<string, mixed>> the lines all of this was added up from, as RecipeCalculator took them (RecipeBreakdown) */
         public array $ingredients = [],
     ) {}
@@ -95,8 +98,8 @@ final readonly class RecipeAnalysisResult
      */
     public function impossible(ServingUnit $unit): ?string
     {
-        if ($preparation = $this->impossiblePreparation()) {
-            return "رقم مستحيل: كل 100 غ من تحضير «{$preparation['name']}» فيها ".RecipeDiff::number(round($preparation['per100g'])).' غ مغذيات';
+        if ($made = $this->impossibleMade()) {
+            return $made;
         }
         if (! $this->hasWeightAfterCooking() || ! self::cannotHold($this->weightAfterCookingG, $macros = $this->macros())) {
             return null;
@@ -118,32 +121,18 @@ final readonly class RecipeAnalysisResult
         return $macros > $grams * 1.01;
     }
 
-    /**
-     * The first preparation in it that holds more macros than it weighs: its weight, or a food's
-     * amount, is typed wrong on its own page.
-     *
-     * @return array{name: string, per100g: float}|null
-     */
-    public function impossiblePreparation(): ?array
+    /** The same of a preparation in it, or of a product inside one, by its name; null when they can all be true. */
+    public function impossibleMade(): ?string
     {
-        $sum = fn (array $lines, string $name): float => array_sum(array_column(
-            array_filter($lines, fn (array $line) => $line['label'] === $name), 'amount'));
-
-        foreach ($this->preparations as $name) {
-            $grams = $sum($this->lineGrams, $name);
-            $macros = array_sum(array_map(fn (array $row) => $sum($row['by_line'] ?? [], $name), $this->macroRows()));
-            if ($grams > 0 && self::cannotHold($grams, $macros)) {
-                return ['name' => $name, 'per100g' => $macros / $grams * 100];
-            }
-        }
-
-        return null;
+        return $this->impossibleMade === null ? null
+            : 'رقم مستحيل: كل 100 غ من '.($this->impossibleMade['product'] ? '' : 'تحضير ')."«{$this->impossibleMade['name']}» فيها "
+                .RecipeDiff::number(round($this->impossibleMade['per100g'])).' غ مغذيات';
     }
 
     /** @return array<int, array{nutrient: array, amount: ?float, by_line?: list<array{label: string, amount: float, after: bool}>}> */
     private function macroRows(): array
     {
-        return array_filter($this->totals, fn (array $row) => in_array($row['nutrient']['code'], ['protein_g', 'carbohydrate_g', 'fat_g'], true));
+        return array_filter($this->totals, fn (array $row) => in_array($row['nutrient']['code'], self::MACROS, true));
     }
 
     /**

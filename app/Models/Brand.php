@@ -58,12 +58,14 @@ class Brand extends Model
     }
 
     /**
-     * With its meals first: a recipe holds on to the preparations it uses, so the database refuses
-     * a client deleted in one go once a preparation of theirs is in a meal.
+     * What its preparations are made of, then its meals, then the rest: a recipe holds on to the
+     * preparations it uses, and a preparation to the products in it, so the database refuses a
+     * client deleted in one go.
      */
     public function delete(): ?bool
     {
         return DB::transaction(function (): ?bool {
+            PreparationIngredient::query()->whereIn('preparation_id', $this->preparations()->reorder()->select('id'))->delete();
             $this->products()->delete();
 
             return parent::delete();

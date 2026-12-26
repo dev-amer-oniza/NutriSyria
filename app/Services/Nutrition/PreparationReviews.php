@@ -2,6 +2,7 @@
 
 namespace App\Services\Nutrition;
 
+use App\Data\Nutrition\Made;
 use App\Data\Nutrition\PreparationMeal;
 use App\Data\Nutrition\RecipeLine;
 use App\Enums\NutritionApprovalStatus;
@@ -10,7 +11,6 @@ use App\Exceptions\RecipeNotApprovable;
 use App\Models\Preparation;
 use App\Models\Product;
 use App\Models\User;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
@@ -20,6 +20,8 @@ use Illuminate\Database\Eloquent\Collection;
  *    them together (9a);
  *  - changed by whoever approves the recipes, every approved meal using it is worked out again and
  *    stays approved in the same save, or nothing is saved (the owner's rule, as RecipeReviews).
+ * It reaches a meal through another preparation too: one made of a product that uses it
+ * (MadeGraph). And so does a product that is itself in a preparation (mealsWith).
  *
  * @phpstan-import-type Prep from RecipeSnapshots
  */
@@ -28,6 +30,7 @@ final class PreparationReviews
     public function __construct(
         private readonly RecipeAnalysisService $analysis,
         private readonly RecipeSnapshots $snapshots,
+        private readonly MadeGraph $graph,
     ) {}
 
     /**
@@ -37,9 +40,34 @@ final class PreparationReviews
      */
     public function meals(Preparation $preparation): Collection
     {
-        return NutritionApprovalStatus::withApprovalData(Product::query())->with('brand')
-            ->whereHas('recipe.ingredients', fn (Builder $line) => $line->where('preparation_id', $preparation->getKey()))
-            ->orderBy('name')->orderBy('id')->get();
+        return $this->read($this->mealIds($preparation));
+    }
+
+    /** @return list<int> the same, by id */
+    public function mealIds(Preparation $preparation): array
+    {
+        return $this->graph->uses([(int) $preparation->getKey()])['products'];
+    }
+
+    /**
+     * The meals with a preparation this product is in (صوص الكرانولا has the granola): a change to
+     * its recipe moves them as it moves the product.
+     *
+     * @return Collection<int, Product>
+     */
+    public function mealsWith(Product $product): Collection
+    {
+        return $this->read($this->graph->uses([], [(int) $product->getKey()])['products']);
+    }
+
+    /**
+     * @param  list<int>  $ids
+     * @return Collection<int, Product>
+     */
+    private function read(array $ids): Collection
+    {
+        return $ids === [] ? new Collection : NutritionApprovalStatus::withApprovalData(Product::query())->with('brand')
+            ->whereKey($ids)->orderBy('name')->orderBy('id')->get();
     }
 
     /**
@@ -77,7 +105,9 @@ final class PreparationReviews
             if (NutritionApprovalStatus::of($meal) !== NutritionApprovalStatus::Changed) {
                 continue;
             }
-            $changes = RecipeDiff::preparation($meal->recipe?->approved_recipe['preparations'][$preparation->getKey()] ?? null, $now);
+            $kept = $meal->recipe?->approved_recipe;
+            $changes = RecipeDiff::preparation($kept['preparations'][$preparation->getKey()]
+                ?? $kept['inside'][Made::key(Made::PREPARATION, (int) $preparation->getKey())] ?? null, $now);
             if ($changes !== []) {
                 $told[implode('|', $changes)] = $changes;
             }
@@ -106,6 +136,21 @@ final class PreparationReviews
             return;
         }
 
+        $this->keepApproved($kept, $by);
+
+        app(ProductNotices::class)->preparationEdited($preparation, $by, $changes, $kept);
+    }
+
+    /**
+     * These approved meals, worked out again with what changed inside them and approved in the name
+     * of whoever changed it: all of them, or none.
+     *
+     * @param  Collection<int, Product>  $kept
+     *
+     * @throws RecipeNotApprovable
+     */
+    public function keepApproved(Collection $kept, User $by): void
+    {
         $results = $this->analysis->analyzeMany($kept);
         $refused = [];
         foreach ($kept as $meal) {
@@ -120,8 +165,6 @@ final class PreparationReviews
         foreach ($kept as $meal) {
             $this->analysis->approve($meal, $results[(int) $meal->id], $by, kept: true);
         }
-
-        app(ProductNotices::class)->preparationEdited($preparation, $by, $changes, $kept);
     }
 
     /**

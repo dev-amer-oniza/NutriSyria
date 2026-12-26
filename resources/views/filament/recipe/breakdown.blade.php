@@ -15,7 +15,11 @@
     // "تين مجفف" says its form already.
     $about = fn ($food) => implode(' · ', array_filter([
         $food->form && ! str_contains($food->name, $food->form) ? $food->form : null,
-        $food->preparation ? 'تحضير خاص' : ($food->source ? SourceNote::source($food->source) : null),
+        match (true) {
+            $food->preparation => 'تحضير خاص',
+            $food->product => 'منتج',
+            default => $food->source ? SourceNote::source($food->source) : null,
+        },
         $food->rawGrams !== null ? 'من '.RecipeDiff::number($food->rawGrams).' غ مكوّنات' : null,
     ]));
     $names = fn (array $some) => implode('، ', array_map(fn (string $code) => $columns[$code][0], $some));

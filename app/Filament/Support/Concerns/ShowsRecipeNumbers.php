@@ -4,6 +4,7 @@ namespace App\Filament\Support\Concerns;
 
 use App\Data\Nutrition\PreviewedRecipe;
 use App\Data\Nutrition\RecipeReview;
+use App\Enums\Allergen;
 use App\Filament\Clusters\Brands\Resources\Products\Schemas\AllergenField;
 use App\Filament\Clusters\Brands\Resources\Products\Schemas\IngredientRows;
 use App\Filament\Support\RecipeSections;
@@ -36,7 +37,7 @@ trait ShowsRecipeNumbers
     public function preview(): PreviewedRecipe
     {
         return $this->preview ??= app(RecipePreview::class)->of(
-            $this->data['recipe'] ?? null, IngredientRows::preparationBrand($this), AllergenField::answer($this->data['allergens'] ?? null) === null,
+            $this->data['recipe'] ?? null, IngredientRows::ownBrand($this), AllergenField::answer($this->data['allergens'] ?? null) === null,
         );
     }
 
@@ -62,6 +63,31 @@ trait ShowsRecipeNumbers
     public function preparationUrl(int $id): ?string
     {
         return null;
+    }
+
+    /**
+     * What the brand's own products inside this dish's preparations hold, as said on their own
+     * pages: only told beside the dish's own answer, never put in it (the owner's decision 3a).
+     *
+     * @return array<string, array{holds: list<string>|null, left: bool}> by the product's name; null: nobody said yet. left: something of it is not chosen here
+     */
+    #[Unexposed]
+    public function allergensInside(): array
+    {
+        $ids = $this->preview()->productsInside();
+        $brandId = IngredientRows::ownBrand($this);
+        if ($ids === [] || $brandId === null) {
+            return [];
+        }
+        $chosen = AllergenField::answer($this->data['allergens'] ?? null) ?? [];
+
+        return Product::query()->where('brand_id', $brandId)->whereKey($ids)->orderBy('name')->get(['id', 'name', 'allergens'])
+            ->reject(fn (Product $product) => $product->allergens === [])
+            ->mapWithKeys(fn (Product $product) => [$product->name => [
+                'holds' => $product->allergens === null ? null
+                    : array_values(array_map(fn (Allergen $allergen) => $allergen->label(), array_filter(array_map(Allergen::tryFrom(...), $product->allergens)))),
+                'left' => $product->allergens === null || array_diff($product->allergens, $chosen) !== [],
+            ]])->all();
     }
 
     #[Unexposed]

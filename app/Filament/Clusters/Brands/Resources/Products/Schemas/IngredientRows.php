@@ -3,7 +3,9 @@
 namespace App\Filament\Clusters\Brands\Resources\Products\Schemas;
 
 use App\Auth\Access;
+use App\Data\Nutrition\Made;
 use App\Enums\FoodSourceStatus;
+use App\Filament\Clusters\Brands\Resources\Categories\ProductCategoryResource;
 use App\Models\FoodSourceRecord;
 use App\Models\MeasureUnit;
 use App\Models\Preparation;
@@ -11,6 +13,8 @@ use App\Models\Product;
 use App\Services\Import\ArabicNormalizer;
 use App\Services\Nutrition\GramsConversion;
 use App\Services\Nutrition\GramsConverter;
+use App\Services\Nutrition\MadeGraph;
+use App\Services\Nutrition\RecipeAnalysisService;
 use App\Services\Nutrition\RecipeDiff;
 use App\Support\ArabicSearch;
 use App\Support\SourceNote;
@@ -49,7 +53,7 @@ class IngredientRows
             // One line per ingredient, like a shopping list: easy to scan, no card per row.
             ->table([...self::columns(food: 34, amount: 11, unit: 16, size: 17, weight: 12),
                 TableColumn::make('على الوجه')->width('10%')->verticalAlignment('ns-cell-top')])
-            ->schema(self::fields())
+            ->schema(self::fields(Made::PREPARATION))
             // A new dish opens on its first row. A row left completely empty is not saved, so a
             // dish can be kept before its recipe is written; a started row asks for the rest.
             ->defaultItems(1)
@@ -57,7 +61,7 @@ class IngredientRows
             ->mutateRelationshipDataBeforeSaveUsing(fn (array $data): array => self::toColumns($data))
             // A preparation line shows in the same field as a food: "p12" (كريمة تمر · تحضيري).
             ->mutateRelationshipDataBeforeFillUsing(fn (array $data): array => $data['preparation_id'] ?? null
-                ? [...$data, 'food_source_record_id' => self::PREPARATION.$data['preparation_id']]
+                ? [...$data, 'food_source_record_id' => Made::key(Made::PREPARATION, (int) $data['preparation_id'])]
                 : $data)
             ->addActionLabel('أضف مكوّناً')
             // Narrow screens (a phone): a compact two-column card per row (theme.css).
@@ -67,8 +71,8 @@ class IngredientRows
     }
 
     /**
-     * A preparation's own foods (تحضيراتي): the same rows, without "على الوجه" and without other
-     * preparations in them (one level only, the owner's decision).
+     * What a preparation is made of (تحضيراتي): the same rows, without "على الوجه", with the brand's
+     * own products in the place of its preparations (the owner's request).
      */
     public static function preparationRepeater(): Repeater
     {
@@ -77,9 +81,14 @@ class IngredientRows
             ->relationship('ingredients')
             ->orderColumn('sort_order')
             ->table(self::columns(food: 40, amount: 14, unit: 18, size: 16, weight: 12))
-            ->schema(array_slice(self::fields(withPreparations: false), 0, 5))
+            ->schema(array_slice(self::fields(Made::PRODUCT), 0, 5))
             ->defaultItems(1)
             ->minItems(1)
+            ->mutateRelationshipDataBeforeCreateUsing(fn (array $data): ?array => self::isBlank($data) ? null : self::toPreparationColumns($data))
+            ->mutateRelationshipDataBeforeSaveUsing(fn (array $data): array => self::toPreparationColumns($data))
+            ->mutateRelationshipDataBeforeFillUsing(fn (array $data): array => $data['product_id'] ?? null
+                ? [...$data, 'food_source_record_id' => Made::key(Made::PRODUCT, (int) $data['product_id'])]
+                : $data)
             ->addActionLabel('أضف مكوّناً')
             ->extraAttributes(['class' => 'ns-recipe-rows'])
             ->reorderable()
@@ -106,44 +115,54 @@ class IngredientRows
         ];
     }
 
-    /** A preparation's value in the ingredient field: "p12". */
-    public const PREPARATION = 'p';
-
-    /** The preparation id behind a field value ("p12" → 12), or null for a food record. */
-    public static function preparationId(mixed $value): ?int
-    {
-        return is_string($value) && str_starts_with($value, self::PREPARATION) && ctype_digit(substr($value, 1))
-            ? (int) substr($value, 1) : null;
-    }
-
     /** @param  array<string, mixed>  $data  the row as typed → the columns it is saved in */
     private static function toColumns(array $data): array
     {
-        $preparation = self::preparationId($data['food_source_record_id'] ?? null);
+        return self::columnsOf($data, 'preparation_id', Made::id(Made::PREPARATION, $data['food_source_record_id'] ?? null));
+    }
 
+    /** @param  array<string, mixed>  $data */
+    private static function toPreparationColumns(array $data): array
+    {
+        return self::columnsOf($data, 'product_id', Made::id(Made::PRODUCT, $data['food_source_record_id'] ?? null));
+    }
+
+    /** @param  array<string, mixed>  $data */
+    private static function columnsOf(array $data, string $column, ?int $made): array
+    {
         return [...$data,
-            'preparation_id' => $preparation,
-            'food_source_record_id' => $preparation ? null : $data['food_source_record_id'],
-            'food_portion_id' => $preparation ? null : ($data['food_portion_id'] ?? null),
+            $column => $made,
+            'food_source_record_id' => $made ? null : $data['food_source_record_id'],
+            'food_portion_id' => $made ? null : ($data['food_portion_id'] ?? null),
         ];
     }
 
-    /** @return list<Component|Field> */
-    public static function fields(bool $withPreparations = true): array
+    /** Something the brand made itself is on the row, of either kind: weighed in grams, with no sizes. */
+    private static function isMade(mixed $value): bool
+    {
+        return Made::id(Made::PREPARATION, $value) !== null || Made::id(Made::PRODUCT, $value) !== null;
+    }
+
+    /**
+     * @param  string  $own  what of the brand's own may be picked beside the foods: its preparations
+     *                       in a recipe (Made::PREPARATION), its products in a preparation (Made::PRODUCT)
+     * @return list<Component|Field>
+     */
+    private static function fields(string $own): array
     {
         return [
             Select::make('food_source_record_id')
                 ->label('المكوّن')
-                ->placeholder('اكتب اسمه: عدس، بصل، زيت زيتون…')
-                // Approved records only: pending or rejected data never reaches a recipe. The
-                // brand's own preparations first (كريمة تمر · تحضيري).
+                ->placeholder($own === Made::PRODUCT ? 'اكتب اسمه: تمر، حليب، أو منتج عندك…' : 'اكتب اسمه: عدس، بصل، زيت زيتون…')
+                // Approved records only: pending or rejected data never reaches a recipe. What the
+                // brand made itself first (كريمة تمر · تحضيري).
                 // The same list for every row: built once per request, not once per row.
-                ->options(fn ($livewire) => ($withPreparations ? array_map(e(...), self::preparationOptions($livewire)) : [])
+                ->options(fn ($livewire) => array_map(e(...), self::ownOptions($livewire, $own))
                     + self::memo('ingredient_options', fn () => self::options(withNotes: true)))
-                ->getSearchResultsUsing(fn (string $search, $livewire) => ($withPreparations ? array_map(e(...), self::preparationOptions($livewire, $search)) : [])
+                ->getSearchResultsUsing(fn (string $search, $livewire) => array_map(e(...), self::ownOptions($livewire, $own, $search))
                     + self::options($search, withNotes: true))
-                ->getOptionLabelUsing(fn ($value, $livewire) => self::preparationId($value) !== null
-                    ? (($name = self::preparationOptions($livewire)[$value] ?? self::preparationLabel((int) self::preparationId($value))) === null ? null : e($name))
+                ->getOptionLabelUsing(fn ($value, $livewire) => self::isMade($value)
+                    ? (($name = self::ownOptions($livewire, $own)[$value] ?? self::ownLabel((string) $value)) === null ? null : e($name))
                     : (self::memo('ingredient_options', fn () => self::options(withNotes: true))[(int) $value]
                     ?? self::memo("ingredient_label.{$value}", function () use ($value) {
                         $r = FoodSourceRecord::with(['food', 'foodForm', 'dataSource'])->find($value);
@@ -160,10 +179,9 @@ class IngredientRows
                 ->live()
                 ->afterStateUpdated(fn (Get $get, Set $set) => self::presetPortion($get, $set))
                 // A searchable select accepts any id the browser sends: check it on the server.
-                ->rules(fn ($livewire) => [function (string $attribute, mixed $value, \Closure $fail) use ($livewire, $withPreparations): void {
-                    $preparation = self::preparationId($value);
-                    $ok = $preparation !== null
-                        ? $withPreparations && array_key_exists(self::PREPARATION.$preparation, self::preparationOptions($livewire))
+                ->rules(fn ($livewire) => [function (string $attribute, mixed $value, \Closure $fail) use ($livewire, $own): void {
+                    $ok = self::isMade($value)
+                        ? array_key_exists((string) $value, self::ownOptions($livewire, $own))
                         : FoodSourceRecord::query()->whereKey((int) $value)->where('status', FoodSourceStatus::Active)->exists();
                     if (! $ok) {
                         $fail('اختار مكوّناً من القائمة.');
@@ -215,10 +233,10 @@ class IngredientRows
             // The answer, right on the row: "= 400 غ" or why it cannot be weighed.
             TextEntry::make('grams_preview')
                 ->label('الوزن')
-                ->state(fn (Get $get) => self::gramsText($get))
-                ->color(fn (Get $get) => str_starts_with(self::gramsText($get), '=') ? 'success' : 'warning')
+                ->state(fn (Get $get, $livewire) => self::gramsText($get, $livewire))
+                ->color(fn (Get $get, $livewire) => str_starts_with(self::gramsText($get, $livewire), '=') ? 'success' : 'warning')
                 // The engine's full reason, for whoever wants it; the row keeps a short line.
-                ->tooltip(fn (Get $get) => ($c = self::conversion($get)) && ! $c->ok() ? $c->message : null)
+                ->tooltip(fn (Get $get, $livewire) => ($c = self::conversion($get, $livewire)) && ! $c->ok() ? $c->message : null)
                 ->weight('bold')
                 ->columnSpan(['default' => 12, 'md' => 3]),
 
@@ -237,13 +255,16 @@ class IngredientRows
     }
 
     /**
-     * The brand's own preparations, "كريمة تمر · تحضيري" by "p12", for the product being
-     * written (its brand field, or the product itself). Only those the user may write with: the
-     * brand's own people, and whoever approves its recipes («كريمة تمر (تحضير خاص)»).
+     * What the brand made itself, by key: its preparations ("كريمة تمر · تحضيري" by "p12") for the
+     * product being written, or its products ("كرانولا · منتجي" by "m7") for the preparation being
+     * written. Of that one brand, and only for those who may write with them: its own people, and
+     * whoever approves its recipes («كريمة تمر (تحضير خاص)»). One that is itself made with what is
+     * being written is not there: it would be inside itself.
      *
+     * @param  string  $own  Made::PREPARATION or Made::PRODUCT
      * @return array<string, string>
      */
-    public static function preparationOptions(mixed $livewire, ?string $search = null): array
+    public static function ownOptions(mixed $livewire, string $own, ?string $search = null): array
     {
         $user = auth()->user();
         $brandId = self::typedBrand($livewire);
@@ -251,46 +272,58 @@ class IngredientRows
             return [];
         }
 
-        $all = self::memo("ingredient_preparations.{$brandId}", function () use ($user, $brandId) {
+        $all = self::memo("ingredient_own.{$own}.{$brandId}", function () use ($user, $brandId, $own, $livewire) {
             $owns = self::ownsPreparationsOf($brandId);
             $approves = ! $user->isSuperAdmin() && ($user->allows(Access::NUTRITION_APPROVE) || $user->reviewsBrand($brandId));
             if (! $owns && ! $approves) {
                 return [];
             }
+            $written = self::recordOf($livewire);
+            $graph = app(MadeGraph::class);
+            [$query, $within, $suffix] = $own === Made::PREPARATION
+                ? [Preparation::query(), $written instanceof Product ? $graph->uses([], [(int) $written->id])['preparations'] : [], $owns ? ' · تحضيري' : ' (تحضير خاص)']
+                : [Product::query(), $written instanceof Preparation ? $graph->uses([(int) $written->id])['products'] : [], $owns ? ' · منتجي' : ' (منتج)'];
 
-            return Preparation::query()->where('brand_id', $brandId)->orderBy('name')->pluck('name', 'id')
-                ->mapWithKeys(fn (string $name, int $id) => [self::PREPARATION.$id => $name.($owns ? ' · تحضيري' : ' (تحضير خاص)')])->all();
+            return $query->where('brand_id', $brandId)->whereKeyNot($within)->orderBy('name')->pluck('name', 'id')
+                ->mapWithKeys(fn (string $name, int $id) => [Made::key($own, $id) => $name.$suffix])->all();
         });
 
         return blank($search) ? $all : array_filter($all, fn (string $label) => str_contains(ArabicNormalizer::normalize($label), ArabicNormalizer::normalize($search)));
     }
 
     /**
-     * Whose preparations the live numbers of this page may open (RecipeDraft::$brandId): the
-     * product's own brand, or the one picked on the page when the person writes for it. The picked
-     * one comes from the browser, so it counts only after that check.
+     * Whose preparations and products the live numbers of this page may open (RecipeDraft::$brandId):
+     * the brand of what is being written, or the one picked on the page when the person writes for
+     * it. The picked one comes from the browser, so it counts only after that check.
      */
-    public static function preparationBrand(mixed $livewire): ?int
+    public static function ownBrand(mixed $livewire): ?int
     {
         $brandId = self::typedBrand($livewire);
 
-        return $brandId && ($brandId === self::productOf($livewire)?->brand_id || self::ownsPreparationsOf($brandId)) ? $brandId : null;
+        return $brandId && ($brandId === (int) self::recordOf($livewire)?->brand_id || self::ownsPreparationsOf($brandId)) ? $brandId : null;
     }
 
-    /** The brand picked on the page. One who only approves the recipe has none to pick: it is the product's. */
+    /**
+     * The brand picked on the page. A preparation never moves to another, and one who only approves
+     * a recipe has none to pick: it is the record's.
+     */
     private static function typedBrand(mixed $livewire): int
     {
-        $product = self::productOf($livewire);
+        $record = self::recordOf($livewire);
 
-        return (int) ($product !== null && ! auth()->user()?->can('update', $product) ? $product->brand_id
-            : (data_get($livewire, 'data.brand_id') ?: $product?->brand_id));
+        return (int) match (true) {
+            $record instanceof Preparation => $record->brand_id,
+            $record !== null && ! auth()->user()?->can('update', $record) => $record->brand_id,
+            default => data_get($livewire, 'data.brand_id') ?: ($record->brand_id ?? ProductCategoryResource::onlyBrandId()),
+        };
     }
 
-    private static function productOf(mixed $livewire): ?Product
+    /** The product, or the preparation, whose rows these are; null on a new one. */
+    private static function recordOf(mixed $livewire): Product|Preparation|null
     {
         $record = method_exists($livewire, 'getRecord') ? $livewire->getRecord() : null;
 
-        return $record instanceof Product ? $record : null;
+        return $record instanceof Product || $record instanceof Preparation ? $record : null;
     }
 
     private static function ownsPreparationsOf(int $brandId): bool
@@ -301,15 +334,15 @@ class IngredientRows
     }
 
     /**
-     * A preparation's name for one who reads the recipe but may not write with it (the reviewer):
+     * The name of one of these for whoever reads the row but may not write with it (the reviewer):
      * «كريمة تمر (تحضير خاص)», never its id (the owner's report: the reviewer saw "p1").
      */
-    public static function preparationLabel(int $id): ?string
+    private static function ownLabel(string $key): ?string
     {
-        return self::memo("preparation_label.{$id}", function () use ($id) {
-            $prep = Preparation::query()->find($id);
+        return self::memo("ingredient_own_label.{$key}", function () use ($key) {
+            $made = ($id = Made::id(Made::PRODUCT, $key)) !== null ? Product::query()->find($id) : Preparation::query()->find(Made::id(Made::PREPARATION, $key));
 
-            return $prep && auth()->user()?->can('view', $prep) ? $prep->name.' (تحضير خاص)' : null;
+            return $made && auth()->user()?->can('view', $made) ? $made->name.($made instanceof Product ? ' (منتج)' : ' (تحضير خاص)') : null;
         });
     }
 
@@ -343,9 +376,9 @@ class IngredientRows
     }
 
     /** "= 400 غ" for a complete row, "⚠ …" with the reason when it cannot be weighed, "—" before. */
-    public static function gramsText(Get $get): string
+    private static function gramsText(Get $get, mixed $livewire): string
     {
-        $conversion = self::conversion($get);
+        $conversion = self::conversion($get, $livewire);
         if ($conversion === null) {
             return '—';
         }
@@ -358,22 +391,25 @@ class IngredientRows
         return match ($conversion->status) {
             GramsConversion::AMBIGUOUS_PORTION => self::choicesFor($get) !== [] ? '→ اختار الحجم' : '⚠ اكتبه بالغرام',
             GramsConversion::INVALID_AMOUNT => '⚠ اكتب كمية أكبر من صفر',
+            GramsConversion::INCOMPLETE_RECIPE => '⚠ وصفته ناقصة',
             default => '⚠ ما منعرف وزنها، اكتبه بالغرام',
         };
     }
 
-    private static function conversion(Get $get): ?GramsConversion
+    private static function conversion(Get $get, mixed $livewire): ?GramsConversion
     {
         if (! $get('food_source_record_id') || ! $get('measure_unit_id') || (float) $get('amount') <= 0) {
             return null;
         }
-        // A preparation is weighed in grams or kilos only (the owner's decision 3a).
-        if (self::preparationId($get('food_source_record_id')) !== null) {
+        // What the brand made is weighed in grams or kilos only (the owner's decisions 3a, 2a).
+        if (self::isMade($get('food_source_record_id'))) {
             $factor = self::massFactors()[(int) $get('measure_unit_id')] ?? null;
 
-            return $factor !== null
-                ? GramsConversion::converted((float) $get('amount') * $factor, GramsConversion::METHOD_MASS)
-                : GramsConversion::failed(GramsConversion::UNKNOWN_UNIT, 'التحضير بينكتب بالغرام أو الكيلو.');
+            return match (true) {
+                $factor === null => GramsConversion::failed(GramsConversion::UNKNOWN_UNIT, 'هالمكوّن بينكتب بالغرام أو الكيلو.'),
+                ($why = self::unusable($get, $livewire)) !== null => GramsConversion::failed(GramsConversion::INCOMPLETE_RECIPE, $why),
+                default => GramsConversion::converted((float) $get('amount') * $factor, GramsConversion::METHOD_MASS),
+            };
         }
         // Asked for the weight, its colour and its tooltip: worked out once per row and request.
         $args = [(int) $get('food_source_record_id'), (int) $get('measure_unit_id'), (float) $get('amount'),
@@ -382,11 +418,31 @@ class IngredientRows
         return self::memo('ingredient_grams.'.implode('|', $args), fn () => app(GramsConverter::class)->resolve(...$args));
     }
 
+    /**
+     * Why the product on this row cannot be weighed yet: its own recipe is not complete. Asked for
+     * all of the rows' products at once.
+     */
+    private static function unusable(Get $get, mixed $livewire): ?string
+    {
+        $product = Made::id(Made::PRODUCT, $get('food_source_record_id'));
+        if ($product === null) {
+            return null;
+        }
+        $rows = is_array($all = $get('../../ingredients')) ? $all : [];
+        $ids = array_values(array_unique(array_filter([$product, ...array_map(
+            fn (mixed $row) => is_array($row) ? Made::id(Made::PRODUCT, $row['food_source_record_id'] ?? null) : null, array_values($rows))])));
+        sort($ids);
+        $brandId = self::ownBrand($livewire);
+
+        return self::memo("ingredient_unusable.{$brandId}.".implode('|', $ids), fn () => $brandId === null ? []
+            : app(RecipeAnalysisService::class)->unusable($ids, $brandId))[$product] ?? null;
+    }
+
     /** @return list<array{id:int, label:string, grams:float}> */
     private static function choicesFor(Get $get): array
     {
         [$recordId, $unitId] = [(int) $get('food_source_record_id'), (int) $get('measure_unit_id')];
-        if (! $recordId || ! $unitId || self::preparationId($get('food_source_record_id')) !== null) {
+        if (! $recordId || ! $unitId || self::isMade($get('food_source_record_id'))) {
             return [];
         }
 
@@ -416,7 +472,7 @@ class IngredientRows
     /** What the usual rules give without a chosen size (null until record and unit are set). */
     private static function autoConversion(Get $get): ?GramsConversion
     {
-        if (! $get('food_source_record_id') || ! $get('measure_unit_id') || self::preparationId($get('food_source_record_id')) !== null) {
+        if (! $get('food_source_record_id') || ! $get('measure_unit_id') || self::isMade($get('food_source_record_id'))) {
             return null;
         }
 

@@ -113,6 +113,7 @@ class PreparationResource extends Resource
                         ->columnSpanFull(),
                 ]),
             Section::make('٢. شو فيه؟')
+                ->description('من الأغذية، أو من منتجاتك اللي كتبت وصفتها (بالغرام).')
                 ->components([IngredientRows::preparationRepeater()]),
             Section::make('٣. بعد التحضير')
                 ->components([self::weightField()]),
@@ -137,9 +138,9 @@ class PreparationResource extends Resource
             ->icon('heroicon-o-calculator')
             ->components([
                 View::make('filament.clusters.brands.components.preparation-preview')
-                    ->viewData(fn (Get $get) => ['preview' => app(RecipePreview::class)->per100g([
+                    ->viewData(fn (Get $get, $livewire) => ['preview' => app(RecipePreview::class)->per100g([
                         'ingredients' => $get('ingredients'), 'weight_after_g' => $get('weight_after_g'),
-                    ])]),
+                    ], IngredientRows::ownBrand($livewire))]),
             ]);
     }
 

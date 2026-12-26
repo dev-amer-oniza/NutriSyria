@@ -23,14 +23,17 @@ final class RecipeCalculator
      *     food?: string,
      *     form?: ?string,
      *     source?: ?string,
+     *     inside?: array{row: int, id: int, name: string, grams: float}|null,
      * }>  $ingredients  one entry per recipe line, nutrients keyed by nutrient_id,
      *     amount is the source's amount_per_100g (not yet scaled by grams). grams is null when
      *     the line could not be converted to grams; problem says why. weighs is what the line
      *     adds to the pan when that is not its grams: a preparation cooked down before it is used.
      *     The rest is not calculated with, only told again by RecipeBreakdown: the recipe's row the
-     *     line belongs to (a preparation has one a food), and which food, form and source it is
+     *     line belongs to (a preparation has one a food), which food, form and source it is, and the
+     *     product inside the preparation it came with (MadeOpener::open)
      * @param  list<array{id: int, code: string, name_ar: string, unit: string, is_core: bool, display_order: int}>  $nutrientDefs
      *                                                                                                                              every nutrient to report on, even ones no ingredient has a value for
+     * @param  array{name: string, product: bool, per100g: float}|null  $impossibleMade  kept with the result (MadeOpener::impossible)
      */
     public function calculate(
         array $ingredients,
@@ -38,23 +41,20 @@ final class RecipeCalculator
         ?float $weightBeforeCookingG,
         ?float $weightAfterCookingG,
         float $servings = 1,
+        ?array $impossibleMade = null,
     ): RecipeAnalysisResult {
         $gramsBeforeCooking = 0.0;   // ingredients present before cooking starts
         $gramsTotal = 0.0;           // every ingredient, including those added after cooking
         $unconverted = [];           // lines with unknown grams: reported, never counted as zero
         $lineGrams = [];             // each ingredient's grams, as by_line groups them (step 6)
-        $preparations = [];          // the labels whose weight was typed on their own page
 
         foreach ($ingredients as $line) {
             if ($line['grams'] === null) {
-                $unconverted[] = ['label' => $line['label'], 'problem' => $line['problem'] ?? null];
+                $unconverted[] = ['label' => $line['label'], 'problem' => $line['problem'] ?? null, ...(($line['preparation'] ?? false) ? ['made' => true] : [])];
 
                 continue;
             }
             $weighs = (float) ($line['weighs'] ?? $line['grams']);
-            if (isset($line['weighs'])) {
-                $preparations[$line['label']] = $line['label'];
-            }
             $gramsTotal += $weighs;
             $key = $line['label'].($line['is_added_after_cooking'] ? '|after' : '');
             $lineGrams[$key] ??= ['label' => $line['label'], 'amount' => 0.0, 'after' => $line['is_added_after_cooking']];
@@ -134,7 +134,7 @@ final class RecipeCalculator
             weightWarning: $weightWarning,
             unconvertedIngredients: $unconverted,
             lineGrams: array_values($lineGrams),
-            preparations: array_values($preparations),
+            impossibleMade: $impossibleMade,
             ingredients: $ingredients,
         );
     }

@@ -80,10 +80,13 @@ final readonly class RecipeBreakdown
         )));
     }
 
-    /** @return list<IngredientShare> every food, those inside a preparation in its place */
-    private function foods(): array
+    /**
+     * @param  list<IngredientShare>|null  $rows
+     * @return list<IngredientShare> every food, those inside a preparation in its place, and those of a product inside it
+     */
+    private function foods(?array $rows = null): array
     {
-        return array_merge(...array_map(fn (IngredientShare $row) => $row->foods !== [] ? $row->foods : [$row], $this->rows));
+        return array_merge(...array_map(fn (IngredientShare $row) => $row->foods !== [] ? $this->foods($row->foods) : [$row], $rows ?? $this->rows));
     }
 
     /**
@@ -122,15 +125,41 @@ final readonly class RecipeBreakdown
      */
     private static function preparation(array $lines, array $codes, float $servings): IngredientShare
     {
-        $blocked = $lines[0]['grams'] === null;
-        // Put on top together: its own row says so, once.
-        $foods = $blocked ? [] : array_map(fn (array $line) => self::food(['is_added_after_cooking' => false] + $line, $codes, $servings), $lines);
+        $first = $lines[0];
+        if ($first['grams'] === null) {
+            return self::made($first['label'], [], null, null, $codes, $first['problem'] ?? '', (bool) $first['is_added_after_cooking']);
+        }
 
+        // As it was written: a product inside it is one row, whatever that is made of.
+        $written = [];
+        foreach ($lines as $i => $line) {
+            $written[isset($line['inside']) ? "made{$line['inside']['row']}" : $i][] = $line;
+        }
+        // Put on top together: its own row says so, once.
+        $food = fn (array $line): IngredientShare => self::food(['is_added_after_cooking' => false] + $line, $codes, $servings);
+        $foods = array_map(fn (array $some) => isset($some[0]['inside'])
+            ? self::made($some[0]['inside']['name'], array_map($food, $some), $some[0]['inside']['grams'] / $servings, array_sum(array_column($some, 'grams')) / $servings, $codes, product: true)
+            : $food($some[0]), array_values($written));
+        $weighs = array_sum(array_map(fn (array $line) => (float) ($line['weighs'] ?? $line['grams']), $lines));
+        $went = array_sum(array_map(fn (IngredientShare $row) => (float) $row->grams, $foods));
+
+        return self::made($first['label'], $foods, $weighs / $servings, $went, $codes, after: (bool) $first['is_added_after_cooking']);
+    }
+
+    /**
+     * Something the brand made: what its foods give together, "at least" where one of them does not say.
+     *
+     * @param  list<IngredientShare>  $foods
+     * @param  ?float  $raw  what went into it before it was cooked down
+     * @param  array<int, string>  $codes
+     */
+    private static function made(string $name, array $foods, ?float $grams, ?float $raw, array $codes, ?string $problem = null, bool $after = false, bool $product = false): IngredientShare
+    {
         $amounts = $partial = $filled = [];
         foreach ($codes as $code) {
             $given = array_filter(array_map(fn (IngredientShare $food) => $food->amounts[$code], $foods), fn (?float $amount) => $amount !== null);
             $amounts[$code] = $given === [] ? null : array_sum($given);
-            if ($given !== [] && count($given) < count($foods)) {
+            if ($given !== [] && (count($given) < count($foods) || array_filter($foods, fn (IngredientShare $food) => isset($food->partial[$code])))) {
                 $partial[$code] = true;
             }
             foreach ($foods as $food) {
@@ -139,22 +168,21 @@ final readonly class RecipeBreakdown
                 }
             }
         }
-        $raw = array_sum(array_column($lines, 'grams')) / $servings;
-        $grams = array_sum(array_map(fn (array $line) => (float) ($line['weighs'] ?? $line['grams']), $lines)) / $servings;
 
         return new IngredientShare(
-            name: $lines[0]['label'],
+            name: $name,
             form: null,
             source: null,
-            grams: $blocked ? null : $grams,
-            rawGrams: ! $blocked && abs($raw - $grams) >= 0.005 ? $raw : null,
-            problem: $blocked ? ($lines[0]['problem'] ?? '') : null,
-            after: (bool) $lines[0]['is_added_after_cooking'],
-            preparation: true,
+            grams: $grams,
+            rawGrams: $raw !== null && $grams !== null && abs($raw - $grams) >= 0.005 ? $raw : null,
+            problem: $problem,
+            after: $after,
+            preparation: ! $product,
             amounts: $amounts,
             partial: $partial,
             filled: $filled,
             foods: $foods,
+            product: $product,
         );
     }
 

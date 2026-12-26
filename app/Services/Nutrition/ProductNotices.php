@@ -135,9 +135,11 @@ class ProductNotices
             return;
         }
 
+        // Worked out again with it (RecipeReviews::saved), and still approved.
+        $with = PreparationReviews::approved(app(PreparationReviews::class)->mealsWith($product));
         $this->tellManagers($product, $by, fn (Notification $notice) => $notice
             ->title(self::who($product->brand_id, $by)." عدّل «{$product->name}»")
-            ->body(RecipeDiff::text($changes).'. '.($approved
+            ->body(RecipeDiff::text($changes).'. '.($with->isEmpty() ? '' : 'وانحسبت معها من جديد: '.ArabicCount::names($with->pluck('name')).'. ').($approved
                 ? ($product->hiddenBy() === null ? 'ضلّت معتمدة وظاهرة بالموقع بأرقامها الجديدة.' : 'ضلّت معتمدة بأرقامها الجديدة.').' إذا التعديل صح، اطبخها هيك من هلّق.'
                 : 'لسا بانتظار الاعتماد. إذا التعديل مو صح، رجّعه من صفحة المنتج.'))
             ->icon('heroicon-o-pencil-square')

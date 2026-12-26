@@ -6,6 +6,7 @@ use App\Auth\BrandScope;
 use App\Enums\NutritionApprovalStatus;
 use App\Filament\Clusters\Brands\Resources\Brands\BrandResource;
 use App\Filament\Clusters\Brands\Resources\Products\ProductResource;
+use App\Filament\Support\GuardedDelete;
 use App\Filament\Support\Placeholders;
 use App\Models\Brand;
 use App\Models\Product;
@@ -91,7 +92,7 @@ class ProductsTable
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
+                    GuardedDelete::many(DeleteBulkAction::make()),
                 ]),
             ]);
     }

@@ -28,6 +28,7 @@ final class RecipeReviews
         private readonly RecipeAnalysisService $analysis,
         private readonly RecipeSnapshots $snapshots,
         private readonly PublicCatalogCache $cache,
+        private readonly PreparationReviews $preparations,
     ) {}
 
     /**
@@ -143,19 +144,29 @@ final class RecipeReviews
      * After whoever approves saved a recipe they edited (the owner's rule): approved before, it is
      * worked out again and approved in their name in the same save, so call this inside the save's
      * transaction. Waiting, it goes on waiting unless they asked to approve it too. Its restaurant
-     * hears what changed either way.
+     * hears what changed either way. The approved meals with a preparation this product is in are
+     * worked out again with it, as when that preparation itself is corrected.
      *
      * @param  array<string, mixed>|null  $before  the recipe before this save (RecipeSnapshots)
+     * @param  list<int>  $approvedWith  those meals (PreparationReviews::mealsWith), the ones approved before it
      * @return string|null why a waiting recipe was saved but not approved as asked
      *
-     * @throws RecipeNotApprovable the meal is on the site and could not stay there like this: undo the save
+     * @throws RecipeNotApprovable the meal, or one of those, is on the site and could not stay there like this: undo the save
      */
-    public function saved(Product $product, User $by, ?array $before, bool $wasApproved, bool $approve): ?string
+    public function saved(Product $product, User $by, ?array $before, bool $wasApproved, bool $approve, array $approvedWith = []): ?string
     {
         $product = NutritionApprovalStatus::withApprovalData(Product::query())->findOrFail($product->getKey());
         $changes = RecipeDiff::between($before, $this->snapshots->one($product));
         // Read from the dates too: a row saved again counts even where the words are the same.
         $touched = $changes !== [] || NutritionApprovalStatus::of($product) !== NutritionApprovalStatus::Approved;
+
+        if ($approvedWith !== []) {
+            $with = $this->preparations->mealsWith($product)->whereIn('id', $approvedWith);
+            // Renamed, or counted in more plates: a gram of it is what it was.
+            if (PreparationReviews::approved($with)->count() < $with->count()) {
+                $this->preparations->keepApproved($with, $by);
+            }
+        }
 
         $refusal = null;
         if ($approve || ($wasApproved && $touched)) {

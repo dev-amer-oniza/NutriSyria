@@ -23,5 +23,8 @@ interface ShowsRecipe
     /** Where this reader corrects a preparation, or null when it is not theirs to. */
     public function preparationUrl(int $id): ?string;
 
+    /** @return array<string, array{holds: list<string>|null, left: bool}> what the brand's own products inside the dish are said to hold, by name */
+    public function allergensInside(): array;
+
     public function openNotes(): int;
 }

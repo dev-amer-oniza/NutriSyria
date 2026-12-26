@@ -7,11 +7,14 @@ use App\Enums\NutrientValueMethod;
 use App\Enums\NutritionApprovalStatus;
 use App\Enums\ServingUnit;
 use App\Models\Brand;
+use App\Models\FoodSourceRecord;
+use App\Models\PreparationIngredient;
 use App\Models\Product;
 use App\Models\ProductRecipe;
 use App\Models\ProductRecipeIngredient;
 use App\Services\Import\ArabicNormalizer;
 use App\Services\Nutrition\Contributions;
+use App\Services\Nutrition\MadeGraph;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
@@ -24,7 +27,10 @@ use Illuminate\Support\Facades\Storage;
  */
 class MealCatalog
 {
-    public function __construct(private readonly PublicCatalogCache $cache) {}
+    public function __construct(
+        private readonly PublicCatalogCache $cache,
+        private readonly MadeGraph $graph,
+    ) {}
 
     /**
      * Nutrient codes read for a meal: what cards show and what meals are judged on (the first
@@ -117,9 +123,10 @@ class MealCatalog
         return $this->cache->remember('meals', function () {
             $products = $this->approved();
             $values = $this->values($products->modelKeys());
+            $estimated = $this->estimated();
 
             return $products
-                ->map(fn (Product $product) => $this->facts($product, $values[$product->id] ?? []))
+                ->map(fn (Product $product) => $this->facts($product, $values[$product->id] ?? [], isset($estimated[$product->id])))
                 ->values()
                 ->all();
         });
@@ -162,14 +169,28 @@ class MealCatalog
                 'recipeIngredients.ingredientRecord.food:id,name_ar',
                 'recipeIngredients.preparation:id,name',
             ])
-            ->withExists(['recipeIngredients as uses_proxy' => fn (Builder $q) => $q
-                ->where(fn (Builder $line) => $line
-                    ->whereHas('ingredientRecord', fn (Builder $r) => $r->where('notes', 'like', self::PROXY_NOTE_PREFIX.'%'))
-                    ->orWhereHas('preparation.ingredients.ingredientRecord', fn (Builder $r) => $r->where('notes', 'like', self::PROXY_NOTE_PREFIX.'%')))])
             ->get()
             // "Changed after approval" values no longer describe the recipe: keep them off the site.
             ->filter(fn (Product $product) => NutritionApprovalStatus::of($product) === NutritionApprovalStatus::Approved)
             ->sortByDesc(fn (Product $product) => $product->recipe?->nutrition_approved_at);
+    }
+
+    /**
+     * The products one of whose foods stands in for a food we lack, in the recipe itself or inside
+     * a preparation, however deep (MadeGraph).
+     *
+     * @return array<int, true> by product id
+     */
+    private function estimated(): array
+    {
+        $proxies = FoodSourceRecord::query()->where('notes', 'like', self::PROXY_NOTE_PREFIX.'%')->select('id');
+        $products = ProductRecipe::query()
+            ->whereIn('id', ProductRecipeIngredient::query()->whereIn('food_source_record_id', $proxies)->select('product_recipe_id'))
+            ->pluck('product_id')->map(fn ($id) => (int) $id)->all();
+        $preparations = PreparationIngredient::query()->whereIn('food_source_record_id', $proxies)
+            ->distinct()->pluck('preparation_id')->map(fn ($id) => (int) $id)->all();
+
+        return array_fill_keys([...$products, ...$this->graph->uses($preparations, $products)['products']], true);
     }
 
     /** @return Builder<Product> */
@@ -181,9 +202,9 @@ class MealCatalog
     }
 
     /** @param  array<string, array{amount: float, laboratory: bool}>  $values */
-    private function facts(Product $product, array $values): MealFacts
+    private function facts(Product $product, array $values, bool $estimated): MealFacts
     {
-        $verification = $this->verification($product, $values);
+        $verification = $this->verification($values, $estimated);
         $serving = $this->servingGrams($product);
         $factor = ($serving ?? 100) / 100;
         // The site names a preparation itself ("كريمة تمر"), not its foods (the owner's decision 1a).
@@ -277,12 +298,12 @@ class MealCatalog
      * verified = the dish itself has laboratory values; estimated = an ingredient
      * stands in for a food we lack (a proxy); otherwise calculated.
      */
-    private function verification(Product $product, array $values): string
+    private function verification(array $values, bool $estimated): string
     {
         if (in_array(true, array_column($values, 'laboratory'), true)) {
             return 'verified';
         }
 
-        return $product->uses_proxy ? 'estimated' : 'calculated';
+        return $estimated ? 'estimated' : 'calculated';
     }
 }
