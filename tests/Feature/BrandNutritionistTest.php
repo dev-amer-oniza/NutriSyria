@@ -187,7 +187,7 @@ class BrandNutritionistTest extends TestCase
         $this->enter($this->owner);
         Livewire::test(EditProduct::class, ['record' => $product->id])
             ->assertSee('الوصفة لسا ناقصة')
-            ->assertSee('وزن الطبخة بعد الطبخ')
+            ->assertSee('الوزن النهائي للوصفة')
             ->fillForm(['recipe.weight_after_cooking_g' => 500])
             ->call('save')
             ->assertHasNoFormErrors()

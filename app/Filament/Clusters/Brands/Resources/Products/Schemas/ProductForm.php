@@ -19,6 +19,7 @@ use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Rules\SyrianPrice;
 use App\Services\Brands\BrandNutritionist;
+use App\Services\Nutrition\RecipeAnalysisService;
 use App\Support\Amount;
 use App\Support\Site\SyrianDate;
 use App\Support\SyrianPounds;
@@ -242,13 +243,12 @@ class ProductForm
                 ->required()
                 ->helperText(fn (Get $get) => self::servingHint($get('servings'), $get('weight_after_cooking_g'), self::unitOf($get('serving_unit')))),
             TextInput::make('weight_after_cooking_g')
-                ->label('كم بتوزن الطبخة كلها بعد الطبخ؟')
+                ->label(RecipeAnalysisService::FINAL_WEIGHT.' (غرام)')
                 ->numeric()
                 ->inputMode('decimal')
                 ->minValue(0)
-                ->suffix('غرام')
                 ->live(onBlur: true)
-                ->helperText('زِن القدر فاضي وبعدين مليان، والفرق هو وزن الطبخة.'),
+                ->helperText('وزن الوصفة كاملة بعد الانتهاء من تحضيرها.'),
         ];
     }
 

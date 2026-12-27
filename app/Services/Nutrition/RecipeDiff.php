@@ -38,7 +38,7 @@ final class RecipeDiff
         if (self::number($was['servings']) !== self::number($now['servings'])) {
             $changes[] = 'العدد من '.self::number($was['servings']).' لـ '.self::number($now['servings']);
         }
-        array_push($changes, ...self::weight('الوزن بعد الطبخ', $was['weight'], $now['weight']));
+        array_push($changes, ...self::weight(RecipeAnalysisService::FINAL_WEIGHT, $was['weight'], $now['weight']));
         if ($was['sold'] !== $now['sold']) {
             $changes[] = 'بينباع: '.self::sold($now['sold']).' بدل '.self::sold($was['sold']);
         }

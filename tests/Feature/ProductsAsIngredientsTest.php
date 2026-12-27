@@ -287,13 +287,13 @@ class ProductsAsIngredientsTest extends TestCase
         $result = app(RecipeAnalysisService::class)->analyze($this->parfait->fresh());
 
         $this->assertFalse($result->canSaveOfficialValue());
-        $this->assertStringContainsString('وصفة «كرانولا» ناقصة: وزن الطبخة بعد الطبخ', $result->unconvertedIngredients[0]['problem']);
+        $this->assertStringContainsString('وصفة «كرانولا» ناقصة: الوزن النهائي للوصفة', $result->unconvertedIngredients[0]['problem']);
 
         // Its owner reads why on the row and in the table, and the product still saves.
         $this->enter($this->owner);
         $page = Livewire::test(EditProduct::class, ['record' => $this->parfait->id]);
         $this->assertOffers($page, 'كرانولا · منتجي');
-        $page->assertSee('⚠ وصفته ناقصة')->assertSee('وصفة «كرانولا» ناقصة: وزن الطبخة بعد الطبخ')->call('save')->assertHasNoFormErrors();
+        $page->assertSee('⚠ وصفته ناقصة')->assertSee('وصفة «كرانولا» ناقصة: الوزن النهائي للوصفة')->call('save')->assertHasNoFormErrors();
 
         // An approver cannot sign the meal either.
         $this->enter($this->rand);

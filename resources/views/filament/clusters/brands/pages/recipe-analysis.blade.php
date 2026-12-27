@@ -48,7 +48,7 @@
 
             @unless ($result['has_weight_after_cooking'])
                 <div class="mt-3 rounded-xl bg-gray-100 dark:bg-white/5 text-gray-600 dark:text-gray-300 px-4 py-3 text-sm">
-                    أدخل "الوزن بعد الطبخ" في الوصفة لتتمكن من اعتماد هذا التحليل كقيمة رسمية.
+                    أدخل «{{ \App\Services\Nutrition\RecipeAnalysisService::FINAL_WEIGHT }}» في الوصفة لتتمكن من اعتماد هذا التحليل كقيمة رسمية.
                 </div>
             @endunless
         </x-filament::section>

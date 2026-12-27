@@ -190,7 +190,7 @@ class ProductPageTest extends TestCase
         $page->set("data.recipe.ingredients.{$row}.food_source_record_id", $this->lentils->id)->assertSee('ناقصة')
             ->set("data.recipe.ingredients.{$row}.measure_unit_id", $this->grams->id)
             ->set("data.recipe.ingredients.{$row}.amount", 200);
-        $this->assertStringContainsString('ناقصة: وزن الطبخة بعد الطبخ', $this->text($page, 'ns-totals'));
+        $this->assertStringContainsString('ناقصة: الوزن النهائي للوصفة', $this->text($page, 'ns-totals'));
 
         $page->fillForm(['name' => 'شوربة', 'recipe.weight_after_cooking_g' => 600, 'recipe.servings' => 2])->call('create')->assertHasNoFormErrors();
         $product = Product::where('name', 'شوربة')->sole();
@@ -205,6 +205,8 @@ class ProductPageTest extends TestCase
 
         Livewire::test(EditProduct::class, ['record' => $product->id])
             ->assertSee('باقي الوصفة.')
+            // The field and what is said to be missing carry one name (the owner's words).
+            ->assertSee('الوزن النهائي للوصفة (غرام)')->assertSee('وزن الوصفة كاملة بعد الانتهاء من تحضيرها.')
             ->assertFormSet(['recipe.serving_unit' => ServingUnit::Plate->value, 'recipe.servings' => 1])
             ->fillForm(['name' => 'لسا بلا وصفة'])->call('save')->assertHasNoFormErrors();
         $this->assertSame('لسا بلا وصفة', $product->fresh()->name);
