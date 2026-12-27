@@ -171,7 +171,7 @@ final class MadeOpener
             $rows[] = $row;
         }
         if ($made->isProduct() && $made->weight === null) {
-            return $lacks('وزن الطبخة بعد الطبخ');
+            return $lacks(RecipeAnalysisService::FINAL_WEIGHT);
         }
 
         $went = array_sum(array_column($rows, 'went'));

@@ -44,9 +44,9 @@ class RecipeDiffTest extends TestCase
             'another source of the numbers' => [['lines' => [self::line('شوفان', 400, ['ref' => 'other']), $lines[1], $lines[2]]], ['شوفان تغيّر مصدر أرقامه']],
             'the count, the weight and what is sold' => [
                 ['servings' => 8.5, 'weight' => 950.0, 'sold' => 'box'],
-                ['العدد من 10 لـ 8.5', 'الوزن بعد الطبخ من 1,000 غ لـ 950 غ', 'بينباع: علبة بدل كيس'],
+                ['العدد من 10 لـ 8.5', 'الوزن النهائي للوصفة من 1,000 غ لـ 950 غ', 'بينباع: علبة بدل كيس'],
             ],
-            'the weight taken out' => [['weight' => null], ['انشال الوزن بعد الطبخ']],
+            'the weight taken out' => [['weight' => null], ['انشال الوزن النهائي للوصفة']],
             'inside a preparation' => [
                 ['preparations' => [1 => ['name' => 'كريمة تمر', 'weight' => 450.0, 'lines' => [self::line('تمر', 300), self::line('ماء', 100)]]]],
                 ['تمر بـ«كريمة تمر» من 200 غ لـ 300 غ', 'وزن «كريمة تمر» من 400 غ لـ 450 غ'],

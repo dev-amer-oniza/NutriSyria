@@ -39,6 +39,9 @@ final class RecipeAnalysisService
     /** What a dish lacks while nobody said which allergens it holds (Product::$allergens). */
     public const ALLERGENS = 'مسبّبات الحساسية';
 
+    /** What the whole recipe weighs once made, as its field and every message about it name it (the owner's words). */
+    public const FINAL_WEIGHT = 'الوزن النهائي للوصفة';
+
     public function __construct(
         private readonly RecipeCalculator $calculator = new RecipeCalculator,
         private readonly GramsConverter $gramsConverter = new GramsConverter,
@@ -96,7 +99,7 @@ final class RecipeAnalysisService
             array_values(array_unique(array_column($result->unconvertedIngredients, 'label'))),
         );
 
-        return $result->hasWeightAfterCooking() ? $missing : [...$missing, 'وزن الطبخة بعد الطبخ'];
+        return $result->hasWeightAfterCooking() ? $missing : [...$missing, self::FINAL_WEIGHT];
     }
 
     /**
@@ -443,7 +446,7 @@ final class RecipeAnalysisService
                 .implode('، ', array_unique(array_column($result->unconvertedIngredients, 'label'))).'.');
         }
         if (! $result->canSaveOfficialValue()) {
-            throw new RecipeNotApprovable('لا يمكن اعتماد التحليل بلا إدخال الوزن بعد الطبخ.');
+            throw new RecipeNotApprovable('لا يمكن اعتماد التحليل بلا إدخال «'.self::FINAL_WEIGHT.'».');
         }
         if ($impossible = $result->impossible(self::soldAs($product))) {
             throw new RecipeNotApprovable("لا يمكن اعتماد التحليل. {$impossible}.");

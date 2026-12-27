@@ -192,7 +192,7 @@ class RecipeReviewsTest extends TestCase
         foreach ([$plain, $withCream, $noCup] as $product) {
             $this->assertEquals($service->analyze($product->fresh())->toArray(), $many[$product->id]->toArray(), $product->name);
         }
-        $this->assertSame([[], [], ['وزن «عدس»', 'وزن الطبخة بعد الطبخ'], ['المكوّنات']], array_values($service->missingMany($all)));
+        $this->assertSame([[], [], ['وزن «عدس»', 'الوزن النهائي للوصفة'], ['المكوّنات']], array_values($service->missingMany($all)));
 
         $count = function (\Closure $run): int {
             DB::flushQueryLog();
@@ -296,7 +296,7 @@ class RecipeReviewsTest extends TestCase
         foreach ([$unweighed, $noted] as $product) {
             $table->callAction(TestAction::make('approve')->table($product))->assertNotified("«{$product->name}» ما بتنعتمد هلّق");
         }
-        $this->assertStringContainsString('ناقصة: وزن الطبخة بعد الطبخ. افتح «الوصفة»', (string) app(RecipeReviews::class)->one($unweighed)->refusal());
+        $this->assertStringContainsString('ناقصة: الوزن النهائي للوصفة. افتح «الوصفة»', (string) app(RecipeReviews::class)->one($unweighed)->refusal());
         $this->assertStringContainsString('ملاحظة مفتوحة عند المطعم', (string) app(RecipeReviews::class)->one($noted)->refusal());
         $this->assertSame([Status::Awaiting, Status::ChangesRequested], array_map($this->standing(...), [$unweighed, $noted]));
 
@@ -413,7 +413,7 @@ class RecipeReviewsTest extends TestCase
 
         $page->set('data.recipe.weight_after_cooking_g', null);
         $this->assertSame('ناقصة', $this->parts($page)['الطبخة']);
-        $page->assertSee('ناقصة: وزن الطبخة بعد الطبخ')->call('saveAndApprove');
+        $page->assertSee('ناقصة: الوزن النهائي للوصفة')->call('saveAndApprove');
         $this->assertStringContainsString('recipe-cooking', json_encode($page->effects['xjs'] ?? []));
         $this->assertSame(Status::Awaiting, $this->standing($product));
 
@@ -491,7 +491,7 @@ class RecipeReviewsTest extends TestCase
         $table = Livewire::test(ListRecipeReviews::class)
             // What waits first, what is not finished after it, then its restaurant's turn, then the approved.
             ->assertCanSeeTableRecords([$good, $impossible, $unweighed, $noted, $approved], inOrder: true)
-            ->assertSee('ناقصة: وزن الطبخة بعد الطبخ')
+            ->assertSee('ناقصة: الوزن النهائي للوصفة')
             ->assertSee($this->kept('رقم مستحيل: 29 غ مغذيات بكيس وزنه 20 غ'))
             ->assertSee('الزيت كتير؟')
             ->assertTableColumnStateSet('nutrient_energy_kcal', '—', $unweighed);
@@ -678,7 +678,7 @@ class RecipeReviewsTest extends TestCase
         $product = $this->dish('كرات العدس', ['weight_after_cooking_g' => null]);
         $this->enter($this->rand);
 
-        $page = Livewire::test(EditRecipeReview::class, ['record' => $product->getRouteKey()])->assertSee('ناقصة: وزن الطبخة بعد الطبخ');
+        $page = Livewire::test(EditRecipeReview::class, ['record' => $product->getRouteKey()])->assertSee('ناقصة: الوزن النهائي للوصفة');
         $this->typeOil($page, $product, 40)->call('saveAndApprove')->assertNotified('انحفظت، بس ما اعتُمدت')->assertNoRedirect();
 
         $this->assertSame(Status::Awaiting, $this->standing($product));
